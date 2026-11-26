@@ -15,7 +15,7 @@ export default function App() {
 
   useEffect(() => {
     const r = document.documentElement.style;
-    if (SITE.pattern) r.setProperty("--pattern", `url(${SITE.pattern})`);
+    if (SITE.pattern) r.setProperty("--pattern", `url(${import.meta.env.BASE_URL}${SITE.pattern})`);
     return () => r.removeProperty("--pattern");
   }, []);
   useEffect(() => { document.title = full ? "The Sisi Lab — Stationery per matrimoni ed eventi" : "The Sisi Lab — Coming Soon"; }, [full]);

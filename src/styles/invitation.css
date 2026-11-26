@@ -6,6 +6,7 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
+  contain: layout style; /* l'aggiornamento a ogni frame non ricalcola il resto della pagina */
 }
 .assembly {
   position: absolute;
@@ -36,6 +37,7 @@
   width: 88%;
   height: calc(var(--H) * (0.9 + 0.6 * var(--p)));
   transform: translateY(calc(var(--p) * var(--H) * 0.55));
+  will-change: transform;
 }
 .rib {
   position: absolute;

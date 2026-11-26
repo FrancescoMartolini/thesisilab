@@ -21,11 +21,20 @@ html {
 }
 body {
   margin: 0;
-  background: var(--beige) var(--pattern, none) center top / clamp(420px, 46vw, 640px) auto repeat fixed;
+  background: var(--beige);
   color: var(--antracite);
   font-family: "Cormorant Garamond", Georgia, serif;
   font-size: 1.15rem;
   line-height: 1.55;
+}
+/* pattern dello sfondo su un livello fisso: scorre fluido su mobile e funziona anche su iOS (che ignora background-attachment: fixed) */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--pattern, none) center top / clamp(420px, 46vw, 640px) auto repeat;
 }
 body::before {
   content: "";
