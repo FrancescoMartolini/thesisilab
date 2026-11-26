@@ -1,5 +1,6 @@
 .spacer {
   height: 260vh;
+  height: 260svh;
 }
 .stage {
   position: fixed;
@@ -9,6 +10,7 @@
 .assembly {
   position: absolute;
   top: 9vh;
+  top: 9svh;
   left: 50%;
   width: var(--W);
   height: var(--H);

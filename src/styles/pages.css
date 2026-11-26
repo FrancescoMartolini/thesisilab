@@ -5,6 +5,7 @@
   z-index: 40;
   background: var(--avorio);
   overflow: auto;
+  overscroll-behavior: contain;
   visibility: hidden;
   clip-path: inset(
     var(--ct, 0) var(--cr, 0) var(--cb, 0) var(--cl, 0) round 4px

@@ -15,6 +15,9 @@
 }
 html {
   scroll-padding-top: env(safe-area-inset-top, 0px);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 body {
   margin: 0;
@@ -67,5 +70,34 @@ button {
     transition-duration: 0.01s !important;
     animation-duration: 0.01s !important;
     animation-delay: 0s !important;
+  }
+}
+
+/* ---------- Smartphone ---------- */
+/* "svh" = altezza con la barra del browser visibile: evita che l'invito salti quando la barra si nasconde */
+@supports (height: 100svh) {
+  :root {
+    --H: min(34svh, 290px);
+  }
+}
+/* telefoni in verticale: cartoncino più grande, quindi testi più leggibili */
+@media (max-width: 600px) {
+  :root {
+    --H: min(36vh, 92vw, 330px);
+  }
+}
+@supports (height: 100svh) {
+  @media (max-width: 600px) {
+    :root {
+      --H: min(36svh, 92vw, 330px);
+    }
+  }
+}
+/* aree toccabili di almeno 44px su touch screen */
+@media (pointer: coarse) {
+  .menu button,
+  .skip {
+    min-height: 44px;
+    min-width: 44px;
   }
 }
