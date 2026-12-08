@@ -26,7 +26,7 @@ export const SITE = {
     { id: "stationery", n: "02", label: "Stationery", img: null,
       intro: "Carta artistica per matrimoni ed eventi: progetti su misura per raccontare la vostra storia con eleganza e personalità.",
       tiles: [
-        { cap: "RSVP digitale", txt: "Demo interattiva", img: "assets/rsvp-cover.webp", href: "demo/rsvp/index.html" },
+        { cap: "RSVP digitale", txt: "Demo interattiva", img: "assets/rsvp-cover.webp", href: "rsvp/" },
         { cap: "Bespoke suites" }, { cap: "Custom works" }, { cap: "Paper" },
       ] },
     { id: "events", n: "03", label: "Live Events", img: null,

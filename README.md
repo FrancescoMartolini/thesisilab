@@ -41,6 +41,9 @@ public/assets/          logo, foto, illustrazioni
 - **Foto**: in `SITE.pages`, campo `img` della pagina o delle singole miniature (`"assets/foto.jpg"`).
 - **Fiori/fiocco**: i disegni in `components/Decor.jsx` sono provvisori, sostituibili con le illustrazioni originali.
 
+## RSVP digitale
+Pagina statica indipendente dal sito React, quindi raggiungibile anche in modalità Coming Soon: **`/rsvp`** (file `public/rsvp/index.html`, dati in `CONFIG` in fondo al file). Il vecchio indirizzo `/demo/rsvp/` reindirizza qui.
+
 ## Form contatti
 Imposta `SITE.formEndpoint` con l'URL di un servizio email (es. Formspree, che accetta POST JSON). Finché è vuoto il form non simula nessun invio. Da definire anche `SITE.privacyUrl`.
 
