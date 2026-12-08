@@ -18,12 +18,15 @@ export default function PageLayout({ page, aside, extra }) {
       </div>
       {page.tiles && (
         <div className="tiles">
-          {page.tiles.map((t) => (
-            <figure key={t.cap} style={{ margin: 0 }}>
-              <Slot img={t.img} />
-              <figcaption>{t.cap}{t.txt && <span>{t.txt}</span>}</figcaption>
-            </figure>
-          ))}
+          {page.tiles.map((t) => {
+            const fig = (
+              <figure style={{ margin: 0 }}>
+                <Slot img={t.img} />
+                <figcaption>{t.cap}{t.txt && <span>{t.txt}</span>}</figcaption>
+              </figure>
+            );
+            return t.href ? <a key={t.cap} className="tile-link" href={t.href}>{fig}</a> : <div key={t.cap}>{fig}</div>;
+          })}
         </div>
       )}
     </>

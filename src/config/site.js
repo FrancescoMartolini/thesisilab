@@ -25,7 +25,10 @@ export const SITE = {
       tiles: [{ cap: "Il laboratorio" }, { cap: "Making-of" }, { cap: "Le fondatrici" }] },
     { id: "stationery", n: "02", label: "Stationery", img: null,
       intro: "Carta artistica per matrimoni ed eventi: progetti su misura per raccontare la vostra storia con eleganza e personalità.",
-      tiles: [{ cap: "Bespoke suites" }, { cap: "Custom works" }, { cap: "Paper" }] },
+      tiles: [
+        { cap: "RSVP digitale", txt: "Demo interattiva", img: "assets/rsvp-cover.webp", href: "demo/rsvp/index.html" },
+        { cap: "Bespoke suites" }, { cap: "Custom works" }, { cap: "Paper" },
+      ] },
     { id: "events", n: "03", label: "Live Events", img: null,
       intro: "Esperienze dal vivo dove la carta incontra la condivisione.",
       note: "[DA INSERIRE] Per ogni evento: titolo, foto, testo, data, luogo, modalità di partecipazione.",

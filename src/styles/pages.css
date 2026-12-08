@@ -4,7 +4,9 @@
   inset: 0;
   z-index: 40;
   background: var(--avorio);
-  overflow: auto;
+  /* chiuso: non deve intercettare lo scroll della pagina (Safari lo faceva anche con visibility:hidden) */
+  overflow: hidden;
+  pointer-events: none;
   overscroll-behavior: contain;
   visibility: hidden;
   clip-path: inset(
@@ -15,6 +17,8 @@
     visibility 0s 0.8s;
 }
 .panel.open {
+  overflow: auto;
+  pointer-events: auto;
   visibility: visible;
   clip-path: inset(0 0 0 0 round 0);
   transition: clip-path 0.8s cubic-bezier(0.6, 0, 0.2, 1);
@@ -180,3 +184,10 @@ textarea {
   border-left: 3px solid var(--antracite);
   display: none;
 }
+
+/* miniature che aprono una pagina (es. demo RSVP) */
+.tile-link { display: block; color: inherit; text-decoration: none; }
+.tile-link .slot { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.tile-link:hover .slot, .tile-link:focus-visible .slot { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(60, 30, 20, 0.2); }
+.tile-link:focus-visible { outline: 2px solid var(--ciliegia, #8B001A); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .tile-link .slot { transition: none; } }
