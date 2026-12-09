@@ -14,8 +14,7 @@
     {
       "binding": "DB",
       "database_name": "thesisilab-rsvp",
-      // sostituisci con l'id stampato da: npx wrangler d1 create thesisilab-rsvp
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // nessun database_id: al primo deploy Cloudflare crea il database e lo collega al Worker da solo
       "migrations_dir": "migrations"
     }
   ],
