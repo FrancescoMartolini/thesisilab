@@ -1,0 +1,69 @@
+/**
+ * Schema dei campi del form RSVP.
+ * Ogni invito può usare DEFAULT_FIELDS così com'è, oppure toglierne, riordinarli o aggiungerne di nuovi.
+ *
+ * Tipi: text | email | number | textarea | choice (bottoni) | select | consent (checkbox) | checkbox
+ * Proprietà:
+ *   name        chiave del dato (finisce come colonna nel CSV)
+ *   type        vedi sopra
+ *   label       testo; se assente si usa messages.labels[name]
+ *   required    obbligatorio
+ *   options     per choice/select: ["yes","no"] oppure [{ value, label }]
+ *   min, max    per number
+ *   default     valore iniziale
+ *   showIf      { attending: "yes" } oppure (values) => boolean
+ *   placeholder, autoComplete, hint
+ *
+ * I campi name, email, attending e guests sono "speciali": il backend li salva in colonne dedicate.
+ * Tutti gli altri vengono salvati così come sono e compaiono nell'Admin e nel CSV.
+ */
+export const DEFAULT_FIELDS = [
+  { name: "name", type: "text", required: true, autoComplete: "name" },
+  { name: "email", type: "email", required: true, autoComplete: "email" },
+  { name: "attending", type: "choice", required: true, options: ["yes", "no"] },
+  { name: "guests", type: "number", required: true, min: 1, max: 6, default: 1, showIf: { attending: "yes" } },
+  { name: "diet", type: "text", showIf: { attending: "yes" } },
+  { name: "message", type: "textarea" },
+  { name: "privacy", type: "consent", required: true },
+];
+
+export function isVisible(field, values) {
+  const c = field.showIf;
+  if (!c) return true;
+  if (typeof c === "function") return !!c(values);
+  return Object.entries(c).every(([k, v]) => (Array.isArray(v) ? v.includes(values[k]) : values[k] === v));
+}
+
+export function initialValues(fields) {
+  const v = {};
+  for (const f of fields) {
+    if (f.default !== undefined) v[f.name] = f.default;
+    else if (f.type === "consent" || f.type === "checkbox") v[f.name] = false;
+    else v[f.name] = "";
+  }
+  return v;
+}
+
+export const optionsOf = (field, messages) =>
+  (field.options || []).map((o) =>
+    typeof o === "object" ? o : { value: o, label: messages.options?.[field.name]?.[o] ?? o }
+  );
+
+export function validate(fields, values, messages) {
+  const E = messages.errors, errors = {};
+  for (const f of fields) {
+    const v = values[f.name];
+    const empty = v === undefined || v === null || (typeof v === "string" && !v.trim());
+    if (f.type === "consent") {
+      if (f.required && !v) errors[f.name] = E.consent;
+    } else if (f.required && empty) {
+      errors[f.name] = f.type === "choice" || f.type === "select" ? E.choice : E.required;
+    } else if (!empty && f.type === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v).trim())) {
+      errors[f.name] = E.email;
+    } else if (!empty && f.type === "number") {
+      const n = Number(v), min = f.min ?? -Infinity, max = f.max ?? Infinity;
+      if (!Number.isInteger(n) || n < min || n > max) errors[f.name] = E.number.replace("{min}", f.min ?? "").replace("{max}", f.max ?? "");
+    }
+  }
+  return errors;
+}

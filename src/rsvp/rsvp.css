@@ -1,0 +1,85 @@
+/*
+ * Stile base del componente RSVP: volutamente sobrio.
+ * Ogni invito lo personalizza cambiando le variabili qui sotto (nel suo style.css)
+ * o sovrascrivendo le classi .rsvp-*.
+ */
+.rsvp-page {
+  --rsvp-accent: var(--ciliegia, #8b001a);
+  --rsvp-ink: var(--antracite, #2e2e2e);
+  --rsvp-paper: var(--avorio, #f7f1e8);
+  --rsvp-line: color-mix(in srgb, var(--rsvp-accent) 30%, transparent);
+  --rsvp-on-accent: #f7f1e8;
+  --rsvp-radius: 2px;
+  --rsvp-font: "Cormorant Garamond", Georgia, serif;
+  --rsvp-script: "Pinyon Script", "Snell Roundhand", cursive;
+  font-family: var(--rsvp-font);
+  color: var(--rsvp-ink);
+  font-size: clamp(17px, 4.8vw, 19px);
+  line-height: 1.55;
+}
+.rsvp-page *, .rsvp-page *::before, .rsvp-page *::after { box-sizing: border-box; }
+.rsvp-section { padding: clamp(40px, 12vw, 64px) clamp(16px, 5vw, 24px); }
+.rsvp-panel {
+  max-width: 480px; margin: 0 auto;
+  padding: clamp(28px, 8vw, 40px) clamp(20px, 6vw, 28px);
+  background: var(--rsvp-paper);
+  box-shadow: 0 10px 28px rgba(60, 30, 20, .14);
+}
+.rsvp-title {
+  font-family: var(--rsvp-script); font-weight: 400; color: var(--rsvp-accent);
+  font-size: clamp(2.4rem, 12vw, 3.2rem); line-height: 1.1; text-align: center; margin: 0 0 4px;
+}
+.rsvp-deadline, .rsvp-closed { text-align: center; font-style: italic; margin: 0 auto 24px; max-width: 34ch; }
+
+.rsvp-form { display: grid; gap: 22px; }
+.rsvp-field { margin: 0; padding: 0; border: 0; min-width: 0; }
+.rsvp-label { display: block; font-style: italic; margin-bottom: 4px; padding: 0; }
+.rsvp-form input[type="text"], .rsvp-form input[type="email"], .rsvp-form input[type="number"], .rsvp-form select {
+  width: 100%; min-height: 48px; font: inherit; font-size: max(16px, 1rem); color: inherit;
+  background: transparent; border: 0; border-bottom: 1px solid var(--rsvp-accent); border-radius: 0; padding: 8px 2px;
+}
+.rsvp-form textarea {
+  width: 100%; min-height: 96px; font: inherit; font-size: max(16px, 1rem); color: inherit; resize: vertical;
+  background: rgba(255, 255, 255, .4); border: 1px solid var(--rsvp-line); border-radius: var(--rsvp-radius); padding: 10px;
+}
+.rsvp-form :is(input, textarea, select):focus-visible,
+.rsvp-option input:focus-visible + span,
+.rsvp-submit:focus-visible, .rsvp-link:focus-visible { outline: 2px solid var(--rsvp-accent); outline-offset: 3px; }
+.rsvp-field[data-invalid] :is(input, textarea, select) { border-color: var(--rsvp-accent); box-shadow: 0 1px 0 var(--rsvp-accent); }
+
+.rsvp-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 10px; margin-top: 4px; }
+.rsvp-option { position: relative; display: flex; }
+.rsvp-option input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+.rsvp-option span {
+  flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 52px;
+  padding: 10px; border: 1px solid var(--rsvp-accent); color: var(--rsvp-accent); border-radius: var(--rsvp-radius);
+  font-variant: small-caps; letter-spacing: .05em; line-height: 1.2; cursor: pointer;
+  transition: background-color .25s ease, color .25s ease;
+}
+.rsvp-option input:checked + span { background: var(--rsvp-accent); color: var(--rsvp-on-accent); }
+
+.rsvp-check { display: flex; gap: 12px; align-items: flex-start; font-size: .92rem; cursor: pointer; }
+.rsvp-check input { width: 22px; height: 22px; margin-top: .15em; flex: none; accent-color: var(--rsvp-accent); }
+
+.rsvp-hint { display: block; font-size: .85rem; opacity: .75; }
+.rsvp-error { display: block; min-height: 1em; font-size: .85rem; color: var(--rsvp-accent); }
+.rsvp-error:empty { min-height: 0; }
+
+.rsvp-submit {
+  font: inherit; font-variant: small-caps; letter-spacing: .06em; min-height: 52px; padding: 14px;
+  background: var(--rsvp-accent); color: var(--rsvp-on-accent); border: 0; border-radius: var(--rsvp-radius);
+  cursor: pointer; box-shadow: 0 2px 6px rgba(90, 0, 20, .25); transition: opacity .2s ease;
+}
+.rsvp-submit:disabled { opacity: .6; cursor: default; }
+.rsvp-status { margin: 0; text-align: center; font-style: italic; }
+.rsvp-status:empty { display: none; }
+
+.rsvp-success { text-align: center; font-style: italic; }
+.rsvp-link { font: inherit; background: none; border: 0; color: var(--rsvp-accent); text-decoration: underline; cursor: pointer; min-height: 44px; }
+
+/* campo anti-spam: fuori schermo, non display:none (alcuni bot lo ignorano) */
+.rsvp-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rsvp-page *, .rsvp-page *::before, .rsvp-page *::after { transition: none !important; animation: none !important; }
+}

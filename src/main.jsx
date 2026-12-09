@@ -1,12 +1,26 @@
-import { StrictMode } from "react";
+import { StrictMode, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App.jsx";
 import { SITE } from "./config/site.js";
-import "./styles/base.css";
-import "./styles/invitation.css";
-import "./styles/pages.css";
 
 // La palette vive in config e diventa CSS custom properties
 Object.entries(SITE.palette).forEach(([k, v]) => document.documentElement.style.setProperty(`--${k}`, v));
 
-createRoot(document.getElementById("root")).render(<StrictMode><App /></StrictMode>);
+// Routing minimo: /admin → pannello risposte, /i/<slug> → invito con RSVP, tutto il resto → sito
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const path = location.pathname.slice(base.length).replace(/\/+$/, "") || "/";
+const [, first, second] = path.split("/");
+
+let Page, props = {};
+if (first === "admin") {
+  Page = lazy(() => import("./admin/AdminApp.jsx"));
+  props = { initialEvent: second || "" };
+} else if (first === "i" && second) {
+  Page = lazy(() => import("./invitations/InvitationRoute.jsx"));
+  props = { slug: second.toLowerCase() };
+} else {
+  Page = lazy(() => import("./SiteRoot.jsx"));
+}
+
+createRoot(document.getElementById("root")).render(
+  <StrictMode><Suspense fallback={null}><Page {...props} /></Suspense></StrictMode>
+);

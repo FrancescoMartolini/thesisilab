@@ -1,2 +1,6 @@
 node_modules
 dist
+
+# segreti locali del Worker
+.dev.vars
+.wrangler/
