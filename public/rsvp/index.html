@@ -102,6 +102,7 @@ footer{padding:26px 24px 34px;text-align:center;font-size:.85rem;font-style:ital
 .music svg{width:24px;height:24px;display:block}
 .music .slash{opacity:0}
 .music[data-on="0"] .slash{opacity:1}
+.seal:focus-visible{outline:2px solid #8B001A;outline-offset:6px;border-radius:50%}
 .music:focus-visible{outline:2px solid #8B001A;outline-offset:3px}
 .skip{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:transparent;color:#2E2E2E;border:1px solid #2E2E2E;padding:8px 18px;font-size:.85rem;z-index:3}
 @media (prefers-reduced-motion:no-preference){
@@ -248,7 +249,6 @@ function endIntro(){ intro.classList.add("done"); setTimeout(() => intro.remove(
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) { intro.remove(); }
 else {
   $("seal").addEventListener("click", () => { startMusic(); intro.classList.add("open"); setTimeout(endIntro, 3800); });
-  $("seal").focus({ preventScroll: true });
   $("skip").addEventListener("click", endIntro);
 }
 
