@@ -5,7 +5,7 @@ Sito React (Vite) con un'unica base di codice per due modalità:
 | Modalità | Cosa mostra |
 |---|---|
 | `comingSoon` | invito con "Coming Soon", nessun menu |
-| `fullWebsite` | invito con le 4 voci → About, Stationery, Live Events, Contact |
+| `fullWebsite` | invito con la giostra di navigazione (o, in alternativa, le 4 voci → About, Stationery, Live Events, Contact) |
 
 ## Avvio
 ```bash
@@ -39,6 +39,17 @@ scripts/new-invitation.mjs  generatore di nuovi inviti
   styles/               base.css (token, tipografia), invitation.css, pages.css
 public/assets/          logo, foto, illustrazioni
 ```
+
+## Giostra di navigazione
+In modalità `fullWebsite` il cartoncino mostra una giostra illustrata al posto del menu (`SITE.navigation = "carousel"`; con `"menu"` si torna all'elenco delle voci). Le quattro targhe orbitano attorno al palo: si trascina con mouse o dito (con inerzia), frecce e tastiera (← → Invio) fanno lo stesso, un tocco sulla targa davanti apre la pagina.
+
+**Zoom a tutto schermo.** Lo scroll ha due fasi che si sovrappongono: il cartoncino esce dalla tasca e, a metà del suo movimento, la giostra inizia a ingrandirsi fino a riempire lo schermo (invito e logo sfumano, la carta diventa avorio). Scorrendo indietro l'animazione si inverte. La seconda fase è guidata da `--z` (scritta da `useScrollProgress`); la lunghezza dello scroll è `.spacer.long` in `carousel.css`, i parametri sono in `App.jsx`: `useScrollProgress(0.97, 0.62, 0.5)` = fine estrazione a 62% dello scroll, zoom che parte a metà dell'estrazione.
+
+- Componente: `src/components/Carousel.jsx` (canvas) e `src/styles/carousel.css`.
+- Immagini in `public/assets/carousel/`: `plate.webp` (giostra senza targhe, il bianco è già trasparente), `pole.png`, `sp_back.png` (retro vuoto) e `sp_<nome>.png` (una targa per sezione, ritaglio trasparente di 177 × 204 px).
+- Sezioni e nomi in `SITE.carousel.items` (`id` = pagina, `sprite` = file della targa, `label` = testo del pulsante).
+- Per sostituire le illustrazioni basta mantenere le stesse proporzioni e le stesse posizioni (fondale 905 × 1280 px, targa frontale centrata sul palo). Le costanti di orbita e inquadratura sono in cima a `Carousel.jsx`.
+- Con `prefers-reduced-motion` la giostra salta da una targa all'altra senza animazione.
 
 ## Come sostituire i contenuti
 - **Motto**: `SITE.motto`. **Colori**: `SITE.palette`. **Contatti**: `SITE.contact`.

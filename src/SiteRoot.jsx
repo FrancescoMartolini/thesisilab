@@ -3,4 +3,5 @@
 import "./styles/base.css";
 import "./styles/invitation.css";
 import "./styles/pages.css";
+import "./styles/carousel.css";
 export { default } from "./App.jsx";

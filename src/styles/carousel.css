@@ -1,0 +1,188 @@
+/* Giostra di navigazione (src/components/Carousel.jsx) */
+
+/* con la giostra il cartoncino è un po' più grande, così le targhe restano leggibili e toccabili */
+.stage.nav-carousel {
+  --H: min(40vh, 340px);
+}
+@supports (height: 100svh) {
+  .stage.nav-carousel {
+    --H: min(42svh, 340px);
+  }
+}
+@media (max-width: 600px) {
+  .stage.nav-carousel {
+    --H: min(42vh, 92vw, 340px);
+  }
+}
+@supports (height: 100svh) {
+  @media (max-width: 600px) {
+    .stage.nav-carousel {
+      --H: min(42svh, 92vw, 340px);
+    }
+  }
+}
+.nav-carousel .card {
+  padding-left: 3%;
+  padding-right: 3%;
+}
+/* Scroll in due tempi che si sovrappongono: il cartoncino esce (--p) e, a metà del suo movimento, la giostra inizia a ingrandirsi a tutto schermo (--z). */
+.spacer.long {
+  height: 360vh;
+  height: 360svh;
+}
+.stage {
+  --z: 0;
+}
+/* il resto dell'invito sfuma mentre la giostra cresce */
+.nav-carousel .assembly {
+  opacity: clamp(0, calc(1 - var(--z) * 1.8), 1);
+}
+
+/* Spazio riservato sul cartoncino: il componente lo misura e parte da lì */
+.carousel-slot {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--H) * 0.015);
+  padding-bottom: calc(var(--H) * 0.05);
+}
+.carousel-slot i {
+  display: block;
+}
+.carousel-slot i:first-child {
+  flex: 1;
+  min-height: 0;
+}
+.carousel-slot i:last-child {
+  flex: none;
+  height: 44px;
+}
+
+/* Livello della giostra: da (--sx, --sy, --sw, --sh) = posizione nel cartoncino
+   a (--ex, --ey, --ew, --eh) = schermo intero, secondo --z. */
+.carousel-layer {
+  --vw: 100vw; /* sostituiti dal componente con la misura reale del livello */
+  --vh: 100vh;
+  --sx: 0px; --sy: 0px; --sw: 0px; --sh: 0px;
+  --bx: 0px; --by: 0px; --bw: 0px; --bh: 44px;
+  --ar: 0.7401; /* larghezza / altezza dell'inquadratura (VIEW in Carousel.jsx) */
+  --top: calc(env(safe-area-inset-top, 0px) + 56px);
+  --bot: calc(env(safe-area-inset-bottom, 0px) + 92px);
+  --ew: min(var(--vw), calc((var(--vh) - var(--top) - var(--bot)) * var(--ar)), 760px);
+  --eh: calc(var(--ew) / var(--ar));
+  --ex: calc((var(--vw) - var(--ew)) / 2);
+  --ey: calc(var(--top) + (var(--vh) - var(--top) - var(--bot) - var(--eh)) / 2);
+  --fw: min(420px, calc(var(--vw) - 32px));
+  --fx: calc((var(--vw) - var(--fw)) / 2);
+  --fy: calc(var(--vh) - env(safe-area-inset-bottom, 0px) - 64px);
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  /* compare sul cartoncino mentre scende (p da 0.4 a 0.65) */
+  opacity: clamp(0, calc((var(--p) - 0.4) * 4), 1);
+  /* finché è nella tasca resta dietro il suo bordo inferiore; si libera mentre lo zoom avanza */
+  --ay: 9vh; /* come .assembly: top */
+  clip-path: inset(max(0px, calc((var(--ay) + var(--H)) * (1 - var(--z) * 3))) 0 0 0);
+}
+@supports (height: 100svh) {
+  .carousel-layer {
+    --ay: 9svh;
+  }
+}
+/* a tutto schermo la giostra poggia su carta avorio (come le pagine), così l'acquerello resta pieno */
+.carousel-layer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--grain), var(--avorio);
+  background-blend-mode: multiply;
+  opacity: clamp(0, calc((var(--z) - 0.3) * 1.8), 1);
+}
+.carousel-stage {
+  position: absolute;
+  left: calc(var(--sx) + (var(--ex) - var(--sx)) * var(--z));
+  top: calc(var(--sy) + (var(--ey) - var(--sy)) * var(--z));
+  width: calc(var(--sw) + (var(--ew) - var(--sw)) * var(--z));
+  height: calc(var(--sh) + (var(--eh) - var(--sh)) * var(--z));
+  pointer-events: auto;
+  touch-action: pan-y; /* lo scroll verticale resta alla pagina, quello orizzontale fa girare la giostra */
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.carousel-stage:active {
+  cursor: grabbing;
+}
+.carousel-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.carousel-brand {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 22px);
+  left: 0;
+  right: -0.45em;
+  margin: 0;
+  text-align: center;
+  color: var(--ciliegia);
+  font-size: 0.85rem;
+  letter-spacing: 0.45em;
+  opacity: clamp(0, calc((var(--z) - 0.45) * 2), 1);
+}
+.stage:not(.done) .carousel-stage,
+.stage:not(.done) .carousel-bar {
+  pointer-events: none;
+}
+.carousel-bar {
+  position: absolute;
+  left: calc(var(--bx) + (var(--fx) - var(--bx)) * var(--z));
+  top: calc(var(--by) + (var(--fy) - var(--by)) * var(--z));
+  width: calc(var(--bw) + (var(--fw) - var(--bw)) * var(--z));
+  height: 44px;
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  gap: calc(var(--H) * 0.02);
+}
+.cb-arrow,
+.cb-open {
+  background: none;
+  border: 1px solid var(--ciliegia);
+  color: var(--ciliegia);
+}
+.cb-arrow {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 1.3rem;
+  line-height: 1;
+  padding: 0 0 0.12em;
+}
+.cb-arrow::after {
+  content: ""; /* area toccabile di 44px senza ingrandire il pulsante */
+  position: absolute;
+  inset: -4px;
+}
+.cb-open {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 0.3em;
+  border-radius: 2px;
+  font-size: calc(clamp(0.66rem, calc(var(--H) * 0.04), 0.9rem) + var(--z) * 0.2rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .cb-arrow:hover,
+  .cb-open:hover {
+    background: var(--rosa);
+  }
+}

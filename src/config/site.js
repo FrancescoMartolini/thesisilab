@@ -14,6 +14,20 @@ export const SITE = {
   pattern: "assets/pattern.webp",          // pattern dello sfondo del sito. null = sfondo beige liscio
   logo: null,                         // es. "assets/logo.svg" (in /public). null = logo tipografico
   palette: { rosa: "#D9BAD5", ciliegia: "#8B001A", antracite: "#2E2E2E", beige: "#EDE1D6", avorio: "#F7F1E8" },
+  // Navigazione sul cartoncino (solo fullWebsite): "carousel" = giostra illustrata, "menu" = elenco delle voci
+  navigation: "carousel",
+  carousel: {
+    path: "assets/carousel/",           // in /public: plate.webp, pole.png, sp_back.png e sp_<sprite>.png
+    // L'ordine segue le targhe disegnate. id = pagina di SITE.pages, sprite = nome del file targa.
+    // label (facoltativo) = testo del pulsante; se manca si usa il nome della pagina.
+    // [DA CONFERMARE] i nomi sulle targhe (Activities, Contacts, Portfolio) differiscono da quelli del sito.
+    items: [
+      { id: "about", sprite: "about", label: "About" },
+      { id: "events", sprite: "activities", label: "Activities" },
+      { id: "contact", sprite: "contacts", label: "Contacts" },
+      { id: "stationery", sprite: "portfolio", label: "Portfolio" },
+    ],
+  },
   formEndpoint: "",                   // URL servizio email (es. Formspree). Vuoto = nessun invio
   privacyUrl: "",                     // [DA DEFINIRE]
   contact: { email: "info@thesisilab.com", phone: "", instagram: "" },   // telefono e IG: [DA INSERIRE]
