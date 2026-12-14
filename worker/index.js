@@ -12,18 +12,18 @@
  *   GET    /api/admin/events/:slug/export.csv   CSV (?sep=; per Excel italiano, ?sep=, per gli altri)
  *   DELETE /api/admin/events/:slug/responses/:id
  * Admin — solo password master (inviti creati da template, senza codice)
- *   POST   /api/admin/events                    { slug, title, template?, kind? } -> crea una bozza + password sposi
+ *   POST   /api/admin/events                    { slug, title, template?, kind? } -> crea una bozza + password area riservata
  *   GET    /api/admin/events/:slug              evento completo (contenuti del template)
  *   PUT    /api/admin/events/:slug              { title?, deadline?, config?, published? }
  *   DELETE /api/admin/events/:slug              elimina evento, risposte e immagini
- *   POST   /api/admin/events/:slug/password     genera una nuova password per gli sposi
+ *   POST   /api/admin/events/:slug/password     genera una nuova password per l'area riservata
  *   POST   /api/admin/events/:slug/assets       corpo = immagine (image/webp|jpeg|png) -> { url }
- * Sposi (thesisilab.com/sposi/<codice>) — password dell'evento, niente Cloudflare Access
- *   POST   /api/sposi/login                     { event, password } -> { token }
- *   GET    /api/sposi/events/:slug              evento (per le etichette delle domande)
- *   GET    /api/sposi/events/:slug/responses
- *   GET    /api/sposi/events/:slug/export.csv
- *   DELETE /api/sposi/events/:slug/responses/:id
+ * Area riservata di un evento (thesisilab.com/risposte/<codice>) per la wedding planner — password, niente Cloudflare Access
+ *   POST   /api/risposte/login                     { event, password } -> { token }
+ *   GET    /api/risposte/events/:slug              evento (per le etichette delle domande)
+ *   GET    /api/risposte/events/:slug/responses
+ *   GET    /api/risposte/events/:slug/export.csv
+ *   DELETE /api/risposte/events/:slug/responses/:id
  * Immagini
  *   GET    /api/assets/:id
  *
@@ -92,7 +92,7 @@ async function route(req, env, url) {
       return json(await issueSession("*", env, { email: accessEmail }));
     }
     if (p[1] === "login" && m === "POST") return access ? json({ error: "use_access" }, 403) : masterLogin(req, env);
-    // 2. token di sessione con scope "*" (i token degli sposi qui non valgono)
+    // 2. token di sessione con scope "*" (i token dell'area riservata qui non valgono)
     if ((await auth(req, env)) !== "*") return json({ error: "unauthorized" }, 401);
     if (p[1] === "events" && p.length === 2 && m === "GET") return listEvents(env, "*");
     if (p[1] === "events" && p.length === 2 && m === "POST") return createEvent(req, env);
@@ -108,14 +108,14 @@ async function route(req, env, url) {
     }
   }
 
-  if (p[0] === "sposi") {
-    if (p[1] === "login" && m === "POST") return coupleLogin(req, env);
+  if (p[0] === "risposte") {
+    if (p[1] === "login" && m === "POST") return plannerLogin(req, env);
     const scope = await auth(req, env);
     if (!scope || scope === "*") return json({ error: "unauthorized" }, 401);
     if (p[1] === "events" && p[2]) {
       const slug = p[2];
       if (scope !== slug) return json({ error: "forbidden" }, 403);
-      if (p.length === 3 && m === "GET") return getEventCouple(env, slug);
+      if (p.length === 3 && m === "GET") return getEventPlanner(env, slug);
       const r = await responsesRoutes(req, env, url, p, slug);
       if (r) return r;
     }
@@ -138,7 +138,10 @@ async function getEvent(env, slug) {
   if (!ev) return json({ error: "not_found" }, 404);
   if (!ev.published) return json({ slug: ev.slug, published: false });
   const out = { slug: ev.slug, title: ev.title, deadline: ev.deadline, open: !isClosed(ev), published: true };
-  if (ev.template) Object.assign(out, { template: ev.template, kind: ev.kind, config: safeJson(ev.config) });
+  if (ev.template) {
+    const { private: _riservato, ...config } = safeJson(ev.config); // dati della wedding planner: mai in pubblico
+    Object.assign(out, { template: ev.template, kind: ev.kind, config });
+  }
   return json(out);
 }
 
@@ -200,7 +203,7 @@ async function submitRsvp(req, env, slug) {
 
 /* ---------------- accesso ---------------- */
 
-// risposte di un evento: comuni ad Admin e sposi
+// risposte di un evento: comuni ad Admin e area riservata
 async function responsesRoutes(req, env, url, p, slug) {
   const m = req.method;
   if (p[3] === "responses" && p.length === 4 && m === "GET") return listResponses(env, slug);
@@ -228,7 +231,7 @@ async function masterLogin(req, env) {
   return json(await issueSession("*", env));
 }
 
-async function coupleLogin(req, env) {
+async function plannerLogin(req, env) {
   if (!env.SESSION_SECRET) return json({ error: "not_configured" }, 500);
   const body = await readJson(req, 4096);
   const password = String(body?.password || "");
@@ -241,11 +244,11 @@ async function coupleLogin(req, env) {
   return json(await issueSession(ev.slug, env));
 }
 
-async function getEventCouple(env, slug) {
+async function getEventPlanner(env, slug) {
   const ev = await findEvent(env, slug);
   if (!ev) return json({ error: "not_found" }, 404);
   const c = safeJson(ev.config);
-  // agli sposi basta titolo, scadenza e testo delle domande
+  // all'area riservata basta titolo, scadenza e testo delle domande
   return json({ event: { slug: ev.slug, title: ev.title, deadline: ev.deadline, template: ev.template, config: { rsvp: { questions: c.rsvp?.questions || [] } } } });
 }
 

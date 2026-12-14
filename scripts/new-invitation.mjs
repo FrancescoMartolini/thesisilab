@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Genera un nuovo invito con RSVP + accesso Admin per gli sposi.
+ * Genera un nuovo invito con RSVP + area riservata (wedding planner).
  *
  *   npm run new:invitation -- sofia-giulio --names "Sofia & Giulio" --date 2027-06-11T17:00 --deadline 2027-05-01 --apply local
  *
@@ -10,7 +10,7 @@
  *   --date  AAAA-MM-GGTHH:MM   data e ora del matrimonio (ora italiana)
  *   --deadline AAAA-MM-GG      ultimo giorno per rispondere (incluso, ora italiana). Facoltativa
  *   --lang it|en      lingua del form (default it)
- *   --password "..."  password Admin degli sposi. Se manca ne viene generata una
+ *   --password "..."  password dell'area riservata. Se manca ne viene generata una
  *   --apply local|remote   registra subito l'evento nel database (locale o Cloudflare)
  *   --db-only         non crea i file, registra/aggiorna solo l'evento (es. per cambiare password o scadenza)
  */
@@ -96,7 +96,7 @@ if (apply === "local" || apply === "remote") {
 
 console.log(`
   Invito:      /i/${slug}
-  Area sposi:  /sposi/${slug}
+  Area riservata: /risposte/${slug}
   Password:    ${password}
   ${deadline ? "Scadenza:    " + deadline : "Scadenza:    nessuna (RSVP sempre aperti)"}
 

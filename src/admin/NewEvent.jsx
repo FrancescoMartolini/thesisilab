@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { api, ApiError } from "../lib/api.js";
 import { TEMPLATES } from "../templates/index.js";
+import PlannerEmail from "./PlannerEmail.jsx";
 
 // "Sofia & Giulio" -> "sofia-giulio"
 const slugify = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
   .replace(/&/g, " ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 
-/** Primo passo: nomi, indirizzo e template. Crea una bozza e restituisce la password degli sposi. */
+/** Primo passo: nomi, indirizzo e template. Crea una bozza e restituisce la password dell'area riservata. */
 export default function NewEvent({ token, onCancel, onCreated, onAuthError }) {
   const [name1, setName1] = useState("");
   const [name2, setName2] = useState("");
@@ -48,13 +49,16 @@ export default function NewEvent({ token, onCancel, onCreated, onAuthError }) {
         <h1>Invito creato</h1>
         <p>È una <strong>bozza</strong>: gli invitati la vedranno solo dopo che l'avrai pubblicata.</p>
         <div className="adm-card">
-          <p><span className="adm-muted">Link per gli invitati</span><br /><strong>{location.host}{base}/i/{s}</strong></p>
-          <p><span className="adm-muted">Area risposte degli sposi</span><br /><strong>{location.host}{base}/sposi/{s}</strong></p>
+          <p><span className="adm-muted">Link dell'invito</span><br /><strong>{location.host}{base}/i/{s}</strong></p>
+          <p><span className="adm-muted">Area riservata della wedding planner</span><br /><strong>{location.host}{base}/risposte/{s}</strong></p>
           <p><span className="adm-muted">Codice evento</span><br /><strong>{s}</strong></p>
-          <p><span className="adm-muted">Password degli sposi</span><br /><code className="adm-big">{created.password}</code>{" "}
-            <button type="button" className="adm-ghost" onClick={() => navigator.clipboard?.writeText(created.password)}>Copia</button></p>
-          <p className="adm-small adm-muted">Annotala adesso: non viene salvata in chiaro. Se si perde, se ne genera una nuova dall'editor.</p>
+          <p><span className="adm-muted">Password dell'area riservata</span><br /><code className="adm-big">{created.password}</code></p>
         </div>
+        <details className="adm-card">
+          <summary>Email pronta per la wedding planner</summary>
+          <PlannerEmail title={created.event.title} slug={s} password={created.password} published={false} />
+        </details>
+        <p className="adm-small adm-muted">Puoi preparare l'email anche più tardi, dall'editor (sezione "Wedding planner e area riservata"), con il nome e l'email della planner.</p>
         <button className="adm-primary" onClick={() => onCreated(s)}>Continua: compila l'invito</button>
       </main>
     );
@@ -73,7 +77,7 @@ export default function NewEvent({ token, onCancel, onCreated, onAuthError }) {
           <span className="adm-slug"><span className="adm-muted">{location.host}{base}/i/</span>
             <input value={finalSlug} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value.toLowerCase()); }} autoCapitalize="none" autoCorrect="off" spellCheck="false" />
           </span>
-          <small className="adm-muted">È anche il codice evento con cui gli sposi accedono alle risposte.</small>
+          <small className="adm-muted">È anche il codice evento con cui la wedding planner entra nell'area riservata.</small>
         </label>
         <label>Modello
           <select value={template} onChange={(e) => setTemplate(e.target.value)}>

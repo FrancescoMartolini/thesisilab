@@ -62,22 +62,22 @@ In modalità `fullWebsite` il cartoncino mostra una giostra illustrata al posto 
 Pagina statica indipendente dal sito React, quindi raggiungibile anche in modalità Coming Soon: **`/rsvp`** (file `public/rsvp/index.html`, dati in `CONFIG` in fondo al file). Il vecchio indirizzo `/demo/rsvp/` reindirizza qui.
 
 ## Inviti con RSVP + Admin (React + Cloudflare)
-Oltre alla demo statica, c'è un sistema riutilizzabile: **un componente RSVP già collegato al database** e un **pannello Admin** dove sposi e The Sisi Lab vedono le risposte e scaricano il CSV.
+Oltre alla demo statica, c'è un sistema riutilizzabile: **un componente RSVP già collegato al database** e un **pannello Admin** per The Sisi Lab e un'**area riservata** per la wedding planner, dove vedono le risposte e scaricano il CSV.
 
 | Indirizzo | Cosa mostra |
 |---|---|
 | `/i/<slug>` | l'invito con il form RSVP (es. `/i/sofia-giulio`) |
-| `/sposi/<slug>` | area degli sposi (password dell'evento): riepilogo, ricerca, filtri, **download CSV** |
+| `/risposte/<slug>` | area riservata della wedding planner (codice evento + password): presenti, ricerca, filtri, **download CSV** |
 | `/admin` | area The Sisi Lab, protetta da **Cloudflare Access**: tutti gli eventi, **creazione e modifica degli inviti** |
 | `/admin/<slug>/edit` | editor dell'invito |
 
 ### Creare un invito dall'Admin (senza codice)
 Con la password master, in **`/admin`** c'è il pulsante **+ Nuovo invito**:
-1. nomi degli sposi, indirizzo (`/i/<slug>`), modello e lingua → viene creata una **bozza** e mostrata la **password degli sposi**;
+1. nomi degli sposi, indirizzo (`/i/<slug>`), modello e lingua → viene creata una **bozza** e mostrata la **password dell'area riservata**, con l'email pronta per la wedding planner;
 2. si compila il modulo a sezioni (sposi e data, copertina e busta, programma, luoghi con indicazioni e mappa, immagine del luogo, dress code, informazioni utili, modulo RSVP con domande in più, messaggio finale) con **anteprima live** in un telefono;
 3. **Salva e pubblica**: da quel momento il link funziona per gli invitati. "Rimetti in bozza" lo nasconde di nuovo.
 
-Le immagini caricate vengono ridimensionate nel browser e salvate nel database (`/api/assets/<id>`), senza servizi aggiuntivi. Le domande in più compaiono da sole nella tabella risposte e nel CSV, con il testo della domanda come intestazione. Gli sposi vedono solo le risposte, su `/sposi/<slug>`: i contenuti li modifica solo The Sisi Lab.
+Le immagini caricate vengono ridimensionate nel browser e salvate nel database (`/api/assets/<id>`), senza servizi aggiuntivi. Le domande in più compaiono da sole nella tabella risposte e nel CSV, con il testo della domanda come intestazione. La wedding planner vede solo le risposte, su `/risposte/<slug>`: i contenuti li modifica solo The Sisi Lab.
 
 Template disponibili in `src/templates/` (oggi `classic`: busta con sigillo, biglietto in rilievo con i testi, countdown, programma, luoghi, dress code, RSVP). I contenuti sono in `events.config` (JSON): il futuro **sito a più pagine** (`kind: "site"`) userà gli stessi dati, con una sezione per pagina. Se esiste una cartella `src/invitations/<slug>/`, l'invito su misura ha la precedenza su quello da template.
 
@@ -87,7 +87,7 @@ Dopo l'aggiornamento serve una volta `npm run db:migrate:remote` (migrazione `00
 ```bash
 npm run new:invitation -- sofia-giulio --names "Sofia & Giulio" --date 2027-06-11T17:00 --deadline 2027-05-01 --apply remote
 ```
-Crea `src/invitations/sofia-giulio/` (copiata da `_template/`), registra l'evento nel database e stampa la **password Admin degli sposi** (se non la passi con `--password`, la genera). Per cambiare solo password o scadenza: aggiungi `--db-only`.
+Crea `src/invitations/sofia-giulio/` (copiata da `_template/`), registra l'evento nel database e stampa la **password dell'area riservata** (se non la passi con `--password`, la genera). Per cambiare solo password o scadenza: aggiungi `--db-only`.
 
 ### Personalizzare grafica e animazioni
 In `src/invitations/<slug>/Invitation.jsx` la struttura è già pronta; si lavora solo su design:
@@ -101,10 +101,12 @@ In `src/invitations/<slug>/Invitation.jsx` la struttura è già pronta; si lavor
 Se un invitato risponde di nuovo con la stessa email, la risposta viene **aggiornata** (niente doppioni). Dopo la scadenza il form si chiude da solo. C'è un campo anti-spam invisibile.
 
 ### Admin su thesisilab.com/admin con Cloudflare Access
-Il sito pubblico resta su GitHub Pages; su `thesisilab.com` il Worker risponde solo a `/admin`, `/sposi`, `/i/`, `/api/`, `/_app/` e ai file del template (elenco in `wrangler.jsonc` → `routes`).
+Il sito pubblico resta su GitHub Pages; su `thesisilab.com` il Worker risponde solo a `/admin`, `/risposte`, `/i/`, `/api/`, `/_app/` e ai file del template (elenco in `wrangler.jsonc` → `routes`).
 
 - **/admin** (The Sisi Lab): Cloudflare chiede l'email e manda un codice; il Worker verifica a sua volta il JWT di Access (`Cf-Access-Jwt-Assertion`, firma RS256, AUD, emittente, scadenza, email ammesse). Senza JWT valido le API Admin rispondono 403, anche con un token: se Access è configurato male, l'Admin resta chiuso.
-- **/sposi/<codice>** (gli sposi): fuori da Access, con codice evento e password. Vedono solo le risposte del loro evento.
+- **/risposte/<codice>** (wedding planner): fuori da Access, con codice evento e password. Vede solo presenti e CSV di quell'evento, non può modificare l'invito.
+
+**Email alla wedding planner.** Nell'editor, sezione *Wedding planner e area riservata*: nome ed email della planner (restano privati: il Worker non li manda mai alla pagina pubblica), poi *Genera la password e prepara l'email* → testo pronto con link dell'invito, link all'area riservata, codice e password, da aprire nel programma di posta o copiare. La password non viene salvata in chiaro, quindi l'email si prepara quando la si genera.
 
 Passaggi (una volta sola, dopo la "Prima configurazione" qui sotto):
 1. **DNS**: in Cloudflare → DNS, il record di `thesisilab.com` deve essere **Proxied** (nuvola arancione), altrimenti le routes del Worker non scattano. Con GitHub Pages dietro il proxy, imposta SSL/TLS su **Full**.

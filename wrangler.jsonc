@@ -22,7 +22,7 @@
   // Il record DNS di thesisilab.com deve essere "Proxied" (nuvola arancione) perché le routes funzionino.
   "routes": [
     { "pattern": "thesisilab.com/admin*", "zone_name": "thesisilab.com" },
-    { "pattern": "thesisilab.com/sposi*", "zone_name": "thesisilab.com" },
+    { "pattern": "thesisilab.com/risposte*", "zone_name": "thesisilab.com" },
     { "pattern": "thesisilab.com/i/*", "zone_name": "thesisilab.com" },
     { "pattern": "thesisilab.com/api/*", "zone_name": "thesisilab.com" },
     { "pattern": "thesisilab.com/_app/*", "zone_name": "thesisilab.com" },

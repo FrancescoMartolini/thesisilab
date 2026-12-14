@@ -4,6 +4,7 @@ import {
   normalizeConfig, coupleTitle, assetUrl, newId, ACCENT_PRESETS, DRESS_PRESETS, MAX_DRESS_COLORS, parseHex, readableAccent, mapsLinkStatus,
 } from "../templates/classic/defaults.js";
 import { prepareImage } from "./image.js";
+import PlannerEmail from "./PlannerEmail.jsx";
 
 /**
  * Editor di un invito creato da template: un modulo diviso in sezioni + anteprima live (iframe /admin/preview).
@@ -77,7 +78,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
   };
 
   const resetPassword = async () => {
-    if (!confirm("Generare una nuova password per gli sposi? Quella attuale smetterà di funzionare.")) return;
+    if (!confirm("Generare una nuova password per l'area riservata? Se la wedding planner ne ha già una, smetterà di funzionare.")) return;
     try { setPassword((await api(`/api/admin/events/${slug}/password`, { method: "POST", token })).password); }
     catch (x) { fail(x, "Non è stato possibile generare la password."); }
   };
@@ -200,11 +201,15 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
           <Area label="Testo" value={c.closing.text} placeholder={c.lang === "en" ? "We can't wait to celebrate with you." : "Non vediamo l'ora di festeggiare con voi."} onChange={(v) => set("closing.text", v)} />
         </Section>
 
-        <Section title="Accesso degli sposi">
-          <p className="adm-muted">Gli sposi vedono le risposte su <strong>{location.host}{base}/sposi/{slug}</strong> con codice evento <strong>{slug}</strong> e la loro password.</p>
+        <Section title="Wedding planner e area riservata" open={!ev.published}>
+          <p className="adm-muted">La wedding planner vede presenti e CSV su <strong>{location.host}{base}/risposte/{slug}</strong> con codice evento <strong>{slug}</strong> e password. Nome ed email restano qui: non compaiono nell'invito.</p>
+          <div className="ed-2">
+            <Text label="Nome della wedding planner" value={c.private.planner_name} onChange={(v) => set("private.planner_name", v)} />
+            <Text label="Email della wedding planner" type="email" value={c.private.planner_email} onChange={(v) => set("private.planner_email", v)} autoComplete="off" />
+          </div>
           {password
-            ? <p className="ed-password">Nuova password: <code>{password}</code> <button type="button" className="adm-ghost" onClick={() => navigator.clipboard?.writeText(password)}>Copia</button></p>
-            : <button type="button" className="adm-secondary" onClick={resetPassword}>Genera una nuova password</button>}
+            ? <PlannerEmail title={coupleTitle(c) || ev.title} slug={slug} password={password} plannerName={c.private.planner_name} plannerEmail={c.private.planner_email} published={ev.published} />
+            : <button type="button" className="adm-primary ed-start" onClick={resetPassword}>Genera la password e prepara l'email</button>}
           <hr />
           <button type="button" className="adm-del" onClick={remove}>Elimina questo invito</button>
         </Section>

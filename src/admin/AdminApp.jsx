@@ -15,11 +15,11 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 /**
  * Due aree con lo stesso codice:
  *   mode "studio"  thesisilab.com/admin           The Sisi Lab: dietro Cloudflare Access (login con codice via email)
- *   mode "couple"  thesisilab.com/sposi/<codice>  gli sposi: solo le loro risposte, con la password dell'evento
+ *   mode "planner" thesisilab.com/risposte/<codice>  wedding planner: presenti e CSV di quell'evento, con la password ricevuta via email
  */
 const MODES = {
   studio: { key: "sisilab-admin", api: "/api/admin", path: "/admin" },
-  couple: { key: "sisilab-sposi", api: "/api/sposi", path: "/sposi" },
+  planner: { key: "sisilab-risposte", api: "/api/risposte", path: "/risposte" },
 };
 
 function loadSession(key) {
@@ -76,7 +76,7 @@ export default function AdminApp({ mode = "studio", initialEvent = "", initialVi
     if (access) return <div className="adm adm--center"><p className="adm-muted">Accesso in corso…</p></div>;
     return <MasterLogin api={M.api} onLogin={save} />;
   }
-  if (mode === "couple" && !session) return <CoupleLogin api={M.api} initialEvent={slug} onLogin={(s) => { save(s); go(s.scope); }} />;
+  if (mode === "planner" && !session) return <PlannerLogin api={M.api} initialEvent={slug} onLogin={(s) => { save(s); go(s.scope); }} />;
 
   const master = mode === "studio";
   const active = master ? slug : session.scope;
@@ -143,7 +143,7 @@ function MasterLogin({ api: base, onLogin }) {
   );
 }
 
-function CoupleLogin({ api: base, initialEvent, onLogin }) {
+function PlannerLogin({ api: base, initialEvent, onLogin }) {
   const [event, setEvent] = useState(initialEvent);
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
@@ -158,7 +158,7 @@ function CoupleLogin({ api: base, initialEvent, onLogin }) {
     <div className="adm adm--center">
       <form className="adm-login" onSubmit={submit}>
         <h1>Risposte degli invitati</h1>
-        <p className="adm-muted">Accedi per vedere le conferme e scaricare il file CSV.</p>
+        <p className="adm-muted">Area riservata dell'evento: inserisci il codice e la password ricevuti via email da The Sisi Lab.</p>
         <label>Codice evento
           <input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="es. sofia-giulio" autoCapitalize="none" autoCorrect="off" spellCheck="false" required />
         </label>

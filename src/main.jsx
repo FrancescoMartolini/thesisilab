@@ -5,7 +5,7 @@ import { SITE } from "./config/site.js";
 // La palette vive in config e diventa CSS custom properties
 Object.entries(SITE.palette).forEach(([k, v]) => document.documentElement.style.setProperty(`--${k}`, v));
 
-// Routing minimo: /admin → area The Sisi Lab, /sposi/<codice> → risposte degli sposi, /i/<slug> → invito con RSVP, tutto il resto → sito
+// Routing minimo: /admin → area The Sisi Lab, /risposte/<codice> → area riservata della wedding planner, /i/<slug> → invito con RSVP, tutto il resto → sito
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const path = location.pathname.slice(base.length).replace(/\/+$/, "") || "/";
 const [, first, second, third] = path.split("/");
@@ -16,9 +16,9 @@ if (first === "admin" && second === "preview") {
 } else if (first === "admin") {
   Page = lazy(() => import("./admin/AdminApp.jsx"));   // The Sisi Lab, dietro Cloudflare Access
   props = { mode: "studio", initialEvent: second || "", initialView: third === "edit" ? "edit" : "responses" };
-} else if (first === "sposi") {
-  Page = lazy(() => import("./admin/AdminApp.jsx"));   // gli sposi: solo le loro risposte, con password
-  props = { mode: "couple", initialEvent: (second || "").toLowerCase() };
+} else if (first === "risposte") {
+  Page = lazy(() => import("./admin/AdminApp.jsx"));   // wedding planner: presenti e CSV di un evento, con password
+  props = { mode: "planner", initialEvent: (second || "").toLowerCase() };
 } else if (first === "i" && second) {
   Page = lazy(() => import("./invitations/InvitationRoute.jsx"));
   props = { slug: second.toLowerCase() };

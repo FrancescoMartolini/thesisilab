@@ -27,6 +27,8 @@ export const DEFAULT_CONFIG = {
   rsvp: { guests_max: 6, diet: true, message: true, privacy_url: "", questions: [] },
   // questions: [{ id: "q_ab12", label: "Userai la navetta?", type: "yesno" | "choice" | "text", options: ["..."], only_if_attending: true }]
   closing: { text: "" },
+  // dati riservati: visibili solo nell'Admin di The Sisi Lab, mai nella pagina pubblica (il Worker li toglie)
+  private: { planner_name: "", planner_email: "" },
 };
 
 export const TEXTS = {
