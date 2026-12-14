@@ -6,70 +6,153 @@ import "./admin.css";
 
 const EventEditor = lazy(() => import("./EventEditor.jsx"));
 
-const KEY = "sisilab-admin";
 const LABELS = { ...MESSAGES.it.labels, message: "Messaggio", privacy: "Consenso privacy", diet: "Esigenze alimentari" };
 const baseLabel = (k) => LABELS[k] || k.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 const fmtVal = (v) => (v === true ? "Sì" : v === false ? "No" : Array.isArray(v) ? v.join(", ") : v ?? "");
 const fmtDate = (s) => (s ? new Date(s.replace(" ", "T") + "Z").toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : "");
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-function loadSession() {
+/**
+ * Due aree con lo stesso codice:
+ *   mode "studio"  thesisilab.com/admin           The Sisi Lab: dietro Cloudflare Access (login con codice via email)
+ *   mode "couple"  thesisilab.com/sposi/<codice>  gli sposi: solo le loro risposte, con la password dell'evento
+ */
+const MODES = {
+  studio: { key: "sisilab-admin", api: "/api/admin", path: "/admin" },
+  couple: { key: "sisilab-sposi", api: "/api/sposi", path: "/sposi" },
+};
+
+function loadSession(key) {
   try {
-    const s = JSON.parse(sessionStorage.getItem(KEY));
+    const s = JSON.parse(sessionStorage.getItem(key));
     return s && s.exp > Date.now() ? s : null;
   } catch { return null; }
 }
 
-export default function AdminApp({ initialEvent = "", initialView = "responses" }) {
-  const [session, setSession] = useState(loadSession);
+export default function AdminApp({ mode = "studio", initialEvent = "", initialView = "responses" }) {
+  const M = MODES[mode];
+  const [session, setSession] = useState(() => loadSession(M.key));
+  const [access, setAccess] = useState(null);       // studio: null = sto verificando, true = Cloudflare Access, false = password (sviluppo)
+  const [denied, setDenied] = useState(false);
   const [slug, setSlug] = useState(initialEvent);
   const [view, setView] = useState(initialView);
-  useEffect(() => { document.title = "Risposte RSVP — The Sisi Lab"; }, []);
+  useEffect(() => { document.title = mode === "studio" ? "Admin — The Sisi Lab" : "Risposte RSVP — The Sisi Lab"; }, [mode]);
 
-  const logout = useCallback(() => { sessionStorage.removeItem(KEY); setSession(null); }, []);
+  const save = useCallback((s) => { sessionStorage.setItem(M.key, JSON.stringify(s)); setSession(s); }, [M.key]);
+
+  // studio: con Cloudflare Access la sessione arriva da sola, senza password
+  const startSession = useCallback(async () => {
+    if (mode !== "studio") return;
+    try {
+      const r = await api(`${M.api}/session`);
+      if (r.access === false) { setAccess(false); return; }
+      setAccess(true); save(r);
+    } catch (x) {
+      setAccess(true);
+      if (x instanceof ApiError && (x.status === 403 || x.status === 401)) setDenied(true);
+    }
+  }, [mode, M.api, save]);
+  useEffect(() => { if (mode === "studio") startSession(); }, [mode, startSession]);
+
+  const logout = useCallback(() => {
+    sessionStorage.removeItem(M.key); setSession(null);
+    if (mode === "studio" && access) location.href = "/cdn-cgi/access/logout"; // esce anche da Cloudflare Access
+  }, [M.key, mode, access]);
+  // token scaduto: con Access ne chiediamo uno nuovo, altrimenti si torna al login
+  const onAuthError = useCallback(() => {
+    sessionStorage.removeItem(M.key); setSession(null);
+    if (mode === "studio" && access) startSession();
+  }, [M.key, mode, access, startSession]);
+
   const go = useCallback((s, v = "responses") => {
     setSlug(s); setView(v);
-    const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-    history.replaceState(null, "", `${base}/admin${s ? "/" + s : ""}${s && v === "edit" ? "/edit" : ""}`);
+    history.replaceState(null, "", `${BASE}${M.path}${s ? "/" + s : ""}${s && v === "edit" ? "/edit" : ""}`);
     scrollTo(0, 0);
-  }, []);
+  }, [M.path]);
 
-  if (!session) return <Login initialEvent={slug} onLogin={(s) => { sessionStorage.setItem(KEY, JSON.stringify(s)); setSession(s); if (s.scope !== "*") go(s.scope); }} />;
-  const active = session.scope === "*" ? slug : session.scope;
-  const master = session.scope === "*";
+  if (mode === "studio" && !session) {
+    if (access === null) return <div className="adm adm--center"><p className="adm-muted">Verifica dell'accesso…</p></div>;
+    if (denied) return <Denied />;
+    if (access) return <div className="adm adm--center"><p className="adm-muted">Accesso in corso…</p></div>;
+    return <MasterLogin api={M.api} onLogin={save} />;
+  }
+  if (mode === "couple" && !session) return <CoupleLogin api={M.api} initialEvent={slug} onLogin={(s) => { save(s); go(s.scope); }} />;
+
+  const master = mode === "studio";
+  const active = master ? slug : session.scope;
+  const props = { token: session.token, apiBase: M.api, onAuthError };
   let body;
   if (active && master && view === "edit") {
-    body = <Suspense fallback={null}><EventEditor key={active} slug={active} token={session.token} onBack={() => go("")} onResponses={() => go(active)} onAuthError={logout} /></Suspense>;
+    body = <Suspense fallback={null}><EventEditor key={active} slug={active} {...props} onBack={() => go("")} onResponses={() => go(active)} /></Suspense>;
   } else if (active) {
-    body = <EventView key={active} slug={active} token={session.token} onBack={master ? () => go("") : null} onEdit={master ? () => go(active, "edit") : null} onAuthError={logout} />;
+    body = <EventView key={active} slug={active} {...props} onBack={master ? () => go("") : null} onEdit={master ? () => go(active, "edit") : null} />;
   } else if (view === "new") {
-    body = <NewEvent token={session.token} onCancel={() => go("")} onCreated={(s) => go(s, "edit")} onAuthError={logout} />;
+    body = <NewEvent {...props} onCancel={() => go("")} onCreated={(s) => go(s, "edit")} />;
   } else {
-    body = <EventList token={session.token} master={master} onPick={go} onNew={() => setView("new")} onAuthError={logout} />;
+    body = <EventList {...props} master onPick={go} onNew={() => setView("new")} />;
   }
   return (
     <div className="adm">
       <header className="adm-bar">
-        <span className="adm-brand">The Sisi Lab · <em>RSVP</em></span>
-        <button className="adm-ghost" onClick={logout}>Esci</button>
+        <span className="adm-brand">The Sisi Lab · <em>{master ? "Admin" : "RSVP"}</em></span>
+        <span className="adm-who">
+          {session.email && <span className="adm-muted adm-small">{session.email}</span>}
+          <button className="adm-ghost" onClick={logout}>Esci</button>
+        </span>
       </header>
       {body}
     </div>
   );
 }
 
-function Login({ initialEvent, onLogin }) {
+function Denied() {
+  return (
+    <div className="adm adm--center">
+      <div className="adm-login">
+        <h1>Accesso non autorizzato</h1>
+        <p>Questa area è riservata a The Sisi Lab. Entra con un indirizzo email abilitato in Cloudflare Access.</p>
+        <a className="adm-primary adm-linkbtn" href="/cdn-cgi/access/logout">Entra con un'altra email</a>
+      </div>
+    </div>
+  );
+}
+
+// solo sviluppo locale (Cloudflare Access non configurato): password master
+function MasterLogin({ api: base, onLogin }) {
+  const [password, setPassword] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setErr("");
+    try { onLogin(await api(`${base}/login`, { method: "POST", body: { password } })); }
+    catch (x) { setErr(x instanceof ApiError && x.status === 401 ? "Password non corretta." : "Impossibile contattare il server. Riprova."); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="adm adm--center">
+      <form className="adm-login" onSubmit={submit}>
+        <h1>Admin The Sisi Lab</h1>
+        <p className="adm-muted adm-small">Modalità sviluppo: Cloudflare Access non è configurato, si entra con la password master.</p>
+        <label>Password
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+        </label>
+        <button className="adm-primary" disabled={busy}>{busy ? "Accesso…" : "Accedi"}</button>
+        <p className="adm-error" role="alert">{err}</p>
+      </form>
+    </div>
+  );
+}
+
+function CoupleLogin({ api: base, initialEvent, onLogin }) {
   const [event, setEvent] = useState(initialEvent);
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
-    e.preventDefault();
-    setBusy(true); setErr("");
-    try {
-      onLogin(await api("/api/admin/login", { method: "POST", body: { password, event: event.trim() } }));
-    } catch (x) {
-      setErr(x instanceof ApiError && x.status === 401 ? "Password o codice evento non corretti." : "Impossibile contattare il server. Riprova.");
-    } finally { setBusy(false); }
+    e.preventDefault(); setBusy(true); setErr("");
+    try { onLogin(await api(`${base}/login`, { method: "POST", body: { password, event: event.trim() } })); }
+    catch (x) { setErr(x instanceof ApiError && x.status === 401 ? "Password o codice evento non corretti." : "Impossibile contattare il server. Riprova."); }
+    finally { setBusy(false); }
   };
   return (
     <div className="adm adm--center">
@@ -77,14 +160,13 @@ function Login({ initialEvent, onLogin }) {
         <h1>Risposte degli invitati</h1>
         <p className="adm-muted">Accedi per vedere le conferme e scaricare il file CSV.</p>
         <label>Codice evento
-          <input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="es. sofia-giulio" autoCapitalize="none" autoCorrect="off" spellCheck="false" />
+          <input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="es. sofia-giulio" autoCapitalize="none" autoCorrect="off" spellCheck="false" required />
         </label>
         <label>Password
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
         </label>
         <button className="adm-primary" disabled={busy}>{busy ? "Accesso…" : "Accedi"}</button>
         <p className="adm-error" role="alert">{err}</p>
-        <p className="adm-muted adm-small">The Sisi Lab: lascia vuoto il codice evento e usa la password master per vedere tutti gli eventi.</p>
       </form>
     </div>
   );
@@ -104,8 +186,8 @@ function useLoad(fn, deps, onAuthError) {
   return [state, load];
 }
 
-function EventList({ token, master, onPick, onNew, onAuthError }) {
-  const [{ loading, data, error }] = useLoad(() => api("/api/admin/events", { token }), [token], onAuthError);
+function EventList({ token, apiBase, master, onPick, onNew, onAuthError }) {
+  const [{ loading, data, error }] = useLoad(() => api(`${apiBase}/events`, { token }), [token], onAuthError);
   return (
     <main className="adm-main">
       <div className="adm-head">
@@ -132,9 +214,9 @@ function EventList({ token, master, onPick, onNew, onAuthError }) {
   );
 }
 
-function EventView({ slug, token, onBack, onEdit, onAuthError }) {
-  const [{ loading, data, error }, reload] = useLoad(() => api(`/api/admin/events/${slug}/responses`, { token }), [slug, token], onAuthError);
-  const [{ data: evData }] = useLoad(() => api(`/api/admin/events/${slug}`, { token }), [slug, token], onAuthError);
+function EventView({ slug, token, apiBase, onBack, onEdit, onAuthError }) {
+  const [{ loading, data, error }, reload] = useLoad(() => api(`${apiBase}/events/${slug}/responses`, { token }), [slug, token], onAuthError);
+  const [{ data: evData }] = useLoad(() => api(`${apiBase}/events/${slug}`, { token }), [slug, token], onAuthError);
   // domande personalizzate degli inviti da template: id -> testo della domanda
   const qLabels = useMemo(() => Object.fromEntries((evData?.event?.config?.rsvp?.questions || []).map((q) => [q.id, q.label])), [evData]);
   const label = (k) => qLabels[k] || baseLabel(k);
@@ -158,7 +240,7 @@ function EventView({ slug, token, onBack, onEdit, onAuthError }) {
   const download = async (sep) => {
     setDl("…");
     try {
-      const res = await api(`/api/admin/events/${slug}/export.csv?sep=${encodeURIComponent(sep)}`, { token, raw: true });
+      const res = await api(`${apiBase}/events/${slug}/export.csv?sep=${encodeURIComponent(sep)}`, { token, raw: true });
       const blob = await res.blob();
       const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") || "")?.[1] || `rsvp-${slug}.csv`;
       const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
@@ -173,7 +255,7 @@ function EventView({ slug, token, onBack, onEdit, onAuthError }) {
 
   const remove = async (r) => {
     if (!confirm(`Eliminare la risposta di ${r.name}?`)) return;
-    try { await api(`/api/admin/events/${slug}/responses/${r.id}`, { method: "DELETE", token }); reload(); }
+    try { await api(`${apiBase}/events/${slug}/responses/${r.id}`, { method: "DELETE", token }); reload(); }
     catch (x) { if (x instanceof ApiError && x.status === 401) onAuthError(); }
   };
 

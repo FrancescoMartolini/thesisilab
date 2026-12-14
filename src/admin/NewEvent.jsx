@@ -49,7 +49,7 @@ export default function NewEvent({ token, onCancel, onCreated, onAuthError }) {
         <p>È una <strong>bozza</strong>: gli invitati la vedranno solo dopo che l'avrai pubblicata.</p>
         <div className="adm-card">
           <p><span className="adm-muted">Link per gli invitati</span><br /><strong>{location.host}{base}/i/{s}</strong></p>
-          <p><span className="adm-muted">Area risposte degli sposi</span><br /><strong>{location.host}{base}/admin/{s}</strong></p>
+          <p><span className="adm-muted">Area risposte degli sposi</span><br /><strong>{location.host}{base}/sposi/{s}</strong></p>
           <p><span className="adm-muted">Codice evento</span><br /><strong>{s}</strong></p>
           <p><span className="adm-muted">Password degli sposi</span><br /><code className="adm-big">{created.password}</code>{" "}
             <button type="button" className="adm-ghost" onClick={() => navigator.clipboard?.writeText(created.password)}>Copia</button></p>

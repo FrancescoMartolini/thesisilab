@@ -1,3 +1,7 @@
 # Copia questo file in .dev.vars per lo sviluppo locale (NON va committato)
 ADMIN_PASSWORD=cambia-questa-password
 SESSION_SECRET=una-stringa-casuale-lunga-almeno-32-caratteri
+# Cloudflare Access (facoltativo in locale). Vuoti = /admin chiede ADMIN_PASSWORD
+# ACCESS_TEAM_DOMAIN=thesisilab.cloudflareaccess.com
+# ACCESS_AUD=
+# ADMIN_EMAILS=

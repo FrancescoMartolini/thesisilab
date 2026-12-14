@@ -201,7 +201,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
         </Section>
 
         <Section title="Accesso degli sposi">
-          <p className="adm-muted">Gli sposi vedono le risposte su <strong>{location.host}{base}/admin/{slug}</strong> con codice evento <strong>{slug}</strong> e la loro password.</p>
+          <p className="adm-muted">Gli sposi vedono le risposte su <strong>{location.host}{base}/sposi/{slug}</strong> con codice evento <strong>{slug}</strong> e la loro password.</p>
           {password
             ? <p className="ed-password">Nuova password: <code>{password}</code> <button type="button" className="adm-ghost" onClick={() => navigator.clipboard?.writeText(password)}>Copia</button></p>
             : <button type="button" className="adm-secondary" onClick={resetPassword}>Genera una nuova password</button>}

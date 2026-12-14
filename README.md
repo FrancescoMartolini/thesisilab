@@ -67,9 +67,9 @@ Oltre alla demo statica, c'è un sistema riutilizzabile: **un componente RSVP gi
 | Indirizzo | Cosa mostra |
 |---|---|
 | `/i/<slug>` | l'invito con il form RSVP (es. `/i/sofia-giulio`) |
-| `/admin/<slug>` | risposte di quell'evento: riepilogo, ricerca, filtri, **download CSV** |
-| `/admin` | con la password master: tutti gli eventi + **creazione e modifica degli inviti da template** |
-| `/admin/<slug>/edit` | editor dell'invito (solo password master) |
+| `/sposi/<slug>` | area degli sposi (password dell'evento): riepilogo, ricerca, filtri, **download CSV** |
+| `/admin` | area The Sisi Lab, protetta da **Cloudflare Access**: tutti gli eventi, **creazione e modifica degli inviti** |
+| `/admin/<slug>/edit` | editor dell'invito |
 
 ### Creare un invito dall'Admin (senza codice)
 Con la password master, in **`/admin`** c'è il pulsante **+ Nuovo invito**:
@@ -77,7 +77,7 @@ Con la password master, in **`/admin`** c'è il pulsante **+ Nuovo invito**:
 2. si compila il modulo a sezioni (sposi e data, copertina e busta, programma, luoghi con indicazioni e mappa, immagine del luogo, dress code, informazioni utili, modulo RSVP con domande in più, messaggio finale) con **anteprima live** in un telefono;
 3. **Salva e pubblica**: da quel momento il link funziona per gli invitati. "Rimetti in bozza" lo nasconde di nuovo.
 
-Le immagini caricate vengono ridimensionate nel browser e salvate nel database (`/api/assets/<id>`), senza servizi aggiuntivi. Le domande in più compaiono da sole nella tabella risposte e nel CSV, con il testo della domanda come intestazione. Gli sposi vedono solo le risposte: i contenuti li modifica solo The Sisi Lab.
+Le immagini caricate vengono ridimensionate nel browser e salvate nel database (`/api/assets/<id>`), senza servizi aggiuntivi. Le domande in più compaiono da sole nella tabella risposte e nel CSV, con il testo della domanda come intestazione. Gli sposi vedono solo le risposte, su `/sposi/<slug>`: i contenuti li modifica solo The Sisi Lab.
 
 Template disponibili in `src/templates/` (oggi `classic`: busta con sigillo, biglietto in rilievo con i testi, countdown, programma, luoghi, dress code, RSVP). I contenuti sono in `events.config` (JSON): il futuro **sito a più pagine** (`kind: "site"`) userà gli stessi dati, con una sezione per pagina. Se esiste una cartella `src/invitations/<slug>/`, l'invito su misura ha la precedenza su quello da template.
 
@@ -100,6 +100,26 @@ In `src/invitations/<slug>/Invitation.jsx` la struttura è già pronta; si lavor
 
 Se un invitato risponde di nuovo con la stessa email, la risposta viene **aggiornata** (niente doppioni). Dopo la scadenza il form si chiude da solo. C'è un campo anti-spam invisibile.
 
+### Admin su thesisilab.com/admin con Cloudflare Access
+Il sito pubblico resta su GitHub Pages; su `thesisilab.com` il Worker risponde solo a `/admin`, `/sposi`, `/i/`, `/api/`, `/_app/` e ai file del template (elenco in `wrangler.jsonc` → `routes`).
+
+- **/admin** (The Sisi Lab): Cloudflare chiede l'email e manda un codice; il Worker verifica a sua volta il JWT di Access (`Cf-Access-Jwt-Assertion`, firma RS256, AUD, emittente, scadenza, email ammesse). Senza JWT valido le API Admin rispondono 403, anche con un token: se Access è configurato male, l'Admin resta chiuso.
+- **/sposi/<codice>** (gli sposi): fuori da Access, con codice evento e password. Vedono solo le risposte del loro evento.
+
+Passaggi (una volta sola, dopo la "Prima configurazione" qui sotto):
+1. **DNS**: in Cloudflare → DNS, il record di `thesisilab.com` deve essere **Proxied** (nuvola arancione), altrimenti le routes del Worker non scattano. Con GitHub Pages dietro il proxy, imposta SSL/TLS su **Full**.
+2. **Pubblica il Worker**: `npm run deploy` (crea anche le routes su thesisilab.com).
+3. **Zero Trust** (dashboard Cloudflare → Zero Trust): alla prima apertura scegli il *team name* → il dominio sarà `<team>.cloudflareaccess.com`. In *Settings → Authentication* lascia attivo **One-time PIN** (codice via email).
+4. **Access → Applications → Add an application → Self-hosted**:
+   - nome: `Admin The Sisi Lab`
+   - destinazioni: `thesisilab.com` con percorso `admin`, poi `admin/*`, `api/admin` e `api/admin/*`
+   - policy: *Allow* → Include → *Emails* → le vostre email
+   - login: One-time PIN
+5. Copia l'**Application Audience (AUD) Tag** dell'applicazione e compila in `wrangler.jsonc` → `vars`: `ACCESS_TEAM_DOMAIN` (`<team>.cloudflareaccess.com`), `ACCESS_AUD`, e facoltativamente `ADMIN_EMAILS` (le stesse email, come secondo controllo). Poi di nuovo `npm run deploy`.
+6. Prova: `thesisilab.com/admin` → Cloudflare chiede l'email → codice → Admin. "Esci" chiude anche la sessione di Access.
+
+Senza `ACCESS_AUD` (es. sviluppo locale) `/admin` chiede la password master `ADMIN_PASSWORD`. In produzione va sempre compilato.
+
 ### Prima configurazione Cloudflare (una volta sola)
 ```bash
 npx wrangler login
@@ -109,7 +129,7 @@ npx wrangler secret put ADMIN_PASSWORD      # password master The Sisi Lab
 npx wrangler secret put SESSION_SECRET      # stringa casuale lunga
 npm run deploy
 ```
-Il backend vive su Cloudflare (`worker/index.js`): GitHub Pages ospita solo file statici, quindi inviti e Admin vanno pubblicati con `npm run deploy`. Se vuoi lasciare il sito su GitHub Pages, imposta `VITE_API_BASE` con l'indirizzo del Worker e aggiungi il dominio di Pages a `ALLOWED_ORIGINS` in `wrangler.jsonc`.
+Il backend vive su Cloudflare (`worker/index.js`): GitHub Pages ospita solo file statici, quindi inviti e Admin vanno pubblicati con `npm run deploy` (build con JS/CSS in `/_app/`, per non sovrapporsi agli `/assets/` del sito su Pages). Se vuoi lasciare il sito su GitHub Pages, imposta `VITE_API_BASE` con l'indirizzo del Worker e aggiungi il dominio di Pages a `ALLOWED_ORIGINS` in `wrangler.jsonc`.
 
 ### Sviluppo locale
 ```bash

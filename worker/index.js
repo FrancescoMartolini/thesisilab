@@ -4,8 +4,9 @@
  * Pubblico
  *   GET    /api/events/:slug                    info evento (titolo, scadenza, aperto/chiuso)
  *   POST   /api/rsvp/:slug                      invio/aggiornamento risposta di un invitato
- * Admin (header Authorization: Bearer <token>)
- *   POST   /api/admin/login                     { password, event? } -> { token, scope }
+ * Admin di The Sisi Lab (thesisilab.com/admin) — dietro Cloudflare Access + header Authorization: Bearer <token>
+ *   GET    /api/admin/session                   con Cloudflare Access: { token, email } senza password
+ *   POST   /api/admin/login                     { password } -> { token }   (solo se Access NON è configurato, es. sviluppo locale)
  *   GET    /api/admin/events                    eventi visibili + conteggi
  *   GET    /api/admin/events/:slug/responses    tutte le risposte
  *   GET    /api/admin/events/:slug/export.csv   CSV (?sep=; per Excel italiano, ?sep=, per gli altri)
@@ -17,6 +18,12 @@
  *   DELETE /api/admin/events/:slug              elimina evento, risposte e immagini
  *   POST   /api/admin/events/:slug/password     genera una nuova password per gli sposi
  *   POST   /api/admin/events/:slug/assets       corpo = immagine (image/webp|jpeg|png) -> { url }
+ * Sposi (thesisilab.com/sposi/<codice>) — password dell'evento, niente Cloudflare Access
+ *   POST   /api/sposi/login                     { event, password } -> { token }
+ *   GET    /api/sposi/events/:slug              evento (per le etichette delle domande)
+ *   GET    /api/sposi/events/:slug/responses
+ *   GET    /api/sposi/events/:slug/export.csv
+ *   DELETE /api/sposi/events/:slug/responses/:id
  * Immagini
  *   GET    /api/assets/:id
  *
@@ -26,6 +33,10 @@
  *   ADMIN_PASSWORD   password master di The Sisi Lab: vede tutti gli eventi
  *   SESSION_SECRET   stringa casuale lunga per firmare i token di sessione
  *   ALLOWED_ORIGINS  (facoltativa) origini extra ammesse via CORS, separate da virgola
+ * Cloudflare Access (vars in wrangler.jsonc). Se ACCESS_AUD è impostato, ogni /api/admin/* richiede il JWT di Access:
+ *   ACCESS_TEAM_DOMAIN  es. "thesisilab.cloudflareaccess.com"
+ *   ACCESS_AUD          "Application Audience (AUD) Tag" dell'applicazione Access
+ *   ADMIN_EMAILS        (facoltativa) email ammesse, separate da virgola: un secondo controllo oltre alla policy di Access
  */
 
 const SESSION_HOURS = 12;
@@ -69,24 +80,44 @@ async function route(req, env, url) {
   if (p[0] === "assets" && p.length === 2 && m === "GET") return getAsset(env, p[1]);
 
   if (p[0] === "admin") {
-    if (p[1] === "login" && m === "POST") return login(req, env);
-    const scope = await auth(req, env);
-    if (!scope) return json({ error: "unauthorized" }, 401);
-    if (p[1] === "events" && p.length === 2 && m === "GET") return listEvents(env, scope);
-    if (p[1] === "events" && p.length === 2 && m === "POST") return scope === "*" ? createEvent(req, env) : json({ error: "forbidden" }, 403);
+    // 1. Cloudflare Access (in produzione): senza un JWT valido non si passa, password o no
+    const access = accessConfigured(env);
+    let accessEmail = null;
+    if (access) {
+      accessEmail = await verifyAccess(req, env);
+      if (!accessEmail) return json({ error: "access_required" }, 403);
+    }
+    if (p[1] === "session" && m === "GET") {
+      if (!access) return json({ access: false });
+      return json(await issueSession("*", env, { email: accessEmail }));
+    }
+    if (p[1] === "login" && m === "POST") return access ? json({ error: "use_access" }, 403) : masterLogin(req, env);
+    // 2. token di sessione con scope "*" (i token degli sposi qui non valgono)
+    if ((await auth(req, env)) !== "*") return json({ error: "unauthorized" }, 401);
+    if (p[1] === "events" && p.length === 2 && m === "GET") return listEvents(env, "*");
+    if (p[1] === "events" && p.length === 2 && m === "POST") return createEvent(req, env);
     if (p[1] === "events" && p[2]) {
       const slug = p[2];
-      if (scope !== "*" && scope !== slug) return json({ error: "forbidden" }, 403);
       if (p.length === 3 && m === "GET") return getEventAdmin(env, slug);
-      // da qui in poi: modifiche ai contenuti, riservate a The Sisi Lab
-      const master = scope === "*";
-      if (p.length === 3 && m === "PUT") return master ? updateEvent(req, env, slug) : json({ error: "forbidden" }, 403);
-      if (p.length === 3 && m === "DELETE") return master ? deleteEvent(env, slug) : json({ error: "forbidden" }, 403);
-      if (p[3] === "password" && m === "POST") return master ? resetPassword(env, slug) : json({ error: "forbidden" }, 403);
-      if (p[3] === "assets" && m === "POST") return master ? uploadAsset(req, env, slug) : json({ error: "forbidden" }, 403);
-      if (p[3] === "responses" && p.length === 4 && m === "GET") return listResponses(env, slug);
-      if (p[3] === "export.csv" && m === "GET") return exportCsv(env, slug, url.searchParams.get("sep"));
-      if (p[3] === "responses" && p[4] && m === "DELETE") return deleteResponse(env, slug, p[4]);
+      if (p.length === 3 && m === "PUT") return updateEvent(req, env, slug);
+      if (p.length === 3 && m === "DELETE") return deleteEvent(env, slug);
+      if (p[3] === "password" && m === "POST") return resetPassword(env, slug);
+      if (p[3] === "assets" && m === "POST") return uploadAsset(req, env, slug);
+      const r = await responsesRoutes(req, env, url, p, slug);
+      if (r) return r;
+    }
+  }
+
+  if (p[0] === "sposi") {
+    if (p[1] === "login" && m === "POST") return coupleLogin(req, env);
+    const scope = await auth(req, env);
+    if (!scope || scope === "*") return json({ error: "unauthorized" }, 401);
+    if (p[1] === "events" && p[2]) {
+      const slug = p[2];
+      if (scope !== slug) return json({ error: "forbidden" }, 403);
+      if (p.length === 3 && m === "GET") return getEventCouple(env, slug);
+      const r = await responsesRoutes(req, env, url, p, slug);
+      if (r) return r;
     }
   }
   return json({ error: "not_found" }, 404);
@@ -167,29 +198,117 @@ async function submitRsvp(req, env, slug) {
   return json({ ok: true, updated: !!row?.updated }, 201);
 }
 
-/* ---------------- admin ---------------- */
+/* ---------------- accesso ---------------- */
 
-async function login(req, env) {
+// risposte di un evento: comuni ad Admin e sposi
+async function responsesRoutes(req, env, url, p, slug) {
+  const m = req.method;
+  if (p[3] === "responses" && p.length === 4 && m === "GET") return listResponses(env, slug);
+  if (p[3] === "export.csv" && m === "GET") return exportCsv(env, slug, url.searchParams.get("sep"));
+  if (p[3] === "responses" && p[4] && m === "DELETE") return deleteResponse(env, slug, p[4]);
+  return null;
+}
+
+async function issueSession(scope, env, extra = {}) {
+  const exp = Date.now() + SESSION_HOURS * 3600e3;
+  return { token: await signToken({ s: scope, exp }, env.SESSION_SECRET), scope, exp, ...extra };
+}
+
+const slowDown = () => new Promise((r) => setTimeout(r, 600)); // rallenta i tentativi a raffica
+
+// solo sviluppo locale / senza Cloudflare Access: password master
+async function masterLogin(req, env) {
   if (!env.SESSION_SECRET) return json({ error: "not_configured" }, 500);
-  let body;
-  try { body = await req.json(); } catch { return json({ error: "invalid_json" }, 400); }
+  const body = await readJson(req, 4096);
   const password = String(body?.password || "");
-  const slug = String(body?.event || "").trim().toLowerCase();
-  if (!password) return json({ error: "unauthorized" }, 401);
-
-  let scope = null;
-  if (env.ADMIN_PASSWORD && (await safeEqual(password, env.ADMIN_PASSWORD))) scope = "*";
-  else if (slug) {
-    const ev = await findEvent(env, slug);
-    if (ev?.admin_hash && (await verifyPassword(password, ev.admin_hash))) scope = ev.slug;
-  }
-  if (!scope) {
-    await new Promise((r) => setTimeout(r, 600)); // rallenta i tentativi a raffica
+  if (!password || !env.ADMIN_PASSWORD || !(await safeEqual(password, env.ADMIN_PASSWORD))) {
+    await slowDown();
     return json({ error: "unauthorized" }, 401);
   }
-  const exp = Date.now() + SESSION_HOURS * 3600e3;
-  return json({ token: await signToken({ s: scope, exp }, env.SESSION_SECRET), scope, exp });
+  return json(await issueSession("*", env));
 }
+
+async function coupleLogin(req, env) {
+  if (!env.SESSION_SECRET) return json({ error: "not_configured" }, 500);
+  const body = await readJson(req, 4096);
+  const password = String(body?.password || "");
+  const slug = String(body?.event || "").trim().toLowerCase();
+  const ev = password && slug ? await findEvent(env, slug) : null;
+  if (!ev?.admin_hash || !(await verifyPassword(password, ev.admin_hash))) {
+    await slowDown();
+    return json({ error: "unauthorized" }, 401);
+  }
+  return json(await issueSession(ev.slug, env));
+}
+
+async function getEventCouple(env, slug) {
+  const ev = await findEvent(env, slug);
+  if (!ev) return json({ error: "not_found" }, 404);
+  const c = safeJson(ev.config);
+  // agli sposi basta titolo, scadenza e testo delle domande
+  return json({ event: { slug: ev.slug, title: ev.title, deadline: ev.deadline, template: ev.template, config: { rsvp: { questions: c.rsvp?.questions || [] } } } });
+}
+
+/* ---------------- Cloudflare Access ---------------- */
+
+const accessConfigured = (env) => !!(env.ACCESS_AUD && env.ACCESS_TEAM_DOMAIN);
+const teamOrigin = (env) => {
+  const d = String(env.ACCESS_TEAM_DOMAIN).trim().replace(/\/+$/, "");
+  return /^https?:\/\//.test(d) ? d : `https://${d}`;
+};
+
+let jwksCache = { at: 0, origin: "", keys: [] };
+async function accessKeys(env, force = false) {
+  const origin = teamOrigin(env);
+  if (!force && jwksCache.origin === origin && Date.now() - jwksCache.at < 10 * 60e3) return jwksCache.keys;
+  const res = await fetch(`${origin}/cdn-cgi/access/certs`);
+  if (!res.ok) throw new Error(`certs ${res.status}`);
+  const { keys = [] } = await res.json();
+  jwksCache = { at: Date.now(), origin, keys };
+  return keys;
+}
+
+/** Verifica il JWT che Cloudflare Access aggiunge alla richiesta. Restituisce l'email o null. */
+async function verifyAccess(req, env) {
+  const token = req.headers.get("cf-access-jwt-assertion");
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  let header, payload;
+  try {
+    header = JSON.parse(new TextDecoder().decode(fromB64(parts[0])));
+    payload = JSON.parse(new TextDecoder().decode(fromB64(parts[1])));
+  } catch { return null; }
+  if (header.alg !== "RS256" || !header.kid) return null;
+
+  let keys;
+  try { keys = await accessKeys(env); } catch (e) { console.error("Access certs", e); return null; }
+  let jwk = keys.find((k) => k.kid === header.kid);
+  if (!jwk) { // chiavi ruotate: ricarica una volta
+    try { keys = await accessKeys(env, true); } catch { return null; }
+    jwk = keys.find((k) => k.kid === header.kid);
+  }
+  if (!jwk) return null;
+
+  const key = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true },
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, fromB64(parts[2]), enc.encode(`${parts[0]}.${parts[1]}`));
+  if (!ok) return null;
+
+  const now = Math.floor(Date.now() / 1000);
+  const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+  if (!aud.includes(env.ACCESS_AUD)) return null;
+  if (payload.iss !== teamOrigin(env)) return null;
+  if (!payload.exp || payload.exp < now - 30) return null;
+  if (payload.nbf && payload.nbf > now + 30) return null;
+
+  const email = String(payload.email || "").toLowerCase();
+  const allowed = String(env.ADMIN_EMAILS || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (allowed.length && !allowed.includes(email)) return null;
+  return email || "access";
+}
+
+/* ---------------- admin ---------------- */
 
 async function auth(req, env) {
   const h = req.headers.get("authorization") || "";
@@ -372,7 +491,7 @@ function corsHeaders(req, env) {
   return {
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
-    "access-control-allow-headers": "content-type, authorization",
+    "access-control-allow-headers": "content-type, authorization, cf-access-jwt-assertion",
     "access-control-max-age": "86400",
     vary: "Origin",
   };

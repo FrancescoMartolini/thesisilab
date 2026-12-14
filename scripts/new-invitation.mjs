@@ -96,7 +96,7 @@ if (apply === "local" || apply === "remote") {
 
 console.log(`
   Invito:      /i/${slug}
-  Admin sposi: /admin/${slug}
+  Area sposi:  /sposi/${slug}
   Password:    ${password}
   ${deadline ? "Scadenza:    " + deadline : "Scadenza:    nessuna (RSVP sempre aperti)"}
 

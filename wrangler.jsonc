@@ -18,8 +18,26 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Su thesisilab.com il sito resta su GitHub Pages; il Worker risponde solo a questi percorsi.
+  // Il record DNS di thesisilab.com deve essere "Proxied" (nuvola arancione) perché le routes funzionino.
+  "routes": [
+    { "pattern": "thesisilab.com/admin*", "zone_name": "thesisilab.com" },
+    { "pattern": "thesisilab.com/sposi*", "zone_name": "thesisilab.com" },
+    { "pattern": "thesisilab.com/i/*", "zone_name": "thesisilab.com" },
+    { "pattern": "thesisilab.com/api/*", "zone_name": "thesisilab.com" },
+    { "pattern": "thesisilab.com/_app/*", "zone_name": "thesisilab.com" },
+    { "pattern": "thesisilab.com/assets/templates/*", "zone_name": "thesisilab.com" },
+    { "pattern": "thesisilab.com/fonts/*", "zone_name": "thesisilab.com" },
+    { "pattern": "thesisilab.com/audio/*", "zone_name": "thesisilab.com" }
+  ],
   "vars": {
     // origini extra ammesse (es. il sito su GitHub Pages), separate da virgola
-    "ALLOWED_ORIGINS": ""
+    "ALLOWED_ORIGINS": "",
+    // Cloudflare Access per /admin (vedi README → "Admin su thesisilab.com/admin").
+    // Finché ACCESS_AUD è vuoto, /admin chiede la password master (solo per lo sviluppo: in produzione va compilato).
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    // facoltativo, secondo controllo oltre alla policy di Access: "nome1@esempio.it,nome2@esempio.it"
+    "ADMIN_EMAILS": ""
   }
 }

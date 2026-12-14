@@ -193,3 +193,6 @@ body { margin: 0; background: #f7f1e8; }
 .ed-warn { color: #7a5a00; }
 .ed-field input[aria-invalid="true"] { border-color: #b00020; }
 @media (max-width: 559px) { .ed-2--color { grid-template-columns: auto minmax(0, 1fr) !important; } }
+.adm-who { display: flex; align-items: center; gap: 10px; }
+.adm-linkbtn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+@media (max-width: 480px) { .adm-who .adm-small { display: none; } }
