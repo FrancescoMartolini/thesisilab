@@ -396,7 +396,9 @@ async function createEvent(req, env) {
 
 async function getEventAdmin(env, slug) {
   const ev = await findEvent(env, slug);
-  return ev ? json({ event: eventOut(ev) }) : json({ error: "not_found" }, 404);
+  if (!ev) return json({ error: "not_found" }, 404);
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM rsvps WHERE event = ?").bind(slug).first();
+  return json({ event: { ...eventOut(ev), responses: n?.n || 0 } });
 }
 
 async function updateEvent(req, env, slug) {

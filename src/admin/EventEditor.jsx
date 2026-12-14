@@ -5,6 +5,7 @@ import {
 } from "../templates/classic/defaults.js";
 import { prepareImage } from "./image.js";
 import PlannerEmail from "./PlannerEmail.jsx";
+import DeleteDialog from "./DeleteDialog.jsx";
 import { inviteUrl } from "../lib/inviteUrl.js";
 
 /**
@@ -84,12 +85,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
     catch (x) { fail(x, "Non è stato possibile generare la password."); }
   };
 
-  const remove = async () => {
-    const typed = prompt(`Eliminare l'invito, tutte le risposte e le immagini? Scrivi "${slug}" per confermare.`);
-    if (typed !== slug) return;
-    try { await api(`/api/admin/events/${slug}`, { method: "DELETE", token }); setDirty(false); onBack(); }
-    catch (x) { fail(x, "Eliminazione non riuscita."); }
-  };
+  const [deleting, setDeleting] = useState(false);
 
   if (!c) return <main className="adm-main">{msg ? <p className="adm-error">{msg}</p> : <p className="adm-muted">Caricamento…</p>}</main>;
 
@@ -109,6 +105,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
           <div className="ed-row">
             <button className="adm-secondary" onClick={onResponses}>Vedi le risposte</button>
             <button className="adm-secondary ed-preview-btn" onClick={() => setShowPreview(true)}>Anteprima</button>
+            <button className="adm-del ed-delete" onClick={() => setDeleting(true)}>Elimina invito</button>
           </div>
         </header>
 
@@ -211,8 +208,6 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
           {password
             ? <PlannerEmail title={coupleTitle(c) || ev.title} slug={slug} password={password} plannerName={c.private.planner_name} plannerEmail={c.private.planner_email} published={ev.published} />
             : <button type="button" className="adm-primary ed-start" onClick={resetPassword}>Genera la password e prepara l'email</button>}
-          <hr />
-          <button type="button" className="adm-del" onClick={remove}>Elimina questo invito</button>
         </Section>
 
         <div className="ed-bar">
@@ -226,6 +221,8 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
       </main>
 
       <Preview config={c} template={ev.template} open={showPreview} onClose={() => setShowPreview(false)} />
+      {deleting && <DeleteDialog event={{ ...ev, title: coupleTitle(c) || ev.title }} token={token} onAuthError={onAuthError}
+        onClose={() => setDeleting(false)} onDeleted={() => { setDirty(false); onBack(); }} />}
     </div>
   );
 }

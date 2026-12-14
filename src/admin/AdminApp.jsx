@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "../lib/api.js";
 import NewEvent from "./NewEvent.jsx";
+import DeleteDialog from "./DeleteDialog.jsx";
 import { MESSAGES } from "../rsvp/messages.js";
 import "./admin.css";
 
@@ -187,26 +188,36 @@ function useLoad(fn, deps, onAuthError) {
 }
 
 function EventList({ token, apiBase, master, onPick, onNew, onAuthError }) {
-  const [{ loading, data, error }] = useLoad(() => api(`${apiBase}/events`, { token }), [token], onAuthError);
+  const [{ loading, data, error }, reload] = useLoad(() => api(`${apiBase}/events`, { token }), [token], onAuthError);
+  const [toDelete, setToDelete] = useState(null);
+  const [notice, setNotice] = useState("");
   return (
     <main className="adm-main">
+      {toDelete && <DeleteDialog event={toDelete} token={token} onAuthError={onAuthError} onClose={() => setToDelete(null)}
+        onDeleted={() => { setNotice(`«${toDelete.title}» eliminato.`); setToDelete(null); reload(); }} />}
       <div className="adm-head">
         <h1>Eventi</h1>
         {master && <button className="adm-primary" onClick={onNew}>+ Nuovo invito</button>}
       </div>
       {loading && <p className="adm-muted">Caricamento…</p>}
       {error && <p className="adm-error">{error}</p>}
+      {notice && <p className="adm-notice" role="status">{notice}</p>}
       {data && !data.events.length && <p className="adm-muted">Ancora nessun evento. Crea il primo invito con il pulsante qui sopra.</p>}
       <ul className="adm-events">
         {data?.events.map((e) => (
           <li key={e.slug} className="adm-event">
-            <button onClick={() => onPick(e.slug)}>
+            <button className="adm-event-main" onClick={() => onPick(e.slug)}>
               <strong>{e.title}</strong>
               <span className="adm-muted">{e.slug} · {e.template ? "da template" : "su misura"}</span>
               <span>{e.responses} risposte · {e.yes} sì · {e.guests} persone</span>
             </button>
             {e.template && <span className={`adm-pill ${e.published ? "yes" : "draft"}`}>{e.published ? "Online" : "Bozza"}</span>}
-            {master && e.template && <button className="adm-secondary adm-edit" onClick={() => onPick(e.slug, "edit")}>Modifica invito</button>}
+            {master && (
+              <div className="adm-event-actions">
+                {e.template && <button className="adm-secondary" onClick={() => onPick(e.slug, "edit")}>Modifica invito</button>}
+                <button className="adm-del" onClick={() => { setNotice(""); setToDelete(e); }} aria-label={`Elimina ${e.title}`}>Elimina</button>
+              </div>
+            )}
           </li>
         ))}
       </ul>
