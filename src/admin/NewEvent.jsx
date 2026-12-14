@@ -37,7 +37,9 @@ export default function NewEvent({ token, onCancel, onCreated, onAuthError }) {
       setCreated(res);
     } catch (x) {
       if (x instanceof ApiError && x.status === 401) return onAuthError();
-      setErr(x instanceof ApiError && x.code === "exists" ? "Esiste già un invito con questo indirizzo: scegline un altro." : "Creazione non riuscita. Riprova.");
+      setErr(x instanceof ApiError && x.code === "exists" ? "Esiste già un invito con questo indirizzo: scegline un altro."
+        : x instanceof ApiError && x.code === "db_migration_needed" ? "Il database online va aggiornato: lancia una volta «npm run db:migrate:remote» e riprova."
+        : "Creazione non riuscita. Riprova.");
     } finally { setBusy(false); }
   };
 

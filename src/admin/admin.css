@@ -203,3 +203,6 @@ body { margin: 0; background: #f7f1e8; }
 .adm .pe-body { font-size: 15px; line-height: 1.5; min-height: 300px; background: #fcfaf7; }
 .ed-start { justify-self: start; }
 .adm-card > summary { cursor: pointer; font-weight: 500; min-height: 36px; }
+/* radio/checkbox con la loro etichetta sulla stessa riga anche dentro .adm-form */
+.adm-form .ed-toggle { display: flex; grid-template-columns: none; font-style: normal; }
+.adm-form .adm-kind .ed-toggle span { font-style: italic; }

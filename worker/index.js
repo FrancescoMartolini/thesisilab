@@ -64,7 +64,9 @@ export default {
       res = await route(req, env, url);
     } catch (e) {
       console.error(e);
-      res = json({ error: "server_error" }, 500);
+      // database non aggiornato (manca una migrazione): lo diciamo chiaramente invece di un errore generico
+      const migrate = /no such (column|table)/i.test(String(e?.message || e?.cause?.message || ""));
+      res = json({ error: migrate ? "db_migration_needed" : "server_error" }, 500);
     }
     for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
     return res;
