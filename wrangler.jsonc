@@ -18,9 +18,13 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Su thesisilab.com il sito resta su GitHub Pages; il Worker risponde solo a questi percorsi.
-  // Il record DNS di thesisilab.com deve essere "Proxied" (nuvola arancione) perché le routes funzionino.
+  // Su thesisilab.com il sito resta su GitHub Pages; il Worker risponde solo a questi percorsi
+  // e a tutti i sottodomini <slug>.thesisilab.com (gli inviti). I record DNS devono essere "Proxied" (nuvola arancione):
+  // thesisilab.com e un record jolly "*" (vedi README → "Inviti su <slug>.thesisilab.com").
+  // workers_dev: true tiene attivo anche l'indirizzo *.workers.dev (Wrangler lo spegne quando ci sono routes).
+  "workers_dev": true,
   "routes": [
+    { "pattern": "*.thesisilab.com/*", "zone_name": "thesisilab.com" },
     { "pattern": "thesisilab.com/admin*", "zone_name": "thesisilab.com" },
     { "pattern": "thesisilab.com/risposte*", "zone_name": "thesisilab.com" },
     { "pattern": "thesisilab.com/i/*", "zone_name": "thesisilab.com" },
@@ -31,6 +35,8 @@
     { "pattern": "thesisilab.com/audio/*", "zone_name": "thesisilab.com" }
   ],
   "vars": {
+    // dominio degli inviti: <slug>.thesisilab.com
+    "INVITE_DOMAIN": "thesisilab.com",
     // origini extra ammesse (es. il sito su GitHub Pages), separate da virgola
     "ALLOWED_ORIGINS": "",
     // Cloudflare Access per /admin (vedi README → "Admin su thesisilab.com/admin").

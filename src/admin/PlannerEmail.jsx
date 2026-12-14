@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { inviteUrl } from "../lib/inviteUrl.js";
 
 /**
  * Email pronta da mandare alla wedding planner: link dell'invito + link all'area riservata con codice e password.
@@ -7,7 +8,7 @@ import { useState } from "react";
 export default function PlannerEmail({ title, slug, password, plannerName = "", plannerEmail = "", published = true }) {
   const [copied, setCopied] = useState("");
   const origin = location.origin + import.meta.env.BASE_URL.replace(/\/$/, "");
-  const invite = `${origin}/i/${slug}`;
+  const invite = inviteUrl(slug);
   const area = `${origin}/risposte/${slug}`;
   const subject = `${title} — invito digitale e area riservata RSVP`;
   const body = [

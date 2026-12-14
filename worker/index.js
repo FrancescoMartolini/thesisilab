@@ -45,6 +45,8 @@ const RESERVED = new Set(["name", "email", "attending", "guests", "website"]);
 const TEMPLATES = new Set(["classic"]);          // template disponibili nell'Admin (src/templates/<nome>)
 const KINDS = new Set(["rsvp", "site"]);
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+// nomi che non possono diventare un invito su <slug>.thesisilab.com (tenere allineato con src/lib/inviteUrl.js)
+const RESERVED_SUBDOMAINS = new Set(["www", "admin", "api", "app", "mail", "email", "smtp", "ftp", "risposte", "i", "assets", "static", "cdn", "dev", "test", "staging", "shop", "blog"]);
 const MAX_CONFIG = 64 * 1024;
 const MAX_ASSET = 1.5 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/webp", "image/jpeg", "image/png"]);
@@ -55,6 +57,13 @@ const enc = new TextEncoder();
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    const sub = inviteSubdomain(url, env);
+    if (sub === "origin") return fetch(req);              // es. www.thesisilab.com: va al sito com'è
+    if (sub && !url.pathname.startsWith("/api/")) {
+      // <slug>.thesisilab.com: solo l'invito, niente Admin né area riservata su questi indirizzi
+      if (/^\/(admin|risposte)(\/|$)/.test(url.pathname)) return Response.redirect(`https://${env.INVITE_DOMAIN}${url.pathname}`, 302);
+      return env.ASSETS.fetch(req);                        // l'app legge lo slug dal nome host
+    }
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
 
     const cors = corsHeaders(req, env);
@@ -72,6 +81,19 @@ export default {
     return res;
   },
 };
+
+/**
+ * Sottodominio di un invito (<slug>.thesisilab.com)?
+ *   "" = no (dominio principale, workers.dev, locale)   "origin" = sottodominio riservato (www…)   altrimenti lo slug
+ */
+function inviteSubdomain(url, env) {
+  const domain = String(env.INVITE_DOMAIN || "").toLowerCase();
+  const host = url.hostname.toLowerCase();
+  if (!domain || !host.endsWith("." + domain)) return "";
+  const sub = host.slice(0, -(domain.length + 1));
+  if (!SLUG_RE.test(sub) || RESERVED_SUBDOMAINS.has(sub)) return "origin";
+  return sub;
+}
 
 async function route(req, env, url) {
   const p = url.pathname.replace(/\/+$/, "").split("/").slice(2); // dopo "/api"
@@ -358,6 +380,7 @@ async function createEvent(req, env) {
   const kind = KINDS.has(body.kind) ? body.kind : "rsvp";
   const errors = {};
   if (!SLUG_RE.test(slug)) errors.slug = "invalid";
+  else if (RESERVED_SUBDOMAINS.has(slug)) errors.slug = "reserved";
   if (!title) errors.title = "required";
   if (Object.keys(errors).length) return json({ error: "validation", fields: errors }, 422);
   if (await findEvent(env, slug)) return json({ error: "exists", fields: { slug: "exists" } }, 409);

@@ -100,6 +100,16 @@ In `src/invitations/<slug>/Invitation.jsx` la struttura è già pronta; si lavor
 
 Se un invitato risponde di nuovo con la stessa email, la risposta viene **aggiornata** (niente doppioni). Dopo la scadenza il form si chiude da solo. C'è un campo anti-spam invisibile.
 
+### Inviti su <slug>.thesisilab.com
+Ogni invito risponde anche su **`<slug>.thesisilab.com`** (es. `test-test.thesisilab.com`); il vecchio `thesisilab.com/i/<slug>` continua a funzionare. Su thesisilab.com l'Admin, l'email per la wedding planner e la schermata "Invito creato" usano già il sottodominio; su workers.dev resta `/i/<slug>`.
+
+Configurazione (una volta sola):
+1. **DNS** → *Add record*: tipo `A`, nome `*`, indirizzo `192.0.2.0`, **Proxied** (nuvola arancione). L'indirizzo è fittizio: a rispondere è il Worker. I record già esistenti (es. `www`) hanno la precedenza e restano com'erano.
+2. `npm run deploy`: crea la route `*.thesisilab.com/*` verso il Worker (in `wrangler.jsonc`, insieme a `INVITE_DOMAIN`).
+3. Il certificato HTTPS gratuito di Cloudflare (Universal SSL) copre già `*.thesisilab.com`: non serve altro.
+
+Note: funziona un solo livello (`anna-luca.thesisilab.com`, non `a.b.thesisilab.com`). Alcuni nomi sono riservati e non si possono usare come indirizzo di un invito (`www`, `admin`, `api`, `mail`, `test`… elenco in `src/lib/inviteUrl.js` e `worker/index.js`). Su un sottodominio c'è solo l'invito: `/admin` e `/risposte` rimandano a thesisilab.com, e le API Admin restano chiuse perché richiedono Cloudflare Access.
+
 ### Admin su thesisilab.com/admin con Cloudflare Access
 Il sito pubblico resta su GitHub Pages; su `thesisilab.com` il Worker risponde solo a `/admin`, `/risposte`, `/i/`, `/api/`, `/_app/` e ai file del template (elenco in `wrangler.jsonc` → `routes`).
 

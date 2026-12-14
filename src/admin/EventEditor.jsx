@@ -5,6 +5,7 @@ import {
 } from "../templates/classic/defaults.js";
 import { prepareImage } from "./image.js";
 import PlannerEmail from "./PlannerEmail.jsx";
+import { inviteUrl } from "../lib/inviteUrl.js";
 
 /**
  * Editor di un invito creato da template: un modulo diviso in sezioni + anteprima live (iframe /admin/preview).
@@ -92,7 +93,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
 
   if (!c) return <main className="adm-main">{msg ? <p className="adm-error">{msg}</p> : <p className="adm-muted">Caricamento…</p>}</main>;
 
-  const publicUrl = `${location.origin}${base}/i/${slug}`;
+  const publicUrl = inviteUrl(slug);
   const ctx = { c, set, upload };
 
   return (

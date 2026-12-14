@@ -1,17 +1,22 @@
 import { StrictMode, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { SITE } from "./config/site.js";
+import { slugFromHost } from "./lib/inviteUrl.js";
 
 // La palette vive in config e diventa CSS custom properties
 Object.entries(SITE.palette).forEach(([k, v]) => document.documentElement.style.setProperty(`--${k}`, v));
 
-// Routing minimo: /admin → area The Sisi Lab, /risposte/<codice> → area riservata della wedding planner, /i/<slug> → invito con RSVP, tutto il resto → sito
+// Routing minimo: /admin → area The Sisi Lab, /risposte/<codice> → area riservata della wedding planner, /i/<slug> e <slug>.thesisilab.com → invito con RSVP, tutto il resto → sito
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const path = location.pathname.slice(base.length).replace(/\/+$/, "") || "/";
 const [, first, second, third] = path.split("/");
 
 let Page, props = {};
-if (first === "admin" && second === "preview") {
+const hostSlug = slugFromHost();   // <slug>.thesisilab.com → invito
+if (hostSlug) {
+  Page = lazy(() => import("./invitations/InvitationRoute.jsx"));
+  props = { slug: hostSlug };
+} else if (first === "admin" && second === "preview") {
   Page = lazy(() => import("./admin/PreviewFrame.jsx"));   // anteprima dell'editor (dentro un iframe)
 } else if (first === "admin") {
   Page = lazy(() => import("./admin/AdminApp.jsx"));   // The Sisi Lab, dietro Cloudflare Access
