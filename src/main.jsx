@@ -8,12 +8,14 @@ Object.entries(SITE.palette).forEach(([k, v]) => document.documentElement.style.
 // Routing minimo: /admin → pannello risposte, /i/<slug> → invito con RSVP, tutto il resto → sito
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const path = location.pathname.slice(base.length).replace(/\/+$/, "") || "/";
-const [, first, second] = path.split("/");
+const [, first, second, third] = path.split("/");
 
 let Page, props = {};
-if (first === "admin") {
+if (first === "admin" && second === "preview") {
+  Page = lazy(() => import("./admin/PreviewFrame.jsx"));   // anteprima dell'editor (dentro un iframe)
+} else if (first === "admin") {
   Page = lazy(() => import("./admin/AdminApp.jsx"));
-  props = { initialEvent: second || "" };
+  props = { initialEvent: second || "", initialView: third === "edit" ? "edit" : "responses" };
 } else if (first === "i" && second) {
   Page = lazy(() => import("./invitations/InvitationRoute.jsx"));
   props = { slug: second.toLowerCase() };

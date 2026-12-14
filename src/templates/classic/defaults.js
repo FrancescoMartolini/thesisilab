@@ -1,0 +1,155 @@
+/**
+ * Contenuti del template "classic" (l'RSVP standard The Sisi Lab).
+ * È lo stesso oggetto che l'Admin salva nel database (events.config) e che l'invito legge.
+ * Quando arriverà il sito a più pagine, userà questi stessi dati: ogni sezione diventa una pagina.
+ */
+export const DEFAULT_CONFIG = {
+  lang: "it",
+  couple: { name1: "", name2: "", initials: "" },
+  date: "",                 // "AAAA-MM-GGTHH:MM", ora italiana
+  venue_short: "",          // nome breve del luogo stampato sul biglietto
+  accent: "#8B001A",
+  intro: { enabled: true, music: true },
+  cover: { image: "", invite_line: "" },   // image vuota = biglietto in rilievo con i testi qui sotto
+  countdown: { enabled: true },
+  schedule: { enabled: true, title: "", items: [
+    { time: "17:00", title: "Cerimonia" },
+    { time: "18:00", title: "Aperitivo" },
+    { time: "19:30", title: "Cena" },
+    { time: "22:30", title: "Festa" },
+  ] },
+  places: { enabled: true, title: "", map: true, items: [
+    { label: "Cerimonia", name: "", address: "", time: "", maps_url: "" },
+  ] },
+  venue_image: { enabled: false, image: "", alt: "" },
+  dress: { enabled: false, title: "", text: "", image: "" },
+  info: { enabled: false, title: "", items: [] },   // [{ title, text }] es. hotel, navetta, lista nozze
+  rsvp: { guests_max: 6, diet: true, message: true, privacy_url: "", questions: [] },
+  // questions: [{ id: "q_ab12", label: "Userai la navetta?", type: "yesno" | "choice" | "text", options: ["..."], only_if_attending: true }]
+  closing: { text: "" },
+};
+
+export const TEXTS = {
+  it: {
+    invite_line: "sono felici di invitarvi a celebrare il loro amore",
+    cta: "Conferma la tua presenza",
+    open: "Tocca il sigillo per aprire",
+    open_aria: "Apri l'invito",
+    skip: "Salta l'introduzione",
+    countdown: ["giorni", "ore", "minuti", "secondi"],
+    countdown_aria: "Tempo che manca al grande giorno",
+    schedule: "Il programma",
+    places: "Dove",
+    directions: "Indicazioni",
+    map_title: "Mappa",
+    dress: "Dress code",
+    info: "Da sapere",
+    closing: "Non vediamo l'ora di festeggiare con voi.",
+    calendar: "Aggiungi al calendario",
+    yes: "Sì", no: "No",
+    music_on: "Attiva la musica", music_off: "Disattiva la musica",
+    not_found: "Invito non trovato.",
+    not_published: "Questo invito non è ancora disponibile.",
+    privacy_link: "Informativa privacy",
+    and: "&",
+  },
+  en: {
+    invite_line: "are glad to invite you to celebrate their love",
+    cta: "Confirm your attendance",
+    open: "Tap the seal to open",
+    open_aria: "Open the invitation",
+    skip: "Skip intro",
+    countdown: ["days", "hours", "minutes", "seconds"],
+    countdown_aria: "Time left until the big day",
+    schedule: "The programme",
+    places: "Where",
+    directions: "Directions",
+    map_title: "Map",
+    dress: "Dress code",
+    info: "Good to know",
+    closing: "We can't wait to celebrate with you.",
+    calendar: "Add to calendar",
+    yes: "Yes", no: "No",
+    music_on: "Turn music on", music_off: "Turn music off",
+    not_found: "Invitation not found.",
+    not_published: "This invitation is not available yet.",
+    privacy_link: "Privacy policy",
+    and: "&",
+  },
+};
+
+const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
+
+/** Unisce i dati salvati con i valori predefiniti (così un invito vecchio non si rompe se aggiungiamo campi). */
+export function normalizeConfig(c = {}) {
+  const out = {};
+  for (const [k, def] of Object.entries(DEFAULT_CONFIG)) {
+    const v = c[k];
+    out[k] = isObj(def) ? { ...def, ...(isObj(v) ? v : {}) } : v ?? def;
+  }
+  return out;
+}
+
+export const coupleTitle = (c) =>
+  [c.couple?.name1, c.couple?.name2].filter(Boolean).join(` ${TEXTS[c.lang]?.and || "&"} `);
+
+export const initialsOf = (c) =>
+  c.couple?.initials || [c.couple?.name1, c.couple?.name2].map((n) => (n || "").trim()[0] || "").join("");
+
+// "2027-06-11T17:00" (ora italiana) -> Date
+export function romeDate(local) {
+  if (!local || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(local)) return null;
+  const guess = new Date(local.slice(0, 16) + ":00Z");
+  const off = new Intl.DateTimeFormat("en", { timeZone: "Europe/Rome", timeZoneName: "longOffset" })
+    .formatToParts(guess).find((p) => p.type === "timeZoneName").value.replace("GMT", "") || "+00:00";
+  return new Date(local.slice(0, 16) + ":00" + off);
+}
+
+export function formatDate(local, lang, opts) {
+  const d = romeDate(local);
+  return d ? d.toLocaleString(lang === "en" ? "en-GB" : "it-IT", { timeZone: "Europe/Rome", ...opts }) : "";
+}
+
+// Domande personalizzate del form -> campi del componente RSVP
+export function rsvpFields(c, t) {
+  const r = c.rsvp;
+  const f = [
+    { name: "name", type: "text", required: true, autoComplete: "name" },
+    { name: "email", type: "email", required: true, autoComplete: "email" },
+    { name: "attending", type: "choice", required: true, options: ["yes", "no"] },
+    { name: "guests", type: "number", required: true, min: 1, max: Math.max(1, Math.min(20, Number(r.guests_max) || 1)), default: 1, showIf: { attending: "yes" } },
+  ];
+  if (Number(r.guests_max) <= 1) f[3] = { ...f[3], showIf: () => false };
+  if (r.diet) f.push({ name: "diet", type: "text", showIf: { attending: "yes" } });
+  for (const q of r.questions || []) {
+    if (!q?.id || !q.label) continue;
+    const base = { name: q.id, label: q.label, required: !!q.required, showIf: q.only_if_attending ? { attending: "yes" } : undefined };
+    if (q.type === "yesno") f.push({ ...base, type: "choice", options: [{ value: t.yes, label: t.yes }, { value: t.no, label: t.no }] });
+    else if (q.type === "choice") f.push({ ...base, type: "choice", options: (q.options || []).filter(Boolean).map((o) => ({ value: o, label: o })) });
+    else f.push({ ...base, type: "text" });
+  }
+  if (r.message) f.push({ name: "message", type: "textarea" });
+  const href = safeUrl(r.privacy_url);
+  f.push({ name: "privacy", type: "consent", required: true, link: href ? { href, text: t.privacy_link } : undefined });
+  return f;
+}
+
+/** Solo link http(s): niente javascript: o altro dentro i contenuti scritti nell'Admin. */
+export function safeUrl(u) {
+  if (!u || typeof u !== "string") return "";
+  try { const x = new URL(u.trim()); return x.protocol === "https:" || x.protocol === "http:" ? x.href : ""; } catch { return ""; }
+}
+
+/** Immagini caricate dall'Admin (/api/assets/<id>) */
+export function assetUrl(u) {
+  if (!u || typeof u !== "string") return "";
+  if (/^\/api\/assets\/[A-Za-z0-9_-]+$/.test(u)) return (import.meta.env.VITE_API_BASE || "").replace(/\/$/, "") + u;
+  return safeUrl(u);
+}
+
+export const mapsLink = (p) =>
+  safeUrl(p.maps_url) || (p.name || p.address
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.name, p.address].filter(Boolean).join(", "))}`
+    : "");
+
+export const newId = () => "q_" + Math.random().toString(36).slice(2, 8);

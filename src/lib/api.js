@@ -24,3 +24,14 @@ export async function api(path, { method = "GET", body, token, raw } = {}) {
 
 export const getEvent = (slug) => api(`/api/events/${encodeURIComponent(slug)}`);
 export const sendRsvp = (slug, payload) => api(`/api/rsvp/${encodeURIComponent(slug)}`, { method: "POST", body: payload });
+
+// upload di un file binario (immagini dell'Admin)
+export async function uploadBlob(path, blob, token) {
+  const res = await fetch(API_BASE + path, {
+    method: "POST", body: blob,
+    headers: { "Content-Type": blob.type, Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, data);
+  return data;
+}

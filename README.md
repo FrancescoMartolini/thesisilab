@@ -68,9 +68,22 @@ Oltre alla demo statica, c'è un sistema riutilizzabile: **un componente RSVP gi
 |---|---|
 | `/i/<slug>` | l'invito con il form RSVP (es. `/i/sofia-giulio`) |
 | `/admin/<slug>` | risposte di quell'evento: riepilogo, ricerca, filtri, **download CSV** |
-| `/admin` | con la password master: tutti gli eventi |
+| `/admin` | con la password master: tutti gli eventi + **creazione e modifica degli inviti da template** |
+| `/admin/<slug>/edit` | editor dell'invito (solo password master) |
 
-### Creare un nuovo invito
+### Creare un invito dall'Admin (senza codice)
+Con la password master, in **`/admin`** c'è il pulsante **+ Nuovo invito**:
+1. nomi degli sposi, indirizzo (`/i/<slug>`), modello e lingua → viene creata una **bozza** e mostrata la **password degli sposi**;
+2. si compila il modulo a sezioni (sposi e data, copertina e busta, programma, luoghi con indicazioni e mappa, immagine del luogo, dress code, informazioni utili, modulo RSVP con domande in più, messaggio finale) con **anteprima live** in un telefono;
+3. **Salva e pubblica**: da quel momento il link funziona per gli invitati. "Rimetti in bozza" lo nasconde di nuovo.
+
+Le immagini caricate vengono ridimensionate nel browser e salvate nel database (`/api/assets/<id>`), senza servizi aggiuntivi. Le domande in più compaiono da sole nella tabella risposte e nel CSV, con il testo della domanda come intestazione. Gli sposi vedono solo le risposte: i contenuti li modifica solo The Sisi Lab.
+
+Template disponibili in `src/templates/` (oggi `classic`: busta con sigillo, biglietto in rilievo con i testi, countdown, programma, luoghi, dress code, RSVP). I contenuti sono in `events.config` (JSON): il futuro **sito a più pagine** (`kind: "site"`) userà gli stessi dati, con una sezione per pagina. Se esiste una cartella `src/invitations/<slug>/`, l'invito su misura ha la precedenza su quello da template.
+
+Dopo l'aggiornamento serve una volta `npm run db:migrate:remote` (migrazione `0002_templates.sql`) e poi `npm run deploy`.
+
+### Creare un invito su misura (da terminale)
 ```bash
 npm run new:invitation -- sofia-giulio --names "Sofia & Giulio" --date 2027-06-11T17:00 --deadline 2027-05-01 --apply remote
 ```
