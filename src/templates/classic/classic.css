@@ -9,8 +9,22 @@
   --cl-line: color-mix(in srgb, var(--cl-accent) 28%, transparent);
   --cl-script: "Pinyon Script", "Snell Roundhand", cursive;
   --cl-deco: "Billa Mount", "Pinyon Script", "Snell Roundhand", cursive;
+  --cl-wax: #6e1a22;
   background: var(--cl-pink2);
   min-height: 100dvh;
+}
+/* colore generalizzato: con un colore diverso dal ciliegia, tinte piatte, testi e carte illustrate seguono il colore */
+.cl--tinted {
+  --cl-ink: color-mix(in srgb, var(--cl-accent) 72%, #000);
+  --cl-pink: color-mix(in srgb, var(--cl-accent) 9%, #f7f1e8);
+  --cl-pink2: color-mix(in srgb, var(--cl-accent) 13%, #ebe5de);
+  --cl-wax: color-mix(in srgb, var(--cl-accent) 70%, #000);
+}
+.cl-tint { background-image: var(--img); }
+.cl--tinted .cl-tint::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: var(--tint-color, color-mix(in srgb, var(--cl-accent) 62%, #8c8c8c)); mix-blend-mode: color; opacity: var(--tint-opacity, .72);
+  -webkit-mask: var(--img) center / var(--tint-size, 100% 100%) no-repeat; mask: var(--img) center / var(--tint-size, 100% 100%) no-repeat;
 }
 body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 
@@ -34,13 +48,13 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-card {
   container-type: inline-size; position: relative;
   width: min(86vw, 440px); aspect-ratio: 2 / 3;
-  background: center / 100% 100% no-repeat;
+  background-position: center; background-size: 100% 100%; background-repeat: no-repeat;
   filter: drop-shadow(0 10px 22px rgba(60, 30, 20, .22));
 }
 .cl--preview .cl-card { width: min(86%, 440px); }
 .cl-card--img { display: block; height: auto; aspect-ratio: auto; object-fit: contain; }
 .cl-card-in {
-  position: absolute; inset: 22% 18% 26%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: absolute; z-index: 2; inset: 22% 18% 26%; display: flex; flex-direction: column; align-items: center; justify-content: center;
   text-align: center; color: var(--cl-accent); gap: 0;
 }
 .cl-card-in p { margin: 0; }
@@ -65,7 +79,7 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 /* countdown su carta goffrata */
 .cl-count {
   background: var(--cl-pink2); padding: 30px 16px; text-align: center;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(139,0,26,.12), inset 0 12px 18px -14px rgba(139,0,26,.2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 color-mix(in srgb, var(--cl-accent) 12%, transparent), inset 0 12px 18px -14px color-mix(in srgb, var(--cl-accent) 20%, transparent);
 }
 .cl-count ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px clamp(8px, 3.5vw, 28px); }
 .cl-count li { min-width: clamp(2.8rem, 15vw, 3.4rem); }
@@ -80,6 +94,8 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-title--deco, .cl .cl-title--rsvp { font-family: var(--cl-deco); font-size: clamp(2.2rem, 10.5vw, 3.1rem); line-height: 1.3; }
 .cl .cl-title--rsvp { text-align: center; margin: 4px 0 clamp(22px, 7vw, 34px); padding-top: 6px; }
 .cl-lead { font-style: italic; max-width: 34ch; margin: 0 auto 20px; }
+.cl-swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0 auto 20px; max-width: 360px; }
+.cl-swatches i { flex: none; width: 34px; height: 34px; border-radius: 50%; box-shadow: 0 2px 6px rgba(60,30,20,.2), inset 0 0 0 1px rgba(255,255,255,.4); }
 .cl-pic { display: block; width: min(100%, 480px); height: auto; margin: 0 auto; mix-blend-mode: multiply; }
 
 .cl-timeline { list-style: none; margin: 0 auto; padding: 0; max-width: 360px; display: grid; }
@@ -121,7 +137,7 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-icard { left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.95); transition: transform 1.8s cubic-bezier(.2,.7,.2,1) .9s; }
 .cl-icard .cl-card { width: min(84vw, 440px, calc(74dvh * .6667)); }
 .cl-intro.open .cl-icard { transform: translate(-50%, -50%) scale(1.1); }
-.cl-body { inset: 0; background: #e6cecd; transition: opacity .7s ease .5s; }
+.cl-body { inset: 0; background: var(--cl-pink2); transition: opacity .7s ease .5s; }
 .cl-intro.open .cl-body { opacity: 0; }
 .cl-p { background-size: 100% 100%; background-repeat: no-repeat; }
 .cl-p.top { left: 0; top: 0; width: 100%; height: 50%; transition: transform 1.2s cubic-bezier(.6,0,.3,1) .55s; }
@@ -135,12 +151,14 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-intro.open .cl-p.r { transform: rotateY(115deg); opacity: 0; }
 .cl-seal {
   position: absolute; left: 50%; top: 50%; z-index: 3; width: clamp(120px, 44vw, 176px); aspect-ratio: 400 / 416; padding: 0; border: 0;
-  background: center / contain no-repeat; transform: translate(-50%, -50%); cursor: pointer;
+  background-color: transparent; background-position: center; background-size: contain; background-repeat: no-repeat; transform: translate(-50%, -50%); cursor: pointer;
+  --tint-color: var(--cl-accent); --tint-opacity: 1; --tint-size: contain;
   filter: drop-shadow(0 4px 6px rgba(40,0,10,.4)); transition: opacity .4s ease, transform .5s ease;
   display: grid; place-items: center; container-type: inline-size;
 }
 .cl-seal span {
-  font-family: "EB Garamond", Georgia, serif; font-size: 22cqw; letter-spacing: -.02em; line-height: 1; color: #6e1a22;
+  position: relative; z-index: 2;
+  font-family: "EB Garamond", Georgia, serif; font-size: 22cqw; letter-spacing: -.02em; line-height: 1; color: var(--cl-wax);
   text-shadow: -1px -1px 0 rgba(255,255,255,.22), 1px 1px 1px rgba(0,0,0,.45); transform: translateY(-2%);
 }
 .cl-seal:hover { transform: translate(-50%, -50%) scale(1.06); }
@@ -156,7 +174,7 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 @media (prefers-reduced-motion: no-preference) {
   .cl-seal { animation: cl-pulse 2.6s ease-in-out infinite; }
   .cl-intro.open .cl-seal { animation: none; }
-  @keyframes cl-pulse { 50% { filter: drop-shadow(0 4px 6px rgba(40,0,10,.4)) drop-shadow(0 0 10px rgba(139,0,26,.35)); } }
+  @keyframes cl-pulse { 50% { filter: drop-shadow(0 4px 6px rgba(40,0,10,.4)) drop-shadow(0 0 10px color-mix(in srgb, var(--cl-accent) 40%, transparent)); } }
 }
 
 .cl-music {

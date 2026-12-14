@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { RsvpPage } from "../../rsvp/index.js";
 import {
   TEXTS, normalizeConfig, coupleTitle, initialsOf, romeDate, formatDate, rsvpFields, assetUrl, mapsLink,
+  readableAccent, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS,
 } from "./defaults.js";
 import "./classic.css";
 
@@ -29,10 +30,13 @@ export default function ClassicInvitation({ slug, config, preview = false, previ
     document.documentElement.lang = c.lang;
   }, [c, preview]);
 
-  const style = { "--cl-accent": c.accent || "#8B001A", "--cl-img-paper": `url("${A("paper.jpg")}")` };
+  // il colore scelto colora tutta la pagina (busta, sigillo, biglietto, fasce, testi); col ciliegia resta l'originale
+  const accent = readableAccent(c.accent).color;
+  const tinted = accent !== DEFAULT_ACCENT.toLowerCase();
+  const style = { "--cl-accent": accent, "--cl-img-paper": `url("${A("paper.jpg")}")` };
 
   return (
-    <div className={`cl ${preview ? "cl--preview" : ""}`} style={style}>
+    <div className={`cl ${tinted ? "cl--tinted" : ""} ${preview ? "cl--preview" : ""}`} style={style}>
       {!introOpen && <Intro c={c} t={t} onOpen={() => music.start()} onDone={() => setIntroOpen(true)} />}
       {music.available && introOpen && <MusicButton music={music} t={t} />}
 
@@ -67,7 +71,7 @@ export function Card({ c, t }) {
   if (img) return <img className="cl-card cl-card--img" src={img} alt={label} />;
   const time = formatDate(c.date, c.lang, { hour: "2-digit", minute: "2-digit" });
   return (
-    <div className="cl-card" role="img" aria-label={label} style={{ backgroundImage: `url("${A("card-blank.webp")}")` }}>
+    <div className="cl-card cl-tint" role="img" aria-label={label} style={{ "--img": `url("${A("card-blank.webp")}")` }}>
       <div className="cl-card-in">
         <p className="cl-card-names">
           <span>{c.couple.name1 || "Nome"}</span>
@@ -110,12 +114,9 @@ function Intro({ c, t, onOpen, onDone }) {
       <div className="cl-stage" aria-hidden="true"><div className="cl-env">
         <div className="cl-icard"><Card c={c} t={t} /></div>
         <div className="cl-body" />
-        <div className="cl-p top" style={{ backgroundImage: `url("${A("top.webp")}")` }} />
-        <div className="cl-p bot" style={{ backgroundImage: `url("${A("bot.webp")}")` }} />
-        <div className="cl-p l" style={{ backgroundImage: `url("${A("l.webp")}")` }} />
-        <div className="cl-p r" style={{ backgroundImage: `url("${A("r.webp")}")` }} />
+        {["top", "bot", "l", "r"].map((k) => <div key={k} className={`cl-p ${k} cl-tint`} style={{ "--img": `url("${A(k + ".webp")}")` }} />)}
       </div></div>
-      <button className="cl-seal" type="button" aria-label={t.open_aria} style={{ backgroundImage: `url("${A("seal-blank.webp")}")` }}
+      <button className="cl-seal cl-tint" type="button" aria-label={t.open_aria} style={{ "--img": `url("${A("seal-blank.webp")}")` }}
         onClick={() => { onOpen(); setOpen(true); }}>
         <span aria-hidden="true">{initialsOf(c)}</span>
       </button>
@@ -227,11 +228,13 @@ export function VenueImage({ c }) {
 
 export function Dress({ c, t }) {
   const img = assetUrl(c.dress.image);
-  if (!c.dress.text && !img) return null;
+  const colors = (Array.isArray(c.dress.colors) ? c.dress.colors : []).filter(isHex).slice(0, MAX_DRESS_COLORS);
+  if (!c.dress.text && !img && !colors.length) return null;
   return (
     <section className="cl-section" aria-labelledby="cl-dress">
       <h2 id="cl-dress" className="cl-title cl-title--deco">{c.dress.title || t.dress}</h2>
       {c.dress.text && <p className="cl-lead">{c.dress.text}</p>}
+      {colors.length > 0 && <div className="cl-swatches" aria-hidden="true">{colors.map((x, i) => <i key={i} style={{ background: x }} />)}</div>}
       {img && <img className="cl-pic" src={img} alt="" loading="lazy" />}
     </section>
   );

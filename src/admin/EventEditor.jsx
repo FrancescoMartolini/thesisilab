@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, uploadBlob, ApiError } from "../lib/api.js";
-import { normalizeConfig, coupleTitle, assetUrl, newId } from "../templates/classic/defaults.js";
+import {
+  normalizeConfig, coupleTitle, assetUrl, newId, ACCENT_PRESETS, DRESS_PRESETS, MAX_DRESS_COLORS, parseHex, readableAccent, mapsLinkStatus,
+} from "../templates/classic/defaults.js";
 import { prepareImage } from "./image.js";
 
 /**
  * Editor di un invito creato da template: un modulo diviso in sezioni + anteprima live (iframe /admin/preview).
  * Solo The Sisi Lab (password master) arriva qui.
  */
-const ACCENTS = [["#8B001A", "Ciliegia"], ["#2E2E2E", "Antracite"], ["#6B7A4B", "Oliva"], ["#9A6B4F", "Terracotta"], ["#3D4F73", "Blu notte"]];
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export default function EventEditor({ slug, token, onBack, onResponses, onAuthError }) {
@@ -119,18 +120,8 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
             <Text label="Iniziali sul sigillo" value={c.couple.initials} placeholder="automatiche" maxLength={4} onChange={(v) => set("couple.initials", v)} />
           </div>
           <Text label="Luogo (scritto sul biglietto)" value={c.venue_short} placeholder="es. Borgo Stomennano" onChange={(v) => set("venue_short", v)} />
-          <div className="ed-2">
-            <Select label="Lingua dell'invito" value={c.lang} onChange={(v) => set("lang", v)} options={[["it", "Italiano"], ["en", "English"]]} />
-            <fieldset className="ed-field">
-              <legend>Colore</legend>
-              <div className="ed-swatches">
-                {ACCENTS.map(([hex, name]) => (
-                  <button key={hex} type="button" title={name} aria-label={name} aria-pressed={c.accent === hex} style={{ background: hex }} onClick={() => set("accent", hex)} />
-                ))}
-                <input type="color" aria-label="Altro colore" value={c.accent} onChange={(e) => set("accent", e.target.value)} />
-              </div>
-            </fieldset>
-          </div>
+          <Select label="Lingua dell'invito" value={c.lang} onChange={(v) => set("lang", v)} options={[["it", "Italiano"], ["en", "English"]]} />
+          <AccentField value={c.accent} onChange={(v) => set("accent", v)} />
         </Section>
 
         <Section title="Copertina e apertura">
@@ -159,7 +150,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
               </div>
               <Text label="Nome del luogo" value={it.name} onChange={(v) => up({ name: v })} />
               <Text label="Indirizzo" value={it.address} onChange={(v) => up({ address: v })} />
-              <Text label="Link Google Maps (facoltativo)" hint="Se vuoto, il pulsante Indicazioni cerca nome e indirizzo." value={it.maps_url} onChange={(v) => up({ maps_url: v })} />
+              <MapsField value={it.maps_url} onChange={(v) => up({ maps_url: v })} />
             </>)} />
           <Toggle label="Mostra la mappa del primo luogo" checked={c.places.map} onChange={(v) => set("places.map", v)} />
         </Section>
@@ -171,6 +162,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
 
         <Section title="Dress code" enabled={c.dress.enabled} onToggle={(v) => set("dress.enabled", v)}>
           <Area label="Indicazioni" value={c.dress.text} onChange={(v) => set("dress.text", v)} />
+          <DressColors colors={c.dress.colors || []} onChange={(v) => set("dress.colors", v)} />
           <ImageField label="Illustrazione (facoltativa)" path="dress.image" {...ctx} />
         </Section>
 
@@ -256,6 +248,110 @@ function Preview({ config, template, open, onClose }) {
       </div>
       <div className="ed-phone"><iframe ref={ref} title="Anteprima dell'invito" src={`${base}/admin/preview`} /></div>
     </aside>
+  );
+}
+
+/* ---------- colori e link ---------- */
+
+function HexInput({ label, button, onAdd, disabled }) {
+  const id = useId();
+  const [v, setV] = useState("");
+  const [err, setErr] = useState("");
+  const go = () => {
+    const hex = parseHex(v);
+    if (!hex) return setErr("Scrivi un codice di 6 caratteri dopo #, es. #A3B18A.");
+    setErr(""); setV(""); onAdd(hex);
+  };
+  return (
+    <div className="ed-field">
+      <label htmlFor={id}>{label}</label>
+      <div className="ed-hex">
+        <input id={id} value={v} placeholder="#A3B18A" autoCapitalize="none" spellCheck="false" disabled={disabled}
+          onChange={(e) => { setV(e.target.value); setErr(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }} />
+        <button type="button" className="adm-secondary" onClick={go} disabled={disabled}>{button}</button>
+      </div>
+      {err && <small className="ed-bad" role="alert">{err}</small>}
+    </div>
+  );
+}
+
+/** Colore della pagina: toni pronti, selettore libero, codice. Se troppo chiaro viene scurito per restare leggibile. */
+function AccentField({ value, onChange }) {
+  const [note, setNote] = useState("");
+  const current = (value || "").toLowerCase();
+  const custom = current && !ACCENT_PRESETS.some(([h]) => h.toLowerCase() === current);
+  const choose = (hex) => {
+    const r = readableAccent(hex);
+    setNote(r.changed ? `Colore troppo chiaro per testi e pulsanti: l'abbiamo scurito per renderlo leggibile (${r.color.toUpperCase()}).` : "");
+    onChange(r.color.toUpperCase() === "#8B001A" ? "#8B001A" : r.color);
+  };
+  return (
+    <fieldset className="ed-field">
+      <legend>Colore della pagina</legend>
+      <small className="adm-muted">Colora tutto l'invito: busta, sigillo, biglietto, fasce, pulsanti e testi.</small>
+      <div className="ed-swatches">
+        {ACCENT_PRESETS.map(([hex, name]) => (
+          <button key={hex} type="button" title={name} aria-label={name} aria-pressed={current === hex.toLowerCase()} style={{ background: hex }} onClick={() => choose(hex)} />
+        ))}
+        {custom && <button type="button" title="Personalizzato" aria-label={`Colore personalizzato ${value}`} aria-pressed="true" style={{ background: value }} />}
+      </div>
+      <div className="ed-2 ed-2--color">
+        <label className="ed-field ed-picker">Altro colore
+          <input type="color" value={parseHex(value) || "#8b001a"} onChange={(e) => choose(e.target.value)} aria-label="Scegli qualsiasi colore per la pagina" />
+        </label>
+        <HexInput label="Codice colore" button="Usa" onAdd={choose} />
+      </div>
+      {note && <small className="ed-warn" role="status">{note}</small>}
+    </fieldset>
+  );
+}
+
+/** Colori suggeriti del dress code: fino a 8. */
+function DressColors({ colors, onChange }) {
+  const full = colors.length >= MAX_DRESS_COLORS;
+  const add = (hex) => !full && onChange([...colors, hex]);
+  return (
+    <fieldset className="ed-field">
+      <legend>Colori suggeriti ({colors.length}/{MAX_DRESS_COLORS})</legend>
+      <div className="ed-dress">
+        {colors.map((hex, i) => (
+          <span key={i} className="ed-dress-item">
+            <input type="color" value={parseHex(hex) || "#cccccc"} aria-label={`Colore ${i + 1}: tocca per cambiarlo`}
+              onChange={(e) => onChange(colors.map((x, j) => (j === i ? e.target.value : x)))} />
+            <button type="button" aria-label={`Togli colore ${i + 1}`} onClick={() => onChange(colors.filter((_, j) => j !== i))}>×</button>
+          </span>
+        ))}
+        {!colors.length && <small className="adm-muted">Nessun colore: la sezione mostra solo il testo.</small>}
+      </div>
+      <small className="adm-muted">Tocca un cerchio per cambiarlo, oppure aggiungi un tono pronto:</small>
+      <div className="ed-swatches ed-swatches--sm">
+        {DRESS_PRESETS.map(([hex, name]) => (
+          <button key={hex} type="button" title={name} aria-label={`Aggiungi ${name}`} style={{ background: hex }} disabled={full} onClick={() => add(hex)} />
+        ))}
+      </div>
+      <HexInput label="Codice colore" button="Aggiungi" onAdd={add} disabled={full} />
+    </fieldset>
+  );
+}
+
+/** Link Google Maps di un luogo, con controllo e istruzioni. */
+function MapsField({ value, onChange }) {
+  const id = useId();
+  const st = mapsLinkStatus(value);
+  const msg = {
+    "": ["", "Se vuoto, «Indicazioni» cerca nome e indirizzo su Google Maps."],
+    invalid: ["ed-bad", "Non sembra un link: incolla l'indirizzo che inizia con https://"],
+    google: ["ed-ok", "Link Google Maps ok: «Indicazioni» apre esattamente questo punto."],
+    other: ["", "Link ok (non è di Google Maps, ma funziona lo stesso)."],
+  }[st];
+  return (
+    <div className="ed-field">
+      <label htmlFor={id}>Link Google Maps</label>
+      <input id={id} type="url" inputMode="url" value={value ?? ""} placeholder="https://maps.app.goo.gl/…" autoCapitalize="none" spellCheck="false"
+        aria-invalid={st === "invalid" || undefined} onChange={(e) => onChange(e.target.value)} />
+      <small className={msg[0] || "adm-muted"} role={st === "invalid" ? "alert" : undefined}>{msg[1]}</small>
+      <small className="adm-muted">Su Google Maps: cerca il luogo → Condividi → Copia link, poi incollalo qui.</small>
+    </div>
   );
 }
 

@@ -22,7 +22,7 @@ export const DEFAULT_CONFIG = {
     { label: "Cerimonia", name: "", address: "", time: "", maps_url: "" },
   ] },
   venue_image: { enabled: false, image: "", alt: "" },
-  dress: { enabled: false, title: "", text: "", image: "" },
+  dress: { enabled: false, title: "", text: "", colors: [], image: "" },   // colors: max 8 codici "#rrggbb"
   info: { enabled: false, title: "", items: [] },   // [{ title, text }] es. hotel, navetta, lista nozze
   rsvp: { guests_max: 6, diet: true, message: true, privacy_url: "", questions: [] },
   // questions: [{ id: "q_ab12", label: "Userai la navetta?", type: "yesno" | "choice" | "text", options: ["..."], only_if_attending: true }]
@@ -153,3 +153,61 @@ export const mapsLink = (p) =>
     : "");
 
 export const newId = () => "q_" + Math.random().toString(36).slice(2, 8);
+
+/* ---------- colori ---------- */
+
+export const DEFAULT_ACCENT = "#8B001A";
+
+// toni pronti per il colore della pagina
+export const ACCENT_PRESETS = [
+  ["#8B001A", "Ciliegia"], ["#6E1F3A", "Bordeaux"], ["#5E3A6E", "Prugna"], ["#3D4F73", "Blu notte"],
+  ["#1F5C63", "Ottanio"], ["#2F5233", "Verde bosco"], ["#6B7A4B", "Oliva"], ["#9A6B4F", "Terracotta"],
+  ["#8B5E3C", "Cognac"], ["#4A5560", "Ardesia"], ["#2E2E2E", "Antracite"],
+];
+
+// toni pronti per il dress code
+export const DRESS_PRESETS = [
+  ["#7d8160", "Verde oliva"], ["#a3b18a", "Salvia"], ["#c89c98", "Rosa antico"], ["#e8c7c8", "Cipria"],
+  ["#d9c7ae", "Beige"], ["#f3ead8", "Avorio"], ["#b5a3c8", "Lavanda"], ["#9cb4cc", "Azzurro polvere"],
+  ["#3d4f73", "Blu notte"], ["#8b5e3c", "Cognac"], ["#c9a227", "Oro"], ["#2e2e2e", "Nero"],
+];
+export const MAX_DRESS_COLORS = 8;
+
+export const isHex = (v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
+
+/** "a3b18a", "#A3B18A" -> "#a3b18a"; altrimenti "" */
+export function parseHex(v) {
+  let x = String(v || "").trim();
+  if (/^[0-9a-f]{6}$/i.test(x)) x = "#" + x;
+  return isHex(x) ? x.toLowerCase() : "";
+}
+
+const lum = (h) => {
+  const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const contrastOnIvory = (h) => (lum("#f7f1e8") + 0.05) / (lum(h) + 0.05);
+
+/**
+ * Il colore della pagina colora testi e pulsanti: deve leggersi sul fondo avorio (contrasto >= 4.5).
+ * Se è troppo chiaro lo scuriamo mantenendo la tinta. Restituisce { color, changed }.
+ */
+export function readableAccent(hex) {
+  let c = parseHex(hex) || DEFAULT_ACCENT.toLowerCase();
+  const start = c;
+  for (let n = 0; n < 40 && contrastOnIvory(c) < 4.5; n++) {
+    c = "#" + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.94).toString(16).padStart(2, "0")).join("");
+  }
+  return { color: c, changed: c !== start };
+}
+
+/* ---------- link Google Maps ---------- */
+
+/** Stato del link incollato nell'Admin: "" | "invalid" | "google" | "other" */
+export function mapsLinkStatus(u) {
+  if (!u || !u.trim()) return "";
+  let x;
+  try { x = new URL(u.trim()); } catch { return "invalid"; }
+  if (x.protocol !== "https:" && x.protocol !== "http:") return "invalid";
+  return /(^|\.)google\.[a-z.]+$/.test(x.hostname) || /^(maps\.app\.goo\.gl|goo\.gl)$/.test(x.hostname) ? "google" : "other";
+}
