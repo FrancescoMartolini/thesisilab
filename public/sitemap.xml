@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Solo le pagine pubbliche. Gli inviti (/i/<slug>, <slug>.thesisilab.com) e le aree riservate NON vanno qui. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://thesisilab.com/</loc>
+    <lastmod>2026-12-15</lastmod>
+  </url>
+  <url>
+    <loc>https://thesisilab.com/rsvp/</loc>
+    <lastmod>2026-12-15</lastmod>
+  </url>
+</urlset>

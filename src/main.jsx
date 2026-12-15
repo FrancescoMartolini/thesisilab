@@ -31,6 +31,13 @@ if (hostSlug) {
   Page = lazy(() => import("./SiteRoot.jsx"));
 }
 
+// Inviti, Admin e area riservata non vanno su Google (il Worker manda anche l'header X-Robots-Tag).
+// Qui togliamo canonical e og:url del sito, che su queste pagine sarebbero sbagliati.
+if (hostSlug || ["admin", "risposte", "i"].includes(first)) {
+  document.querySelector('meta[name="robots"]')?.setAttribute("content", "noindex, nofollow");
+  document.querySelectorAll('link[rel="canonical"], meta[property="og:url"]').forEach((el) => el.remove());
+}
+
 createRoot(document.getElementById("root")).render(
   <StrictMode><Suspense fallback={null}><Page {...props} /></Suspense></StrictMode>
 );

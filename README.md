@@ -166,5 +166,17 @@ npm run dev          # (in un altro terminale, facoltativo) Vite con hot reload,
 ## Form contatti
 Imposta `SITE.formEndpoint` con l'URL di un servizio email (es. Formspree, che accetta POST JSON). Finché è vuoto il form non simula nessun invio. Da definire anche `SITE.privacyUrl`.
 
+## Favicon, anteprime e Google
+- **Favicon** (in `public/`): `favicon.svg` (browser moderni), `favicon.ico` (16/32/48 px), `apple-touch-icon.png` (180 px, iPhone), `icon-192.png` e `icon-512.png` (Android, `site.webmanifest`). È il monogramma TSL color ciliegia (#6C1412) su una tessera avorio; nella favicon i tratti sono leggermente ispessiti perché restino leggibili a 16 px. Il monogramma vettoriale pulito è in `public/brand/monogramma-tsl.svg`.
+- **Anteprima dei link** (WhatsApp, Instagram, iMessage…): `public/og-image.jpg`, 1200 × 630 px. Titolo e testo in `index.html` (`og:title`, `og:description`).
+- **Google**: titolo, descrizione, canonical e dati strutturati (`Organization`) in `index.html`; `public/robots.txt` e `public/sitemap.xml`. Se cambiano email, slogan o si aggiunge Instagram, aggiornare anche il blocco `application/ld+json` (per Instagram: `"sameAs": ["https://www.instagram.com/…"]`). Quando si aggiungono pagine pubbliche con un proprio indirizzo, vanno aggiunte alla sitemap.
+- **Inviti privati**: tutto ciò che serve il Worker (inviti `/i/<slug>` e `<slug>.thesisilab.com`, `/risposte`, `/admin`, workers.dev) ha l'header `X-Robots-Tag: noindex, nofollow`, e la pagina React mette `noindex` anche nel `<head>`. Così nomi, date e luoghi degli sposi non finiscono su Google.
+
+**Google Search Console (una volta sola, dopo la pubblicazione):**
+1. [search.google.com/search-console](https://search.google.com/search-console) → *Aggiungi proprietà* → **Dominio** → `thesisilab.com`.
+2. Google dà un record **TXT**: in Cloudflare → DNS → *Add record* → tipo `TXT`, nome `@`, contenuto quello di Google → *Verifica*.
+3. *Sitemap* → `https://thesisilab.com/sitemap.xml` → *Invia*.
+4. *Controllo URL* → `https://thesisilab.com/` → *Richiedi indicizzazione*. La comparsa nei risultati richiede di solito da qualche giorno a qualche settimana.
+
 ## Accessibilità e prestazioni
 Navigazione da tastiera, focus visibili, `prefers-reduced-motion` (intro saltata), "Salta introduzione", animazioni solo con transform/opacity/clip-path, scroll mai bloccato oltre l'intro.

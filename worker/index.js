@@ -59,12 +59,14 @@ export default {
     const url = new URL(req.url);
     const sub = inviteSubdomain(url, env);
     if (sub === "origin") return fetch(req);              // es. www.thesisilab.com: va al sito com'è
+    // robots.txt degli inviti (e di workers.dev): scansione libera, così Google legge il noindex qui sotto; niente sitemap
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /\n", { headers: { "content-type": "text/plain; charset=utf-8" } });
     if (sub && !url.pathname.startsWith("/api/")) {
       // <slug>.thesisilab.com: solo l'invito, niente Admin né area riservata su questi indirizzi
       if (/^\/(admin|risposte)(\/|$)/.test(url.pathname)) return Response.redirect(`https://${env.INVITE_DOMAIN}${url.pathname}`, 302);
-      return env.ASSETS.fetch(req);                        // l'app legge lo slug dal nome host
+      return noindex(await env.ASSETS.fetch(req));         // l'app legge lo slug dal nome host
     }
-    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
+    if (!url.pathname.startsWith("/api/")) return noindex(await env.ASSETS.fetch(req));
 
     const cors = corsHeaders(req, env);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
@@ -78,9 +80,20 @@ export default {
       res = json({ error: migrate ? "db_migration_needed" : "server_error" }, 500);
     }
     for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
+    res.headers.set("X-Robots-Tag", "noindex, nofollow");
     return res;
   },
 };
+
+/**
+ * Tutto ciò che passa dal Worker (inviti, area riservata, Admin, copia su workers.dev) resta fuori da Google:
+ * gli inviti contengono nomi, date e luoghi privati. Il sito pubblico è su GitHub Pages e non passa di qui.
+ */
+function noindex(res) {
+  const out = new Response(res.body, res);
+  out.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return out;
+}
 
 /**
  * Sottodominio di un invito (<slug>.thesisilab.com)?
