@@ -78,12 +78,12 @@ Con la password master, in **`/admin`** c'è il pulsante **+ Nuovo invito**:
 3. **Salva e pubblica**: da quel momento il link funziona per gli invitati. "Rimetti in bozza" lo nasconde di nuovo.
 
 **Stile del biglietto** (sezione dell'editor, ogni opzione con la sua miniatura):
-- *Ceralacca*: tonda, ovale (`seal-oval.webp`, dalle clienti) o quadrata, con il suo colore. ⚠️ La quadrata (`seal-square.webp`) è provvisoria, ricavata dalla tonda: va sostituita con l'immagine definitiva (~400 px, sfondo trasparente, senza iniziali: le scrive il codice). Le ceralacche chiare (come l'ovale) si colorano per moltiplicazione (`--tint-blend: multiply`), quelle scure per tinta.
-- *Apertura*: quattro lembi (originale) o due ante rettangolari con l'incavo per la ceralacca (`door-l.webp`, `door-r.webp`, dalle clienti), con il colore della busta.
-- *Bigliettino*: ovale (originale), quadrato o senza bigliettino, con il suo colore.
+- *Ceralacca*: tonda, ovale (`seal-oval.webp`), con perla (`seal-pearl.webp`: la perla resta bianca grazie a `seal-pearl-mask.webp`, niente iniziali) o quadrata, con il suo colore. ⚠️ La quadrata (`seal-square.webp`) è provvisoria, ricavata dalla tonda: va sostituita con l'immagine definitiva (~400 px, sfondo trasparente, senza iniziali: le scrive il codice). Le ceralacche chiare (come l'ovale) si colorano per moltiplicazione (`--tint-blend: multiply`), quelle scure per tinta.
+- *Apertura*: quattro lembi (originale), due ante rettangolari con l'incavo per la ceralacca (`door-*.webp`) o busta avorio con pizzo (`lace-top/bot/l/r.webp`, il lembo col pizzo sta sopra gli altri), con il colore della busta.
+- *Bigliettino*: ovale (originale), quadrato, rilievo floreale (`card-floral.webp`), pizzo (`card-lace.webp`), pizzo sagomato (`card-lace-arch.webp`) o senza bigliettino, con il suo colore. Per ogni bigliettino l'area del testo è calibrata in `classic.css` (`.cl-card--<nome> .cl-card-in`).
 - *Ghirlanda* sul bigliettino: nessuna, ulivo, eucalipto, corona d'alloro, fiori di campo, rametto (SVG in `src/templates/classic/garlands.js`), con il suo colore.
 - *Sfondo*: colore a scelta, la texture della carta resta; i colori troppo scuri vengono schiariti per la leggibilità.
-I colori lasciati su "Automatico" seguono il colore della pagina, quindi gli inviti già creati restano identici. Le immagini sono in `public/assets/templates/classic/` e vengono ricolorate dal codice (vanno fornite in un tono chiaro/neutro).
+I colori lasciati su "Automatico" seguono il colore della pagina, quindi gli inviti già creati restano identici. Le immagini sono in `public/assets/templates/classic/` e vengono ricolorate dal codice (vanno fornite in un tono chiaro/neutro). Per le nuove immagini su fondo bianco: `python3 scripts/assets/cutout.py foto.jpg public/assets/templates/classic/nome.webp` toglie il bianco e ritaglia.
 
 Le immagini caricate vengono ridimensionate nel browser e salvate nel database (`/api/assets/<id>`), senza servizi aggiuntivi. Le domande in più compaiono da sole nella tabella risposte e nel CSV, con il testo della domanda come intestazione. La wedding planner vede solo le risposte, su `/risposte/<slug>`: i contenuti li modifica solo The Sisi Lab.
 

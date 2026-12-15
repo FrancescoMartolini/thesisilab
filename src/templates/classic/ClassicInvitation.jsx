@@ -29,9 +29,9 @@ export function designOf(c) {
   const paper = (x) => (isHex(x) ? { color: x, op: 0.85 } : tinted ? { color: `color-mix(in srgb, ${accent} 62%, #8c8c8c)`, op: 0.72 } : null);
   return {
     accent, tinted,
-    seal: ["round", "oval", "square"].includes(d.seal) ? d.seal : "round",
-    opening: d.opening === "doors" ? "doors" : "flaps",
-    card: ["oval", "square", "none"].includes(d.card) ? d.card : "oval",
+    seal: SEAL_FILE[d.seal] ? d.seal : "round",
+    opening: ["doors", "lace"].includes(d.opening) ? d.opening : "flaps",
+    card: d.card in CARD_FILE ? d.card : "oval",
     garland: d.garland || "none",
     sealTint: isHex(d.seal_color) ? { color: d.seal_color, op: 1 } : tinted ? { color: accent, op: 1 } : null,
     envTint: paper(d.envelope_color),
@@ -42,18 +42,34 @@ export function designOf(c) {
 }
 
 /** className + style per un'immagine ricolorabile (sovrapposizione colore mascherata sull'immagine). */
-export function tintProps(file, tint, extraClass = "") {
+export function tintProps(file, tint, extraClass = "", maskFile = "") {
   return {
     className: `cl-tint ${tint ? "is-tinted" : ""} ${extraClass}`,
     style: {
       ...(file ? { "--img": `url("${A(file)}")` } : {}),
+      ...(maskFile ? { "--tint-mask": `url("${A(maskFile)}")` } : {}),
       ...(tint ? { "--tint-color": tint.color, "--tint-opacity": tint.op } : {}),
     },
   };
 }
 
-export const SEAL_FILE = { round: "seal-blank.webp", oval: "seal-oval.webp", square: "seal-square.webp" };
-export const CARD_FILE = { oval: "card-blank.webp", square: "card-square.webp", none: "" };
+export const SEAL_FILE = { round: "seal-blank.webp", oval: "seal-oval.webp", pearl: "seal-pearl.webp", square: "seal-square.webp" };
+// zone da NON colorare (es. la perla) e riflessi da sovrapporre dopo il colore
+export const SEAL_MASK = { pearl: "seal-pearl-mask.webp" };
+export const SEAL_GLOSS = { oval: "seal-oval-gloss.webp", pearl: "seal-pearl-gloss.webp" };
+export const SEAL_HAS_INITIALS = { round: true, oval: true, square: true, pearl: false };
+export const CARD_FILE = {
+  oval: "card-blank.webp", square: "card-square.webp", floral: "card-floral.webp",
+  lace: "card-lace.webp", "lace-arch": "card-lace-arch.webp", none: "",
+};
+
+/** Ceralacca: className + style (colore, maschera, riflessi). */
+export function sealProps(d, extraClass) {
+  const p = tintProps(SEAL_FILE[d.seal], d.sealTint, extraClass, SEAL_MASK[d.seal]);
+  if (SEAL_GLOSS[d.seal]) p.style["--seal-gloss"] = `url("${A(SEAL_GLOSS[d.seal])}")`;
+  if (d.sealTint) p.style["--cl-wax"] = `color-mix(in srgb, ${d.sealTint.color} 70%, #000)`;
+  return p;
+}
 
 export default function ClassicInvitation({ slug, config, preview = false, previewIntro = false }) {
   const c = useMemo(() => normalizeConfig(config), [config]);
@@ -154,7 +170,7 @@ function Intro({ c, t, onOpen, onDone }) {
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const d = designOf(c);
-  const seal = tintProps(SEAL_FILE[d.seal], d.sealTint, `cl-seal cl-seal--${d.seal}`);
+  const seal = sealProps(d, `cl-seal cl-seal--${d.seal}`);
   const body = tintProps("", d.envTint, "cl-body");
   return (
     <div className={`cl-intro cl-intro--${d.opening} ${open ? "open" : ""} ${done ? "done" : ""}`}>
@@ -163,9 +179,9 @@ function Intro({ c, t, onOpen, onDone }) {
         <div {...body} />
         <Envelope d={d} />
       </div></div>
-      <button className={seal.className} style={{ ...seal.style, ...(d.sealTint ? { "--cl-wax": `color-mix(in srgb, ${d.sealTint.color} 70%, #000)` } : {}) }} type="button" aria-label={t.open_aria}
+      <button className={seal.className} style={seal.style} type="button" aria-label={t.open_aria}
         onClick={() => { onOpen(); setOpen(true); }}>
-        <span aria-hidden="true">{initialsOf(c)}</span>
+        {SEAL_HAS_INITIALS[d.seal] && <span aria-hidden="true">{initialsOf(c)}</span>}
       </button>
       <p className="cl-hint" aria-hidden="true">{t.open}</p>
       <button className="cl-skip" type="button" onClick={finish}>{t.skip}</button>
@@ -177,7 +193,10 @@ function Intro({ c, t, onOpen, onDone }) {
 export function Envelope({ d }) {
   const parts = d.opening === "doors"
     ? [["door-l.webp", "cl-door l"], ["door-r.webp", "cl-door r"]]
-    : ["top", "bot", "l", "r"].map((k) => [`${k}.webp`, `cl-p ${k}`]);
+    : d.opening === "lace"
+      // busta avorio: prima i lembi laterali, poi quello in basso, sopra tutti quello col pizzo
+      ? ["l", "r", "bot", "top"].map((k) => [`lace-${k}.webp`, `cl-p lace ${k}`])
+      : ["top", "bot", "l", "r"].map((k) => [`${k}.webp`, `cl-p ${k}`]);
   return parts.map(([file, cls]) => { const p = tintProps(file, d.envTint, cls); return <div key={cls} className={p.className} style={p.style} />; });
 }
 

@@ -12,9 +12,9 @@ export const DEFAULT_CONFIG = {
   intro: { enabled: true, music: true },
   // stile del biglietto: forme e colori (colore "" = automatico: segue il colore della pagina)
   design: {
-    seal: "round", seal_color: "",              // ceralacca: round | oval | square
-    opening: "flaps", envelope_color: "",       // apertura: flaps (4 lembi) | doors (2 ante rettangolari)
-    card: "oval", card_color: "",               // bigliettino: oval | square | none
+    seal: "round", seal_color: "",              // ceralacca: round | oval | pearl | square
+    opening: "flaps", envelope_color: "",       // apertura: flaps (4 lembi) | doors (2 ante) | lace (busta avorio con pizzo)
+    card: "oval", card_color: "",               // bigliettino: oval | square | floral | lace | lace-arch | none
     garland: "none", garland_color: "",         // decorazione sul bigliettino: vedi garlands.js
     background_color: "",                       // sfondo: la texture della carta resta
   },
@@ -224,9 +224,9 @@ export function mapsLinkStatus(u) {
 
 /* ---------- stile del biglietto ---------- */
 
-export const SEALS = [["round", "Tonda"], ["oval", "Ovale"], ["square", "Quadrata"]];
-export const OPENINGS = [["flaps", "Quattro lembi"], ["doors", "Due ante"]];
-export const CARDS = [["oval", "Ovale"], ["square", "Quadrato"], ["none", "Senza bigliettino"]];
+export const SEALS = [["round", "Tonda"], ["oval", "Ovale"], ["pearl", "Perla"], ["square", "Quadrata"]];
+export const OPENINGS = [["flaps", "Quattro lembi"], ["doors", "Due ante"], ["lace", "Busta con pizzo"]];
+export const CARDS = [["oval", "Ovale"], ["square", "Quadrato"], ["floral", "Rilievo floreale"], ["lace", "Pizzo"], ["lace-arch", "Pizzo sagomato"], ["none", "Senza bigliettino"]];
 
 // toni pronti per busta, bigliettino e sfondo (chiari: la carta resta leggibile)
 export const PAPER_PRESETS = [

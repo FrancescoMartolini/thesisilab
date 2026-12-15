@@ -1,4 +1,4 @@
-import { Card, Envelope, tintProps, designOf, SEAL_FILE } from "./ClassicInvitation.jsx";
+import { Card, Envelope, tintProps, designOf, sealProps } from "./ClassicInvitation.jsx";
 import { normalizeConfig, lightBackground, isHex } from "./defaults.js";
 
 /**
@@ -15,15 +15,14 @@ const withDesign = (config, patch) => {
 
 export function SealThumb({ config, shape }) {
   const d = designOf(withDesign(config, { seal: shape }));
-  const p = tintProps(SEAL_FILE[d.seal], d.sealTint, `clt-seal clt-seal--${d.seal}`);
-  return <span className={p.className} style={{ ...p.style, "--seal-gloss": `url("${A("seal-oval-gloss.webp")}")` }} />;
+  const p = sealProps(d, `clt-seal clt-seal--${d.seal}`);
+  return <span className={p.className} style={p.style} />;
 }
 
 export function EnvelopeThumb({ config, opening }) {
   const d = designOf(withDesign(config, { opening }));
   const body = tintProps("", d.envTint, "cl-body");
-  const seal = tintProps(SEAL_FILE[d.seal], d.sealTint, `clt-seal clt-seal--${d.seal} clt-seal--mini`);
-  seal.style["--seal-gloss"] = `url("${A("seal-oval-gloss.webp")}")`;
+  const seal = sealProps(d, `clt-seal clt-seal--${d.seal} clt-seal--mini`);
   return (
     <span className="clt-env">
       <div {...body} />
