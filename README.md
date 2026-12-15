@@ -78,8 +78,8 @@ Con la password master, in **`/admin`** c'è il pulsante **+ Nuovo invito**:
 3. **Salva e pubblica**: da quel momento il link funziona per gli invitati. "Rimetti in bozza" lo nasconde di nuovo.
 
 **Stile del biglietto** (sezione dell'editor, ogni opzione con la sua miniatura):
-- *Ceralacca*: tonda o quadrata, con il suo colore. ⚠️ La quadrata (`seal-square.webp`) è provvisoria, ricavata dalla tonda: va sostituita con l'immagine definitiva (stesse dimensioni ~400 px, sfondo trasparente, senza iniziali: le scrive il codice).
-- *Apertura*: quattro lembi (originale) o due ante rettangolari, con il colore della busta.
+- *Ceralacca*: tonda, ovale (`seal-oval.webp`, dalle clienti) o quadrata, con il suo colore. ⚠️ La quadrata (`seal-square.webp`) è provvisoria, ricavata dalla tonda: va sostituita con l'immagine definitiva (~400 px, sfondo trasparente, senza iniziali: le scrive il codice). Le ceralacche chiare (come l'ovale) si colorano per moltiplicazione (`--tint-blend: multiply`), quelle scure per tinta.
+- *Apertura*: quattro lembi (originale) o due ante rettangolari con l'incavo per la ceralacca (`door-l.webp`, `door-r.webp`, dalle clienti), con il colore della busta.
 - *Bigliettino*: ovale (originale), quadrato o senza bigliettino, con il suo colore.
 - *Ghirlanda* sul bigliettino: nessuna, ulivo, eucalipto, corona d'alloro, fiori di campo, rametto (SVG in `src/templates/classic/garlands.js`), con il suo colore.
 - *Sfondo*: colore a scelta, la texture della carta resta; i colori troppo scuri vengono schiariti per la leggibilità.

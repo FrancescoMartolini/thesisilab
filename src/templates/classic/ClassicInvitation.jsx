@@ -29,7 +29,7 @@ export function designOf(c) {
   const paper = (x) => (isHex(x) ? { color: x, op: 0.85 } : tinted ? { color: `color-mix(in srgb, ${accent} 62%, #8c8c8c)`, op: 0.72 } : null);
   return {
     accent, tinted,
-    seal: d.seal === "square" ? "square" : "round",
+    seal: ["round", "oval", "square"].includes(d.seal) ? d.seal : "round",
     opening: d.opening === "doors" ? "doors" : "flaps",
     card: ["oval", "square", "none"].includes(d.card) ? d.card : "oval",
     garland: d.garland || "none",
@@ -52,7 +52,7 @@ export function tintProps(file, tint, extraClass = "") {
   };
 }
 
-export const SEAL_FILE = { round: "seal-blank.webp", square: "seal-square.webp" };
+export const SEAL_FILE = { round: "seal-blank.webp", oval: "seal-oval.webp", square: "seal-square.webp" };
 export const CARD_FILE = { oval: "card-blank.webp", square: "card-square.webp", none: "" };
 
 export default function ClassicInvitation({ slug, config, preview = false, previewIntro = false }) {
