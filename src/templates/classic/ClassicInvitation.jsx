@@ -121,14 +121,15 @@ const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(pre
 
 /* ---------- biglietto (copertina) ---------- */
 
-export function Card({ c, t }) {
+export function Card({ c, t, cardTint }) {
   const img = assetUrl(c.cover.image);
   const label = `${coupleTitle(c)}${c.date ? ", " + formatDate(c.date, c.lang, { dateStyle: "long" }) : ""}`;
   if (img) return <img className="cl-card cl-card--img" src={img} alt={label} />;
   const time = formatDate(c.date, c.lang, { hour: "2-digit", minute: "2-digit" });
   const d = designOf(c);
   const svg = garlandSvg(d.garland);
-  const tp = tintProps(CARD_FILE[d.card], CARD_FILE[d.card] ? d.cardTint : null, `cl-card cl-card--${d.card} ${svg ? "cl-card--garland" : ""}`);
+  const tint = cardTint !== undefined ? cardTint : d.cardTint;   // le miniature dell'Admin forzano il rosa
+  const tp = tintProps(CARD_FILE[d.card], CARD_FILE[d.card] ? tint : null, `cl-card cl-card--${d.card} ${svg ? "cl-card--garland" : ""}`);
   return (
     <div className={tp.className} role="img" aria-label={label} style={{ ...tp.style, "--cl-garland": d.garlandColor }}>
       {svg && <div className="cl-garland" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />}

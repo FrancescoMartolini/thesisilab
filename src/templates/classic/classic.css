@@ -264,7 +264,7 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .clt-env .cl-p.l, .clt-env .cl-p.r, .clt-env .cl-door { filter: drop-shadow(0 1px 2px rgba(60,30,20,.2)); }
 .clt-card { display: block; width: 60px; }
 .clt-card .cl-card { width: 100%; filter: drop-shadow(0 2px 4px rgba(60,30,20,.2)); }
-.clt-card .cl-card--none { background: #f3ece4; outline: 1px dashed rgba(46,46,46,.25); }
+.clt-card .cl-card--none { background: #efe3e0; outline: 1px dashed rgba(46,46,46,.25); }
 .clt-bg { display: block; width: 84px; height: 56px; border-radius: 3px; background-size: 180px auto; box-shadow: inset 0 0 0 1px rgba(46,46,46,.12); }
 .clt-env .cl-body { inset: 0; background: #e6cecd; }
 /* nella miniatura le ante sono socchiuse, per distinguerle dai quattro lembi */

@@ -2,9 +2,14 @@ import { Card, Envelope, tintProps, designOf, sealProps } from "./ClassicInvitat
 import { normalizeConfig, lightBackground, isHex } from "./defaults.js";
 
 /**
- * Miniature per l'Admin: le stesse immagini e lo stesso codice dell'invito, in piccolo,
- * così ogni opzione mostra esattamente come verrà (forma + colore).
+ * Miniature per l'Admin: le stesse immagini e lo stesso codice dell'invito, in piccolo.
+ * Buste e bigliettini nelle miniature sono sempre nello stesso rosa cipria, così si confrontano le forme;
+ * i colori scelti si vedono nell'anteprima del telefono. Le ceralacche mostrano invece il loro colore.
  */
+const PINK = { color: "#e6cecd", op: 0.9 };
+// immagini già rosa all'origine: nessuna tinta; le altre (avorio, pizzo) prendono il rosa
+const NATIVE_PINK_OPENING = new Set(["flaps", "doors"]);
+const NATIVE_PINK_CARD = new Set(["oval", "square", "floral"]);
 const A = (f) => `${import.meta.env.BASE_URL}assets/templates/classic/${f}`;
 
 // config dell'invito con una modifica al solo stile (per far vedere un'opzione)
@@ -20,7 +25,7 @@ export function SealThumb({ config, shape }) {
 }
 
 export function EnvelopeThumb({ config, opening }) {
-  const d = designOf(withDesign(config, { opening }));
+  const d = { ...designOf(withDesign(config, { opening })), envTint: NATIVE_PINK_OPENING.has(opening) ? null : PINK };
   const body = tintProps("", d.envTint, "cl-body");
   const seal = sealProps(d, `clt-seal clt-seal--${d.seal} clt-seal--mini`);
   return (
@@ -34,7 +39,8 @@ export function EnvelopeThumb({ config, opening }) {
 
 export function CardThumb({ config, patch }) {
   const c = withDesign(config, patch);
-  return <span className="clt-card" style={{ "--cl-accent": designOf(c).accent }}><Card c={{ ...c, cover: { ...c.cover, image: "" } }} t={{ and: "&", invite_line: "" }} /></span>;
+  const tint = NATIVE_PINK_CARD.has(c.design.card) ? null : PINK;
+  return <span className="clt-card" style={{ "--cl-accent": designOf(c).accent }}><Card c={{ ...c, cover: { ...c.cover, image: "" } }} t={{ and: "&", invite_line: "" }} cardTint={tint} /></span>;
 }
 
 export function BackgroundThumb({ color }) {
