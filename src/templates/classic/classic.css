@@ -179,7 +179,13 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 }
 .cl-seal--square { aspect-ratio: 1; }
 /* ceralacca ovale (chiara): il colore si moltiplica sulla cera, così resta pieno */
-.cl-seal--oval, .clt-seal--oval { aspect-ratio: 413 / 520; --tint-blend: multiply; }
+.cl-seal--oval, .clt-seal--oval { aspect-ratio: 433 / 539; --tint-blend: multiply; }
+/* riflessi della cera sopra il colore: restano lucidi qualunque tinta si scelga */
+.cl-seal--oval::before, .clt-seal--oval::before {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: var(--seal-gloss) center / contain no-repeat; mix-blend-mode: screen;
+}
+.cl-seal--oval span { z-index: 3; }
 .cl-seal--oval { width: clamp(96px, 34vw, 140px); }
 .cl-seal--oval span { color: var(--cl-wax-oval, #b8878b); }
 .cl-seal--oval.is-tinted span { color: var(--cl-wax); }

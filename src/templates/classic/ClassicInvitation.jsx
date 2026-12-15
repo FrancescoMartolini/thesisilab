@@ -71,7 +71,7 @@ export default function ClassicInvitation({ slug, config, preview = false, previ
   // il colore scelto colora tutta la pagina (busta, sigillo, biglietto, fasce, testi); col ciliegia resta l'originale
   const d = designOf(c);
   const style = {
-    "--cl-accent": d.accent, "--cl-img-paper": `url("${A("paper.jpg")}")`,
+    "--cl-accent": d.accent, "--cl-img-paper": `url("${A("paper.jpg")}")`, "--seal-gloss": `url("${A("seal-oval-gloss.webp")}")`,
     ...(d.bg ? { "--cl-bg": d.bg, "--cl-img-paper-gray": `url("${A("paper-gray.jpg")}")` } : {}),
   };
 
