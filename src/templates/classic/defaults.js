@@ -10,6 +10,14 @@ export const DEFAULT_CONFIG = {
   venue_short: "",          // nome breve del luogo stampato sul biglietto
   accent: "#8B001A",
   intro: { enabled: true, music: true },
+  // stile del biglietto: forme e colori (colore "" = automatico: segue il colore della pagina)
+  design: {
+    seal: "round", seal_color: "",              // ceralacca: round | square
+    opening: "flaps", envelope_color: "",       // apertura: flaps (4 lembi) | doors (2 ante rettangolari)
+    card: "oval", card_color: "",               // bigliettino: oval | square | none
+    garland: "none", garland_color: "",         // decorazione sul bigliettino: vedi garlands.js
+    background_color: "",                       // sfondo: la texture della carta resta
+  },
   cover: { image: "", invite_line: "" },   // image vuota = biglietto in rilievo con i testi qui sotto
   countdown: { enabled: true },
   schedule: { enabled: true, title: "", items: [
@@ -212,4 +220,32 @@ export function mapsLinkStatus(u) {
   try { x = new URL(u.trim()); } catch { return "invalid"; }
   if (x.protocol !== "https:" && x.protocol !== "http:") return "invalid";
   return /(^|\.)google\.[a-z.]+$/.test(x.hostname) || /^(maps\.app\.goo\.gl|goo\.gl)$/.test(x.hostname) ? "google" : "other";
+}
+
+/* ---------- stile del biglietto ---------- */
+
+export const SEALS = [["round", "Tonda"], ["square", "Quadrata"]];
+export const OPENINGS = [["flaps", "Quattro lembi"], ["doors", "Due ante"]];
+export const CARDS = [["oval", "Ovale"], ["square", "Quadrato"], ["none", "Senza bigliettino"]];
+
+// toni pronti per busta, bigliettino e sfondo (chiari: la carta resta leggibile)
+export const PAPER_PRESETS = [
+  ["#e6cecd", "Rosa cipria"], ["#efe3d3", "Avorio"], ["#e8e1d4", "Lino"], ["#d9e0cf", "Salvia"],
+  ["#d6e0e6", "Azzurro polvere"], ["#e2d6e4", "Lavanda"], ["#ead7c3", "Pesca"], ["#dedede", "Grigio perla"],
+];
+// toni pronti per ceralacca e ghirlanda
+export const INK_PRESETS = [
+  ["#7a1424", "Bordeaux"], ["#8B001A", "Ciliegia"], ["#5E3A6E", "Prugna"], ["#3D4F73", "Blu notte"],
+  ["#2F5233", "Verde bosco"], ["#6B7A4B", "Oliva"], ["#b08a3e", "Oro antico"], ["#2E2E2E", "Antracite"],
+];
+
+/** Sfondo: deve restare chiaro perché i testi si leggano; se troppo scuro lo schiariamo. */
+export function lightBackground(hex) {
+  let c = parseHex(hex);
+  if (!c) return { color: "", changed: false };
+  const start = c;
+  for (let n = 0; n < 40 && lum(c) < 0.55; n++) {
+    c = "#" + [1, 3, 5].map((i) => { const v = parseInt(c.slice(i, i + 2), 16); return Math.round(v + (255 - v) * 0.08).toString(16).padStart(2, "0"); }).join("");
+  }
+  return { color: c, changed: c !== start };
 }

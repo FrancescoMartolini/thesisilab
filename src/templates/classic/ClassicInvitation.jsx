@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { RsvpPage } from "../../rsvp/index.js";
 import {
   TEXTS, normalizeConfig, coupleTitle, initialsOf, romeDate, formatDate, rsvpFields, assetUrl, mapsLink,
-  readableAccent, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS,
+  readableAccent, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS, lightBackground,
 } from "./defaults.js";
+import { garlandSvg } from "./garlands.js";
 import "./classic.css";
 
 /**
@@ -16,6 +17,43 @@ import "./classic.css";
  * Le sezioni sono componenti separati ed esportati: il futuro sito a più pagine li riusa uno per pagina.
  */
 const A = (f) => `${import.meta.env.BASE_URL}assets/templates/classic/${f}`;
+
+/**
+ * Stile del biglietto calcolato dal config: forme scelte e colori di ogni elemento.
+ * Un colore vuoto segue il colore della pagina (come prima); col ciliegia e senza colori resta l'originale.
+ */
+export function designOf(c) {
+  const d = c.design || {};
+  const accent = readableAccent(c.accent).color;
+  const tinted = accent !== DEFAULT_ACCENT.toLowerCase();
+  const paper = (x) => (isHex(x) ? { color: x, op: 0.85 } : tinted ? { color: `color-mix(in srgb, ${accent} 62%, #8c8c8c)`, op: 0.72 } : null);
+  return {
+    accent, tinted,
+    seal: d.seal === "square" ? "square" : "round",
+    opening: d.opening === "doors" ? "doors" : "flaps",
+    card: ["oval", "square", "none"].includes(d.card) ? d.card : "oval",
+    garland: d.garland || "none",
+    sealTint: isHex(d.seal_color) ? { color: d.seal_color, op: 1 } : tinted ? { color: accent, op: 1 } : null,
+    envTint: paper(d.envelope_color),
+    cardTint: paper(d.card_color),
+    garlandColor: isHex(d.garland_color) ? d.garland_color : accent,
+    bg: lightBackground(d.background_color).color,
+  };
+}
+
+/** className + style per un'immagine ricolorabile (sovrapposizione colore mascherata sull'immagine). */
+export function tintProps(file, tint, extraClass = "") {
+  return {
+    className: `cl-tint ${tint ? "is-tinted" : ""} ${extraClass}`,
+    style: {
+      ...(file ? { "--img": `url("${A(file)}")` } : {}),
+      ...(tint ? { "--tint-color": tint.color, "--tint-opacity": tint.op } : {}),
+    },
+  };
+}
+
+export const SEAL_FILE = { round: "seal-blank.webp", square: "seal-square.webp" };
+export const CARD_FILE = { oval: "card-blank.webp", square: "card-square.webp", none: "" };
 
 export default function ClassicInvitation({ slug, config, preview = false, previewIntro = false }) {
   const c = useMemo(() => normalizeConfig(config), [config]);
@@ -31,12 +69,14 @@ export default function ClassicInvitation({ slug, config, preview = false, previ
   }, [c, preview]);
 
   // il colore scelto colora tutta la pagina (busta, sigillo, biglietto, fasce, testi); col ciliegia resta l'originale
-  const accent = readableAccent(c.accent).color;
-  const tinted = accent !== DEFAULT_ACCENT.toLowerCase();
-  const style = { "--cl-accent": accent, "--cl-img-paper": `url("${A("paper.jpg")}")` };
+  const d = designOf(c);
+  const style = {
+    "--cl-accent": d.accent, "--cl-img-paper": `url("${A("paper.jpg")}")`,
+    ...(d.bg ? { "--cl-bg": d.bg, "--cl-img-paper-gray": `url("${A("paper-gray.jpg")}")` } : {}),
+  };
 
   return (
-    <div className={`cl ${tinted ? "cl--tinted" : ""} ${preview ? "cl--preview" : ""}`} style={style}>
+    <div className={`cl ${d.tinted ? "cl--tinted" : ""} ${d.bg ? "cl--bg" : ""} ${preview ? "cl--preview" : ""}`} style={style}>
       {!introOpen && <Intro c={c} t={t} onOpen={() => music.start()} onDone={() => setIntroOpen(true)} />}
       {music.available && introOpen && <MusicButton music={music} t={t} />}
 
@@ -70,8 +110,12 @@ export function Card({ c, t }) {
   const label = `${coupleTitle(c)}${c.date ? ", " + formatDate(c.date, c.lang, { dateStyle: "long" }) : ""}`;
   if (img) return <img className="cl-card cl-card--img" src={img} alt={label} />;
   const time = formatDate(c.date, c.lang, { hour: "2-digit", minute: "2-digit" });
+  const d = designOf(c);
+  const svg = garlandSvg(d.garland);
+  const tp = tintProps(CARD_FILE[d.card], CARD_FILE[d.card] ? d.cardTint : null, `cl-card cl-card--${d.card} ${svg ? "cl-card--garland" : ""}`);
   return (
-    <div className="cl-card cl-tint" role="img" aria-label={label} style={{ "--img": `url("${A("card-blank.webp")}")` }}>
+    <div className={tp.className} role="img" aria-label={label} style={{ ...tp.style, "--cl-garland": d.garlandColor }}>
+      {svg && <div className="cl-garland" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />}
       <div className="cl-card-in">
         <p className="cl-card-names">
           <span>{c.couple.name1 || "Nome"}</span>
@@ -109,14 +153,17 @@ function Intro({ c, t, onOpen, onDone }) {
     return () => clearTimeout(id);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const d = designOf(c);
+  const seal = tintProps(SEAL_FILE[d.seal], d.sealTint, `cl-seal cl-seal--${d.seal}`);
+  const body = tintProps("", d.envTint, "cl-body");
   return (
-    <div className={`cl-intro ${open ? "open" : ""} ${done ? "done" : ""}`}>
+    <div className={`cl-intro cl-intro--${d.opening} ${open ? "open" : ""} ${done ? "done" : ""}`}>
       <div className="cl-stage" aria-hidden="true"><div className="cl-env">
         <div className="cl-icard"><Card c={c} t={t} /></div>
-        <div className="cl-body" />
-        {["top", "bot", "l", "r"].map((k) => <div key={k} className={`cl-p ${k} cl-tint`} style={{ "--img": `url("${A(k + ".webp")}")` }} />)}
+        <div {...body} />
+        <Envelope d={d} />
       </div></div>
-      <button className="cl-seal cl-tint" type="button" aria-label={t.open_aria} style={{ "--img": `url("${A("seal-blank.webp")}")` }}
+      <button className={seal.className} style={{ ...seal.style, ...(d.sealTint ? { "--cl-wax": `color-mix(in srgb, ${d.sealTint.color} 70%, #000)` } : {}) }} type="button" aria-label={t.open_aria}
         onClick={() => { onOpen(); setOpen(true); }}>
         <span aria-hidden="true">{initialsOf(c)}</span>
       </button>
@@ -124,6 +171,14 @@ function Intro({ c, t, onOpen, onDone }) {
       <button className="cl-skip" type="button" onClick={finish}>{t.skip}</button>
     </div>
   );
+}
+
+/** Lembi della busta: 4 triangolari oppure 2 ante rettangolari. */
+export function Envelope({ d }) {
+  const parts = d.opening === "doors"
+    ? [["door-l.webp", "cl-door l"], ["door-r.webp", "cl-door r"]]
+    : ["top", "bot", "l", "r"].map((k) => [`${k}.webp`, `cl-p ${k}`]);
+  return parts.map(([file, cls]) => { const p = tintProps(file, d.envTint, cls); return <div key={cls} className={p.className} style={p.style} />; });
 }
 
 /* ---------- musica di sottofondo (parte solo dopo il tocco del sigillo) ---------- */

@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, uploadBlob, ApiError } from "../lib/api.js";
 import {
   normalizeConfig, coupleTitle, assetUrl, newId, ACCENT_PRESETS, DRESS_PRESETS, MAX_DRESS_COLORS, parseHex, readableAccent, mapsLinkStatus,
+  SEALS, OPENINGS, CARDS, PAPER_PRESETS, INK_PRESETS, lightBackground,
 } from "../templates/classic/defaults.js";
+import { GARLANDS } from "../templates/classic/garlands.js";
+import { SealThumb, EnvelopeThumb, CardThumb, BackgroundThumb } from "../templates/classic/Thumbs.jsx";
 import { prepareImage } from "./image.js";
 import PlannerEmail from "./PlannerEmail.jsx";
 import DeleteDialog from "./DeleteDialog.jsx";
@@ -121,6 +124,32 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
           <Text label="Luogo (scritto sul biglietto)" value={c.venue_short} placeholder="es. Borgo Stomennano" onChange={(v) => set("venue_short", v)} />
           <Select label="Lingua dell'invito" value={c.lang} onChange={(v) => set("lang", v)} options={[["it", "Italiano"], ["en", "English"]]} />
           <AccentField value={c.accent} onChange={(v) => set("accent", v)} />
+        </Section>
+
+        <Section title="Stile del biglietto" open>
+          <StyleChoice title="Ceralacca" options={SEALS} value={c.design.seal} onChange={(v) => set("design.seal", v)}
+            thumb={(v) => <SealThumb config={c} shape={v} />} />
+          <ColorChoice label="Colore della ceralacca" value={c.design.seal_color} presets={INK_PRESETS} onChange={(v) => set("design.seal_color", v)} />
+
+          <StyleChoice title="Apertura della busta" options={OPENINGS} value={c.design.opening} onChange={(v) => set("design.opening", v)}
+            thumb={(v) => <EnvelopeThumb config={c} opening={v} />} />
+          <ColorChoice label="Colore della busta" value={c.design.envelope_color} presets={PAPER_PRESETS} onChange={(v) => set("design.envelope_color", v)} />
+
+          <StyleChoice title="Bigliettino" options={CARDS} value={c.design.card} onChange={(v) => set("design.card", v)}
+            thumb={(v) => <CardThumb config={c} patch={{ card: v }} />} />
+          {c.design.card !== "none" && <ColorChoice label="Colore del bigliettino" value={c.design.card_color} presets={PAPER_PRESETS} onChange={(v) => set("design.card_color", v)} />}
+
+          <StyleChoice title="Ghirlanda sul bigliettino" options={GARLANDS.map((g) => [g.id, g.label])} value={c.design.garland} onChange={(v) => set("design.garland", v)}
+            thumb={(v) => <CardThumb config={c} patch={{ garland: v }} />} />
+          {c.design.garland !== "none" && <ColorChoice label="Colore della ghirlanda" value={c.design.garland_color} presets={INK_PRESETS} autoLabel="Come la pagina" onChange={(v) => set("design.garland_color", v)} />}
+
+          <h3 className="ed-sub">Sfondo</h3>
+          <div className="ed-bgrow">
+            <BackgroundThumb color={c.design.background_color} />
+            <ColorChoice label="Colore dello sfondo (la texture della carta resta)" value={c.design.background_color} presets={PAPER_PRESETS} autoLabel="Carta avorio"
+              fix={lightBackground} fixNote="Colore troppo scuro per leggere i testi: l'abbiamo schiarito" onChange={(v) => set("design.background_color", v)} />
+          </div>
+          {c.cover.image && <p className="ed-warn">Hai caricato un biglietto illustrato: sostituisce il bigliettino, quindi forma, colore e ghirlanda del bigliettino non si vedono.</p>}
         </Section>
 
         <Section title="Copertina e apertura">
@@ -251,6 +280,52 @@ function Preview({ config, template, open, onClose }) {
       </div>
       <div className="ed-phone"><iframe ref={ref} title="Anteprima dell'invito" src={`${base}/admin/preview`} /></div>
     </aside>
+  );
+}
+
+/* ---------- stile del biglietto: opzioni con miniatura ---------- */
+
+function StyleChoice({ title, options, value, onChange, thumb }) {
+  return (
+    <fieldset className="ed-field ed-style">
+      <legend>{title}</legend>
+      <div className="ed-tiles">
+        {options.map(([v, label]) => (
+          <button key={v} type="button" className="ed-tile" aria-pressed={value === v} onClick={() => onChange(v)}>
+            <span className="ed-tile-thumb">{thumb(v)}</span>
+            <span className="ed-tile-label">{label}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Colore di un elemento: "Automatico" (segue il colore della pagina), toni pronti, selettore libero, codice. */
+function ColorChoice({ label, value, presets, onChange, autoLabel = "Automatico", fix, fixNote }) {
+  const [note, setNote] = useState("");
+  const cur = (value || "").toLowerCase();
+  const choose = (hex) => {
+    if (!hex) { setNote(""); return onChange(""); }
+    const r = fix ? fix(hex) : { color: hex, changed: false };
+    setNote(r.changed ? `${fixNote} (${r.color.toUpperCase()}).` : "");
+    onChange(r.color);
+  };
+  const custom = cur && !presets.some(([h]) => h.toLowerCase() === cur);
+  return (
+    <div className="ed-field ed-color">
+      <span className="ed-color-label">{label}</span>
+      <div className="ed-swatches">
+        <button type="button" className="ed-auto" aria-pressed={!cur} onClick={() => choose("")}>{autoLabel}</button>
+        {presets.map(([hex, name]) => (
+          <button key={hex} type="button" title={name} aria-label={name} aria-pressed={cur === hex.toLowerCase()} style={{ background: hex }} onClick={() => choose(hex)} />
+        ))}
+        {custom && <button type="button" title="Personalizzato" aria-label={`Personalizzato ${value}`} aria-pressed="true" style={{ background: value }} />}
+        <input type="color" className="ed-color-pick" value={parseHex(value) || "#cccccc"} aria-label={`${label}: scegli qualsiasi colore`} onChange={(e) => choose(e.target.value)} />
+      </div>
+      <HexInput label="Codice colore" button="Usa" onAdd={choose} />
+      {note && <small className="ed-warn" role="status">{note}</small>}
+    </div>
   );
 }
 

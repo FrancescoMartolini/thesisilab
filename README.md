@@ -77,6 +77,14 @@ Con la password master, in **`/admin`** c'è il pulsante **+ Nuovo invito**:
 2. si compila il modulo a sezioni (sposi e data, copertina e busta, programma, luoghi con indicazioni e mappa, immagine del luogo, dress code, informazioni utili, modulo RSVP con domande in più, messaggio finale) con **anteprima live** in un telefono;
 3. **Salva e pubblica**: da quel momento il link funziona per gli invitati. "Rimetti in bozza" lo nasconde di nuovo.
 
+**Stile del biglietto** (sezione dell'editor, ogni opzione con la sua miniatura):
+- *Ceralacca*: tonda o quadrata, con il suo colore. ⚠️ La quadrata (`seal-square.webp`) è provvisoria, ricavata dalla tonda: va sostituita con l'immagine definitiva (stesse dimensioni ~400 px, sfondo trasparente, senza iniziali: le scrive il codice).
+- *Apertura*: quattro lembi (originale) o due ante rettangolari, con il colore della busta.
+- *Bigliettino*: ovale (originale), quadrato o senza bigliettino, con il suo colore.
+- *Ghirlanda* sul bigliettino: nessuna, ulivo, eucalipto, corona d'alloro, fiori di campo, rametto (SVG in `src/templates/classic/garlands.js`), con il suo colore.
+- *Sfondo*: colore a scelta, la texture della carta resta; i colori troppo scuri vengono schiariti per la leggibilità.
+I colori lasciati su "Automatico" seguono il colore della pagina, quindi gli inviti già creati restano identici. Le immagini sono in `public/assets/templates/classic/` e vengono ricolorate dal codice (vanno fornite in un tono chiaro/neutro).
+
 Le immagini caricate vengono ridimensionate nel browser e salvate nel database (`/api/assets/<id>`), senza servizi aggiuntivi. Le domande in più compaiono da sole nella tabella risposte e nel CSV, con il testo della domanda come intestazione. La wedding planner vede solo le risposte, su `/risposte/<slug>`: i contenuti li modifica solo The Sisi Lab.
 
 Template disponibili in `src/templates/` (oggi `classic`: busta con sigillo, biglietto in rilievo con i testi, countdown, programma, luoghi, dress code, RSVP). I contenuti sono in `events.config` (JSON): il futuro **sito a più pagine** (`kind: "site"`) userà gli stessi dati, con una sezione per pagina. Se esiste una cartella `src/invitations/<slug>/`, l'invito su misura ha la precedenza su quello da template.

@@ -21,9 +21,10 @@
   --cl-wax: color-mix(in srgb, var(--cl-accent) 70%, #000);
 }
 .cl-tint { background-image: var(--img); }
-.cl--tinted .cl-tint::after {
+/* colore di un elemento (busta, ceralacca, bigliettino): sovrapposizione "color" mascherata sulla sua immagine */
+.cl-tint.is-tinted::after {
   content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: var(--tint-color, color-mix(in srgb, var(--cl-accent) 62%, #8c8c8c)); mix-blend-mode: color; opacity: var(--tint-opacity, .72);
+  background: var(--tint-color); mix-blend-mode: color; opacity: var(--tint-opacity, .72);
   -webkit-mask: var(--img) center / var(--tint-size, 100% 100%) no-repeat; mask: var(--img) center / var(--tint-size, 100% 100%) no-repeat;
 }
 body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
@@ -52,20 +53,32 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
   filter: drop-shadow(0 10px 22px rgba(60, 30, 20, .22));
 }
 .cl--preview .cl-card { width: min(86%, 440px); }
+/* bigliettino quadrato e senza bigliettino */
+.cl-card--square .cl-card-in { inset: 17% 15% 19%; }
+.cl-card--none { filter: none; }
+.cl-card--none .cl-card-in { inset: 12% 8% 14%; }
+/* ghirlanda: disegno a inchiostro sul bigliettino, il testo si stringe al centro */
+.cl-garland { position: absolute; z-index: 2; inset: 13% 15% 14%; color: var(--cl-garland); pointer-events: none; --cl-garland-center: #f6efec; }
+.cl-garland svg { display: block; width: 100%; height: 100%; }
+.cl-card--square .cl-garland { inset: 9% 10%; }
+.cl-card--none .cl-garland { inset: 2% 3%; }
+.cl-card--garland .cl-card-in { --k: .8; inset: 30% 21% 30%; }
+.cl-card--square.cl-card--garland .cl-card-in { inset: 28% 18% 28%; }
+.cl-card--none.cl-card--garland .cl-card-in { inset: 26% 12% 26%; }
 .cl-card--img { display: block; height: auto; aspect-ratio: auto; object-fit: contain; }
 .cl-card-in {
   position: absolute; z-index: 2; inset: 22% 18% 26%; display: flex; flex-direction: column; align-items: center; justify-content: center;
   text-align: center; color: var(--cl-accent); gap: 0;
 }
 .cl-card-in p { margin: 0; }
-.cl-card-names { font-family: var(--cl-script); font-size: 12.5cqw; line-height: 1.02; display: flex; flex-direction: column; align-items: center; }
+.cl-card-names { font-family: var(--cl-script); font-size: calc(12.5cqw * var(--k, 1)); line-height: 1.02; display: flex; flex-direction: column; align-items: center; }
 .cl-card-names > span:first-child { transform: translateX(-9%); }
 .cl-card-names > span:last-child { transform: translateX(9%); }
-.cl-card-amp { font-size: 6.5cqw; opacity: .8; line-height: .8; transform: translateX(-30%); }
-.cl-card-line { font-family: "EB Garamond", Georgia, serif; font-style: italic; font-size: 4.1cqw; line-height: 1.3; margin-top: 5cqw !important; max-width: 46cqw; text-wrap: balance; }
-.cl-card-date { font-family: "EB Garamond", Georgia, serif; font-weight: 500; font-variant: small-caps; font-size: 4.6cqw; margin-top: 5cqw !important; }
-.cl-card-time { font-family: "EB Garamond", Georgia, serif; font-style: italic; font-size: 4.1cqw; }
-.cl-card-venue { font-family: "EB Garamond", Georgia, serif; font-weight: 500; font-variant: small-caps; font-size: 4.3cqw; letter-spacing: .02em; text-wrap: balance; }
+.cl-card-amp { font-size: calc(6.5cqw * var(--k, 1)); opacity: .8; line-height: .8; transform: translateX(-30%); }
+.cl-card-line { font-family: "EB Garamond", Georgia, serif; font-style: italic; font-size: calc(4.1cqw * var(--k, 1)); line-height: 1.3; margin-top: calc(5cqw * var(--k, 1)) !important; max-width: 46cqw; text-wrap: balance; }
+.cl-card-date { font-family: "EB Garamond", Georgia, serif; font-weight: 500; font-variant: small-caps; font-size: calc(4.6cqw * var(--k, 1)); margin-top: calc(5cqw * var(--k, 1)) !important; }
+.cl-card-time { font-family: "EB Garamond", Georgia, serif; font-style: italic; font-size: calc(4.1cqw * var(--k, 1)); }
+.cl-card-venue { font-family: "EB Garamond", Georgia, serif; font-weight: 500; font-variant: small-caps; font-size: calc(4.3cqw * var(--k, 1)); letter-spacing: .02em; text-wrap: balance; }
 
 .cl-cta {
   display: inline-flex; align-items: center; justify-content: center; max-width: 100%; min-height: 48px; margin-top: 28px;
@@ -149,13 +162,21 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-intro.open .cl-p.bot { transform: translateY(105%); }
 .cl-intro.open .cl-p.l { transform: rotateY(-115deg); opacity: 0; }
 .cl-intro.open .cl-p.r { transform: rotateY(115deg); opacity: 0; }
+/* apertura a due ante rettangolari */
+.cl-door { top: 0; height: 100%; width: 50%; background-size: 100% 100%; background-repeat: no-repeat;
+  filter: drop-shadow(0 4px 10px rgba(60,30,20,.22)); transition: transform 1.6s cubic-bezier(.65,0,.3,1) .1s, opacity .7s ease .9s; }
+.cl-door.l { left: 0; transform-origin: left center; }
+.cl-door.r { right: 0; transform-origin: right center; }
+.cl-intro.open .cl-door.l { transform: rotateY(-100deg); opacity: 0; }
+.cl-intro.open .cl-door.r { transform: rotateY(100deg); opacity: 0; }
 .cl-seal {
   position: absolute; left: 50%; top: 50%; z-index: 3; width: clamp(120px, 44vw, 176px); aspect-ratio: 400 / 416; padding: 0; border: 0;
   background-color: transparent; background-position: center; background-size: contain; background-repeat: no-repeat; transform: translate(-50%, -50%); cursor: pointer;
-  --tint-color: var(--cl-accent); --tint-opacity: 1; --tint-size: contain;
+  --tint-size: contain;
   filter: drop-shadow(0 4px 6px rgba(40,0,10,.4)); transition: opacity .4s ease, transform .5s ease;
   display: grid; place-items: center; container-type: inline-size;
 }
+.cl-seal--square { aspect-ratio: 1; }
 .cl-seal span {
   position: relative; z-index: 2;
   font-family: "EB Garamond", Georgia, serif; font-size: 22cqw; letter-spacing: -.02em; line-height: 1; color: var(--cl-wax);
@@ -187,3 +208,26 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-music[data-on="0"] .slash { opacity: 1; }
 
 .cl-message { min-height: 100dvh; display: grid; place-items: center; padding: 24px; text-align: center; font-family: "EB Garamond", Georgia, serif; font-style: italic; }
+
+/* sfondo colorato: la texture della carta (in grigio) moltiplicata sul colore scelto */
+.cl--bg { --cl-pink: color-mix(in srgb, var(--cl-bg) 45%, #fff); --cl-pink2: var(--cl-bg); background: color-mix(in srgb, var(--cl-bg) 92%, #000); }
+.cl--bg .rsvp-page.cl-sheet, .cl--bg .cl-intro {
+  background-image: var(--cl-img-paper-gray); background-color: var(--cl-bg); background-blend-mode: multiply;
+}
+
+/* ---------- miniature per l'Admin (Thumbs.jsx) ---------- */
+.clt-seal { position: relative; display: block; width: 58px; aspect-ratio: 400 / 416; background-position: center; background-size: contain; background-repeat: no-repeat; --tint-size: contain; filter: drop-shadow(0 2px 3px rgba(40,0,10,.35)); }
+.clt-seal--square { aspect-ratio: 1; }
+.clt-seal--mini { position: absolute; left: 50%; top: 50%; width: 30%; transform: translate(-50%, -50%); z-index: 3; }
+.clt-env { position: relative; display: block; width: 84px; height: 84px; overflow: hidden; border-radius: 3px; }
+.clt-env > div { position: absolute; }
+.clt-env .cl-p.l, .clt-env .cl-p.r, .clt-env .cl-door { filter: drop-shadow(0 1px 2px rgba(60,30,20,.2)); }
+.clt-card { display: block; width: 60px; }
+.clt-card .cl-card { width: 100%; filter: drop-shadow(0 2px 4px rgba(60,30,20,.2)); }
+.clt-card .cl-card--none { background: #f3ece4; outline: 1px dashed rgba(46,46,46,.25); }
+.clt-bg { display: block; width: 84px; height: 56px; border-radius: 3px; background-size: 180px auto; box-shadow: inset 0 0 0 1px rgba(46,46,46,.12); }
+.clt-env .cl-body { inset: 0; background: #e6cecd; }
+/* nella miniatura le ante sono socchiuse, per distinguerle dai quattro lembi */
+.clt-env .cl-door.l { transform: perspective(160px) rotateY(-24deg); }
+.clt-env .cl-door.r { transform: perspective(160px) rotateY(24deg); }
+.clt-env:has(.cl-door) .cl-body { background: #f3ece4; }
