@@ -245,3 +245,10 @@ body { margin: 0; background: #f7f1e8; }
 .ed-bgrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; }
 @media (max-width: 480px) { .ed-tile { width: calc(50% - 5px); } .ed-bgrow { grid-template-columns: 1fr; } }
 .ed-swatches .ed-auto { width: auto; height: 36px; border-radius: 18px; padding: 0 12px; background: #fff; }
+
+/* sfondo a monogramma (aree Admin e Wedding Planner) */
+.adm { position: relative; isolation: isolate; }
+.adm-mono { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: .075; }
+.adm-login { box-shadow: 0 12px 40px rgba(60, 30, 20, .1); }
+.adm-login-mark { width: 92px; height: 92px; justify-self: center; margin-bottom: -4px; }
+.adm-login h1 { text-align: center; }

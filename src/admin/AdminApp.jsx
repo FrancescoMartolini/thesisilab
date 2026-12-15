@@ -4,6 +4,7 @@ import NewEvent from "./NewEvent.jsx";
 import DeleteDialog from "./DeleteDialog.jsx";
 import { MESSAGES } from "../rsvp/messages.js";
 import "./admin.css";
+import { SITE } from "../config/site.js";
 
 const EventEditor = lazy(() => import("./EventEditor.jsx"));
 
@@ -72,9 +73,9 @@ export default function AdminApp({ mode = "studio", initialEvent = "", initialVi
   }, [M.path]);
 
   if (mode === "studio" && !session) {
-    if (access === null) return <div className="adm adm--center"><p className="adm-muted">Verifica dell'accesso…</p></div>;
+    if (access === null) return <div className="adm adm--center"><Monogram /><p className="adm-muted">Verifica dell'accesso…</p></div>;
     if (denied) return <Denied />;
-    if (access) return <div className="adm adm--center"><p className="adm-muted">Accesso in corso…</p></div>;
+    if (access) return <div className="adm adm--center"><Monogram /><p className="adm-muted">Accesso in corso…</p></div>;
     return <MasterLogin api={M.api} onLogin={save} />;
   }
   if (mode === "planner" && !session) return <PlannerLogin api={M.api} initialEvent={slug} onLogin={(s) => { save(s); go(s.scope); }} />;
@@ -94,6 +95,7 @@ export default function AdminApp({ mode = "studio", initialEvent = "", initialVi
   }
   return (
     <div className="adm">
+      <Monogram />
       <header className="adm-bar">
         <span className="adm-brand">The Sisi Lab · <em>{master ? "Admin" : "RSVP"}</em></span>
         <span className="adm-who">
@@ -106,10 +108,34 @@ export default function AdminApp({ mode = "studio", initialEvent = "", initialVi
   );
 }
 
+/* ---------- monogramma di The Sisi Lab: sfondo a motivo e marchio nelle schermate di accesso ---------- */
+
+const MONO = SITE.monogram ? `${BASE}/${SITE.monogram.replace(/^\//, "")}` : "";
+
+function Monogram() {
+  if (!MONO) return null;
+  return (
+    <svg className="adm-mono" aria-hidden="true" focusable="false">
+      <defs>
+        <pattern id="adm-mono-p" width="190" height="190" patternUnits="userSpaceOnUse">
+          <image href={MONO} x="18" y="18" width="59" height="59" />
+          <image href={MONO} x="113" y="113" width="59" height="59" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#adm-mono-p)" />
+    </svg>
+  );
+}
+
+function LoginMark() {
+  return MONO ? <img className="adm-login-mark" src={MONO} alt="The Sisi Lab" /> : null;
+}
+
 function Denied() {
   return (
-    <div className="adm adm--center">
+    <div className="adm adm--center"><Monogram />
       <div className="adm-login">
+        <LoginMark />
         <h1>Accesso non autorizzato</h1>
         <p>Questa area è riservata a The Sisi Lab. Entra con un indirizzo email abilitato in Cloudflare Access.</p>
         <a className="adm-primary adm-linkbtn" href="/cdn-cgi/access/logout">Entra con un'altra email</a>
@@ -130,8 +156,9 @@ function MasterLogin({ api: base, onLogin }) {
     finally { setBusy(false); }
   };
   return (
-    <div className="adm adm--center">
+    <div className="adm adm--center"><Monogram />
       <form className="adm-login" onSubmit={submit}>
+        <LoginMark />
         <h1>Admin The Sisi Lab</h1>
         <p className="adm-muted adm-small">Modalità sviluppo: Cloudflare Access non è configurato, si entra con la password master.</p>
         <label>Password
@@ -156,8 +183,9 @@ function PlannerLogin({ api: base, initialEvent, onLogin }) {
     finally { setBusy(false); }
   };
   return (
-    <div className="adm adm--center">
+    <div className="adm adm--center"><Monogram />
       <form className="adm-login" onSubmit={submit}>
+        <LoginMark />
         <h1>Risposte degli invitati</h1>
         <p className="adm-muted">Area riservata dell'evento: inserisci il codice e la password ricevuti via email da The Sisi Lab.</p>
         <label>Codice evento

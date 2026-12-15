@@ -13,6 +13,8 @@ export const SITE = {
   pocketImage: "assets/sfondo_ampio.jpg",   // fronte della tasca (monogramma in rilievo su carta). null = tasca rosa
   pattern: "assets/pattern.webp",          // pattern dello sfondo del sito. null = sfondo beige liscio
   logo: null,                         // es. "assets/logo.svg" (in /public). null = logo tipografico
+  // monogramma del logo: sfondo a motivo delle aree Admin e Wedding Planner (SVG o PNG trasparente in /public)
+  monogram: "assets/brand/monogram.svg",   // PROVVISORIO: sostituire il file con il monogramma ufficiale
   palette: { rosa: "#D9BAD5", ciliegia: "#8B001A", antracite: "#2E2E2E", beige: "#EDE1D6", avorio: "#F7F1E8" },
   // Navigazione sul cartoncino (solo fullWebsite): "carousel" = giostra illustrata, "menu" = elenco delle voci
   navigation: "carousel",
