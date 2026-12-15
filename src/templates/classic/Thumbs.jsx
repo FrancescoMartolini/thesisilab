@@ -1,4 +1,4 @@
-import { Card, Envelope, tintProps, designOf, sealProps } from "./ClassicInvitation.jsx";
+import { Card, Envelope, tintProps, designOf, sealProps, MusicIcon } from "./ClassicInvitation.jsx";
 import { normalizeConfig, lightBackground, isHex, initialsOf } from "./defaults.js";
 
 /**
@@ -68,6 +68,22 @@ export function BackgroundThumb({ color }) {
       ? { backgroundImage: `url("${A("paper-gray.jpg")}")`, backgroundColor: bg, backgroundBlendMode: "multiply" }
       : { backgroundImage: `url("${A("paper.jpg")}")` }} />
   );
+}
+
+/** Icona della musica: le animate si muovono con un ritmo simulato; "nota" è il pulsante fermo di sempre. */
+const THUMB_MUSIC = { on: true, levels: (n, t) => Array.from({ length: n }, (_, i) =>
+  Math.min(1, 0.32 + 0.22 * Math.sin(t * (2.1 + i * 0.9) + i * 1.7) + 0.14 * Math.sin(t * (5.3 + i * 1.3) + i) + 0.3 * Math.pow(Math.max(0, Math.sin(t * 6.9)), 6) * (1 - i / 5))) };
+export function MusicIconThumb({ config, kind }) {
+  const c = normalizeConfig(config);
+  const accent = designOf(c).accent;
+  if (kind === "note") return (
+    <span className="cl-mi cl-mi--thumb cl-mi--note-thumb" style={{ "--cl-accent": accent, "--cl-line": "rgba(46,46,46,.15)" }}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ width: 24, height: 24 }}>
+        <path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" />
+      </svg>
+    </span>
+  );
+  return <span style={{ "--cl-accent": accent, "--cl-line": "rgba(46,46,46,.15)", display: "inline-block" }}><MusicIcon kind={kind} music={THUMB_MUSIC} initials={initialsOf(c)} thumb /></span>;
 }
 
 export const hasColor = (x) => isHex(x);

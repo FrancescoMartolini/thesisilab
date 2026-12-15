@@ -249,6 +249,30 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-music .slash { opacity: 0; }
 .cl-music[data-on="0"] .slash { opacity: 1; }
 
+/* icona animata della musica (Admin → "Icona della musica"): in basso a sinistra, segue il volume */
+.cl-mi {
+  position: fixed; left: max(14px, env(safe-area-inset-left, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 60;
+  width: 52px; height: 52px; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: rgba(247,241,232,.94); color: var(--cl-accent); border: 1px solid var(--cl-line);
+  box-shadow: 0 2px 10px rgba(60,30,20,.2); -webkit-tap-highlight-color: transparent;
+  animation: cl-mi-in .6s ease both .3s;
+}
+.cl-mi svg { width: 30px; height: 30px; overflow: visible; }
+.cl-mi:focus-visible { outline: 2px solid var(--cl-accent); outline-offset: 3px; }
+.cl-mi--vinyl { padding: 0; }
+.cl-mi--vinyl svg { width: 40px; height: 40px; }
+.cl-mi-disc { transform-box: view-box; transform-origin: 16px 16px; }
+.cl-mi-ini { font: italic 600 5.4px "Cormorant Garamond", Georgia, serif; letter-spacing: .02em; }
+.cl-mi--rings .slash { opacity: 0; transition: opacity .2s; }
+.cl-mi--rings[data-on="0"] .slash { opacity: 1; }
+.cl-mi--wave[data-on="0"] svg, .cl-mi--bars[data-on="0"] svg { opacity: .7; }
+.cl-mi--vinyl[data-on="0"] .cl-mi-disc { opacity: .75; }
+@keyframes cl-mi-in { from { opacity: 0; transform: translateY(8px) scale(.9); } }
+@media (prefers-reduced-motion: reduce) { .cl-mi { animation: none; } }
+/* nell'anteprima del telefono la pagina scorre dentro l'iframe: resta comunque fissa */
+.cl-mi--thumb { position: static; width: 52px; height: 52px; animation: none; box-shadow: 0 1px 4px rgba(60,30,20,.18); cursor: inherit; }
+.cl-mi--thumb.cl-mi--note-thumb { color: var(--cl-accent); }
+
 .cl-message { min-height: 100dvh; display: grid; place-items: center; padding: 24px; text-align: center; font-family: "EB Garamond", Georgia, serif; font-style: italic; }
 
 /* sfondo colorato: la texture della carta (in grigio) moltiplicata sul colore scelto */

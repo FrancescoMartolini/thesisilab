@@ -14,6 +14,7 @@ export const DEFAULT_CONFIG = {
   design: {
     seal: "round", seal_color: "",              // ceralacca: round | oval | pearl | square
     seal_font: "garamond",                      // iniziali sulla ceralacca: garamond | italic | script
+    music_icon: "note",                         // icona della musica: note (com'era) | bars | vinyl | wave | rings
     opening: "flaps", envelope_color: "",       // apertura: flaps (4 lembi) | doors (2 ante) | lace (busta avorio con pizzo)
     card: "oval", card_color: "",               // bigliettino: oval | square | floral | lace | lace-arch | none
     garland: "none", garland_color: "",         // decorazione sul bigliettino: vedi garlands.js
@@ -227,6 +228,7 @@ export function mapsLinkStatus(u) {
 
 // font delle iniziali sulla ceralacca (già caricati in index.html: nessun download in più)
 export const SEAL_FONTS = [["garamond", "Garamond"], ["italic", "Corsivo"], ["script", "Calligrafico"]];
+export const MUSIC_ICONS = [["note", "Nota (com'è ora)"], ["bars", "Barre"], ["vinyl", "Vinile"], ["wave", "Onda"], ["rings", "Nota con cerchi"]];
 export const SEALS = [["round", "Tonda"], ["oval", "Ovale"], ["pearl", "Perla"], ["square", "Quadrata"]];
 export const OPENINGS = [["flaps", "Quattro lembi"], ["doors", "Due ante"], ["lace", "Busta con pizzo"]];
 export const CARDS = [["oval", "Ovale"], ["square", "Quadrato"], ["floral", "Rilievo floreale"], ["lace", "Pizzo"], ["lace-arch", "Pizzo sagomato"], ["none", "Senza bigliettino"]];

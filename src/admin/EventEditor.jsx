@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, uploadBlob, ApiError } from "../lib/api.js";
 import {
   normalizeConfig, coupleTitle, assetUrl, newId, ACCENT_PRESETS, DRESS_PRESETS, MAX_DRESS_COLORS, parseHex, readableAccent, mapsLinkStatus,
-  SEALS, SEAL_FONTS, OPENINGS, CARDS, PAPER_PRESETS, INK_PRESETS, lightBackground,
+  SEALS, SEAL_FONTS, MUSIC_ICONS, OPENINGS, CARDS, PAPER_PRESETS, INK_PRESETS, lightBackground,
 } from "../templates/classic/defaults.js";
 import { GARLANDS } from "../templates/classic/garlands.js";
-import { SealThumb, SealFontThumb, EnvelopeThumb, CardThumb, BackgroundThumb } from "../templates/classic/Thumbs.jsx";
+import { SealThumb, SealFontThumb, EnvelopeThumb, CardThumb, BackgroundThumb, MusicIconThumb } from "../templates/classic/Thumbs.jsx";
 import { prepareImage } from "./image.js";
 import PlannerEmail from "./PlannerEmail.jsx";
 import DeleteDialog from "./DeleteDialog.jsx";
@@ -161,6 +161,11 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
           <ImageField label="Biglietto illustrato (facoltativo)" hint="Se lo carichi, sostituisce il biglietto in rilievo con i testi." path="cover.image" {...ctx} />
           <Toggle label="Busta con sigillo all'apertura" checked={c.intro.enabled} onChange={(v) => set("intro.enabled", v)} />
           <Toggle label="Musica di sottofondo (parte al tocco del sigillo)" checked={c.intro.music} onChange={(v) => set("intro.music", v)} disabled={!c.intro.enabled} />
+          {c.intro.enabled && c.intro.music && <>
+            <StyleChoice title="Icona della musica" options={MUSIC_ICONS} value={c.design.music_icon || "note"} onChange={(v) => set("design.music_icon", v)}
+              thumb={(v) => <MusicIconThumb config={c} kind={v} />} />
+            <p className="adm-muted adm-small">Le icone animate stanno in basso a sinistra e si muovono a ritmo della musica; al tocco gli ospiti la mettono in pausa. "Nota" è il pulsante fermo in basso a destra.</p>
+          </>}
           <Toggle label="Conto alla rovescia" checked={c.countdown.enabled} onChange={(v) => set("countdown.enabled", v)} />
         </Section>
 

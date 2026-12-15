@@ -31,6 +31,7 @@ export function designOf(c) {
     accent, tinted,
     seal: SEAL_FILE[d.seal] ? d.seal : "round",
     sealFont: ["garamond", "italic", "script"].includes(d.seal_font) ? d.seal_font : "garamond",
+    musicIcon: ["bars", "vinyl", "wave", "rings"].includes(d.music_icon) ? d.music_icon : "note",
     opening: ["doors", "lace"].includes(d.opening) ? d.opening : "flaps",
     card: d.card in CARD_FILE ? d.card : "oval",
     garland: d.garland || "none",
@@ -76,7 +77,8 @@ export default function ClassicInvitation({ slug, config, preview = false, previ
   const c = useMemo(() => normalizeConfig(config), [config]);
   const t = TEXTS[c.lang] || TEXTS.it;
   const [introOpen, setIntroOpen] = useState(!c.intro.enabled || (preview && !previewIntro) || reducedMotion());
-  const music = useMusic(c.intro.music && !preview);
+  const musicIcon = designOf(c).musicIcon;
+  const music = useMusic(c.intro.music && !preview, musicIcon !== "note");
 
   useEffect(() => {
     if (preview) return;
@@ -95,7 +97,9 @@ export default function ClassicInvitation({ slug, config, preview = false, previ
   return (
     <div className={`cl ${d.tinted ? "cl--tinted" : ""} ${d.bg ? "cl--bg" : ""} ${preview ? "cl--preview" : ""}`} style={style}>
       {!introOpen && <Intro c={c} t={t} onOpen={() => music.start()} onDone={() => setIntroOpen(true)} />}
-      {music.available && introOpen && <MusicButton music={music} t={t} />}
+      {introOpen && c.intro.music && (music.available || (preview && musicIcon !== "note")) && (musicIcon === "note"
+        ? <MusicButton music={music} t={t} />
+        : <MusicIcon kind={musicIcon} music={preview ? FAKE_MUSIC : music} t={t} initials={initialsOf(c)} />)}
 
       <RsvpPage
         event={preview ? undefined : slug}
@@ -204,11 +208,17 @@ export function Envelope({ d }) {
 
 /* ---------- musica di sottofondo (parte solo dopo il tocco del sigillo) ---------- */
 
-function useMusic(enabled) {
+/**
+ * analyse = true: la musica passa da un AnalyserNode (Web Audio) e le icone animate leggono il volume vero.
+ * Il contesto audio nasce nel tocco del sigillo, quindi funziona anche su iPhone.
+ */
+function useMusic(enabled, analyse) {
   const ref = useRef(null);
+  const graph = useRef(null);
   const [on, setOn] = useState(false);
   const [available, setAvailable] = useState(false);
-  useEffect(() => () => ref.current?.pause(), []);
+  useEffect(() => () => { ref.current?.pause(); graph.current?.ctx.close?.().catch?.(() => {}); }, []);
+  const resume = () => graph.current?.ctx.state === "suspended" && graph.current.ctx.resume().catch(() => {});
   return {
     available, on,
     start() {
@@ -216,14 +226,48 @@ function useMusic(enabled) {
       const a = new Audio(`${import.meta.env.BASE_URL}audio/sottofondo.mp3`);
       a.loop = true; a.volume = 0.35; ref.current = a;
       a.addEventListener("error", () => setAvailable(false));
+      if (analyse) {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AC();
+          const an = ctx.createAnalyser();
+          an.fftSize = 256; an.smoothingTimeConstant = 0.82;
+          ctx.createMediaElementSource(a).connect(an);
+          an.connect(ctx.destination);
+          graph.current = { ctx, an, buf: new Uint8Array(an.frequencyBinCount) };
+          resume();
+        } catch { graph.current = null; }   // senza Web Audio: l'icona si muove lo stesso, a tempo
+      }
       a.play().then(() => { setOn(true); setAvailable(true); }).catch(() => setAvailable(true));
     },
     toggle() {
       const a = ref.current; if (!a) return;
+      resume();
       if (a.paused) a.play().then(() => setOn(true)).catch(() => {}); else { a.pause(); setOn(false); }
+    },
+    /** n livelli 0..1 (dai bassi agli acuti) */
+    levels(n, time) {
+      const g = graph.current;
+      if (!g) return fakeLevels(n, time);
+      g.an.getByteFrequencyData(g.buf);
+      const lo = 1, hi = 72, out = [];
+      for (let i = 0; i < n; i++) {
+        const a = Math.round(lo + (hi - lo) * Math.pow(i / n, 1.6)), b = Math.max(a + 1, Math.round(lo + (hi - lo) * Math.pow((i + 1) / n, 1.6)));
+        let s = 0; for (let k = a; k < b; k++) s += g.buf[k];
+        out.push(Math.min(1, (s / (b - a) / 255) * (1.15 + i * 0.25)));
+      }
+      return out;
     },
   };
 }
+
+// movimento "finto" ma musicale: anteprima nell'Admin e browser senza Web Audio
+function fakeLevels(n, t) {
+  const beat = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 1.1)), 6);
+  return Array.from({ length: n }, (_, i) =>
+    Math.min(1, 0.32 + 0.22 * Math.sin(t * (2.1 + i * 0.9) + i * 1.7) + 0.14 * Math.sin(t * (5.3 + i * 1.3) + i) + 0.3 * beat * (1 - i / (n + 1))));
+}
+const FAKE_MUSIC = { on: true, toggle() {}, levels: fakeLevels };
 
 function MusicButton({ music, t }) {
   return (
@@ -231,6 +275,74 @@ function MusicButton({ music, t }) {
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /><path className="slash" d="M3 3l18 18" />
       </svg>
+    </button>
+  );
+}
+
+/** Icona animata in basso a sinistra: si muove con la musica, al tocco pausa/riprende. */
+export function MusicIcon({ kind, music, t, initials = "", thumb = false }) {
+  const root = useRef(null);
+  const st = useRef({ on: music.on, music });
+  st.current = { on: music.on, music };
+  useEffect(() => {
+    const el = root.current; if (!el) return;
+    const still = reducedMotion();
+    let raf = 0, rot = 0, lv = [0, 0, 0, 0], last = performance.now(), ring = 0;
+    const frame = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const { on, music: m } = st.current;
+      const target = !on ? [0, 0, 0, 0] : still ? [0.55, 0.8, 0.45, 0.65] : m.levels(4, now / 1000);
+      lv = lv.map((v, i) => v + (target[i] - v) * Math.min(1, dt * (target[i] > v ? 22 : 9)));
+      const vol = (lv[0] + lv[1] + lv[2] + lv[3]) / 4;
+      if (kind === "bars") {
+        el.querySelectorAll("rect").forEach((r, i) => {
+          const h = +(3 + 15 * lv[i]).toFixed(1); r.setAttribute("y", String(+(21 - h).toFixed(1))); r.setAttribute("height", String(h));
+        });
+      } else if (kind === "vinyl") {
+        if (on && !still) rot = (rot + dt * (200 + 140 * vol)) % 360;
+        el.querySelector(".cl-mi-disc").style.transform = `rotate(${rot}deg) scale(${(1 + (still ? 0 : 0.05 * lv[0])).toFixed(3)})`;
+      } else if (kind === "wave") {
+        const amp = 8 * Math.min(1, vol * 2.2), ph = still ? 0 : now / 260;
+        let d = "";
+        for (let x = 2; x <= 30; x += 1) {
+          const env = Math.sin(((x - 2) / 28) * Math.PI);
+          const y = 16 + amp * env * (Math.sin(x * 0.55 + ph) * 0.75 + Math.sin(x * 1.3 - ph * 1.7) * 0.25 * (lv[2] * 1.5));
+          d += `${x === 2 ? "M" : "L"}${x} ${y.toFixed(2)}`;
+        }
+        el.querySelector("path").setAttribute("d", d);
+      } else if (kind === "rings") {
+        if (on && !still) ring = (ring + dt * (0.55 + vol * 0.9)) % 1;
+        el.querySelectorAll(".cl-mi-ring").forEach((c, i) => {
+          const p = (ring + i * 0.5) % 1;
+          c.setAttribute("r", String(10 + p * 8));
+          c.setAttribute("opacity", on ? ((still ? 0.5 : (1 - p)) * (0.35 + vol)).toFixed(2) : "0");
+        });
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [kind]);
+
+  const svg = {
+    bars: <svg viewBox="0 0 32 32" aria-hidden="true">{[7, 12.5, 18, 23.5].map((x) => <rect key={x} x={x} y="18" width="2.6" height="3" rx="1.3" fill="currentColor" />)}<path d="M5 24.5h22" stroke="currentColor" strokeWidth=".8" opacity=".45" /></svg>,
+    vinyl: <svg viewBox="0 0 32 32" aria-hidden="true"><g className="cl-mi-disc">
+      <circle cx="16" cy="16" r="13" fill="currentColor" /><circle cx="16" cy="16" r="10.3" fill="none" stroke="#fff" strokeOpacity=".16" strokeWidth=".5" />
+      <circle cx="16" cy="16" r="8.4" fill="none" stroke="#fff" strokeOpacity=".12" strokeWidth=".5" /><path d="M8 9.5a11 11 0 0 1 6-3.6" stroke="#fff" strokeOpacity=".35" strokeWidth=".9" fill="none" strokeLinecap="round" />
+      <circle cx="16" cy="16" r="5.6" fill="var(--cl-paper-tone, #f7f1e8)" /><text x="16" y="17.9" textAnchor="middle" className="cl-mi-ini" fill="currentColor">{(initials || "").slice(0, 3)}</text>
+    </g></svg>,
+    wave: <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 16H30" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>,
+    rings: <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+      <circle className="cl-mi-ring" cx="16" cy="16" r="10" strokeWidth=".8" opacity="0" /><circle className="cl-mi-ring" cx="16" cy="16" r="10" strokeWidth=".8" opacity="0" />
+      <g transform="translate(5.6 5.6) scale(.87)" strokeWidth="1.7"><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /><path className="slash" d="M3 3l18 18" /></g>
+    </svg>,
+  }[kind];
+
+  if (thumb) return <span ref={root} className={`cl-mi cl-mi--${kind} cl-mi--thumb`} data-on="1">{svg}</span>;
+  return (
+    <button ref={root} className={`cl-mi cl-mi--${kind}`} type="button" onClick={music.toggle} data-on={music.on ? "1" : "0"}
+      aria-label={music.on ? t.music_off : t.music_on} aria-pressed={music.on}>
+      {svg}
     </button>
   );
 }
