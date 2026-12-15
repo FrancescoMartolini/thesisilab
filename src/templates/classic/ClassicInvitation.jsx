@@ -30,6 +30,7 @@ export function designOf(c) {
   return {
     accent, tinted,
     seal: SEAL_FILE[d.seal] ? d.seal : "round",
+    sealFont: ["garamond", "italic", "script"].includes(d.seal_font) ? d.seal_font : "garamond",
     opening: ["doors", "lace"].includes(d.opening) ? d.opening : "flaps",
     card: d.card in CARD_FILE ? d.card : "oval",
     garland: d.garland || "none",
@@ -171,7 +172,7 @@ function Intro({ c, t, onOpen, onDone }) {
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const d = designOf(c);
-  const seal = sealProps(d, `cl-seal cl-seal--${d.seal}`);
+  const seal = sealProps(d, `cl-seal cl-seal--${d.seal} cl-seal-font--${d.sealFont}`);
   const body = tintProps("", d.envTint, "cl-body");
   return (
     <div className={`cl-intro cl-intro--${d.opening} ${open ? "open" : ""} ${done ? "done" : ""}`}>

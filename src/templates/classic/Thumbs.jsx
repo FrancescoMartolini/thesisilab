@@ -1,5 +1,5 @@
 import { Card, Envelope, tintProps, designOf, sealProps } from "./ClassicInvitation.jsx";
-import { normalizeConfig, lightBackground, isHex } from "./defaults.js";
+import { normalizeConfig, lightBackground, isHex, initialsOf } from "./defaults.js";
 
 /**
  * Miniature per l'Admin: le stesse immagini e lo stesso codice dell'invito, in piccolo.
@@ -31,6 +31,15 @@ export function SealThumb({ config, shape }) {
   const d = designOf(withDesign(config, { seal: shape }));
   const p = pinkSeal(d, `clt-seal clt-seal--${d.seal}`);
   return <span className={p.className} style={p.style} />;
+}
+
+/** Ceralacca (forma scelta, in rosa) con le iniziali nel font indicato. */
+export function SealFontThumb({ config, font }) {
+  const c = withDesign(config, { seal_font: font });
+  const d = designOf(c);
+  const shape = d.seal === "pearl" ? "round" : d.seal;      // la perla non ha iniziali: mostro la tonda
+  const p = pinkSeal({ ...d, seal: shape }, `clt-seal clt-seal--${shape} clt-seal--initials cl-seal-font--${font}`);
+  return <span className={p.className} style={p.style}><span>{initialsOf(c) || "AL"}</span></span>;
 }
 
 export function EnvelopeThumb({ config, opening }) {

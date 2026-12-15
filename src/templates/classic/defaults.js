@@ -13,6 +13,7 @@ export const DEFAULT_CONFIG = {
   // stile del biglietto: forme e colori (colore "" = automatico: segue il colore della pagina)
   design: {
     seal: "round", seal_color: "",              // ceralacca: round | oval | pearl | square
+    seal_font: "garamond",                      // iniziali sulla ceralacca: garamond | italic | script
     opening: "flaps", envelope_color: "",       // apertura: flaps (4 lembi) | doors (2 ante) | lace (busta avorio con pizzo)
     card: "oval", card_color: "",               // bigliettino: oval | square | floral | lace | lace-arch | none
     garland: "none", garland_color: "",         // decorazione sul bigliettino: vedi garlands.js
@@ -224,6 +225,8 @@ export function mapsLinkStatus(u) {
 
 /* ---------- stile del biglietto ---------- */
 
+// font delle iniziali sulla ceralacca (già caricati in index.html: nessun download in più)
+export const SEAL_FONTS = [["garamond", "Garamond"], ["italic", "Corsivo"], ["script", "Calligrafico"]];
 export const SEALS = [["round", "Tonda"], ["oval", "Ovale"], ["pearl", "Perla"], ["square", "Quadrata"]];
 export const OPENINGS = [["flaps", "Quattro lembi"], ["doors", "Due ante"], ["lace", "Busta con pizzo"]];
 export const CARDS = [["oval", "Ovale"], ["square", "Quadrato"], ["floral", "Rilievo floreale"], ["lace", "Pizzo"], ["lace-arch", "Pizzo sagomato"], ["none", "Senza bigliettino"]];

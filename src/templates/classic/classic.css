@@ -216,11 +216,14 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 /* con le ante la ceralacca sta nell'incavo: misura proporzionata all'altezza della busta */
 .cl-intro--doors .cl-seal { width: calc(max(100dvh, min(100vw, 560px)) * .13); }
 .cl-intro--doors .cl-seal--oval, .cl-intro--doors .cl-seal--pearl { width: calc(max(100dvh, min(100vw, 560px)) * .11); }
-.cl-seal span {
-  position: relative; z-index: 2;
-  font-family: "EB Garamond", Georgia, serif; font-size: 22cqw; letter-spacing: -.02em; line-height: 1; color: var(--cl-wax);
+.cl-seal span, .clt-seal span {
+  position: relative; z-index: 3;
+  font-family: "EB Garamond", Georgia, serif; font-weight: 500; font-size: 22cqw; letter-spacing: .01em; line-height: 1; color: var(--cl-wax);
   text-shadow: -1px -1px 0 rgba(255,255,255,.22), 1px 1px 1px rgba(0,0,0,.45); transform: translateY(-2%);
 }
+/* font delle iniziali: Garamond (dritto), Corsivo (Cormorant Garamond italic), Calligrafico (Pinyon Script) */
+.cl-seal-font--italic span { font-family: "Cormorant Garamond", "EB Garamond", Georgia, serif; font-style: italic; font-weight: 500; font-size: 25cqw; letter-spacing: 0; }
+.cl-seal-font--script span { font-family: "Pinyon Script", "Snell Roundhand", cursive; font-weight: 400; font-size: 32cqw; letter-spacing: -.04em; transform: translateY(3%); }
 .cl-seal:hover { transform: translate(-50%, -50%) scale(1.06); }
 .cl-seal:focus-visible { outline: 2px solid var(--cl-accent); outline-offset: 6px; border-radius: 50%; }
 .cl-hint { position: absolute; left: 0; right: 0; top: calc(50% + clamp(74px, 24vw, 108px)); z-index: 3; margin: 0; text-align: center; font-style: italic; font-family: "EB Garamond", Georgia, serif; transition: opacity .3s; }
@@ -273,3 +276,9 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .clt-env:has(.cl-door) .cl-body { background: #f3ece4; }
 .clt-env:has(.cl-door) .clt-seal--mini { width: 17%; }
 .clt-card .cl-card--lace-arch { width: 54px; margin: 0 auto; }
+
+/* miniatura del font: ceralacca con le iniziali */
+.clt-seal--initials { display: grid; place-items: center; container-type: inline-size; width: 66px; }
+.clt-seal--initials span { font-size: 22cqw; }
+.clt-seal--initials.cl-seal-font--italic span { font-size: 25cqw; }
+.clt-seal--initials.cl-seal-font--script span { font-size: 32cqw; }

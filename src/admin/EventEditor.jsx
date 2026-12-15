@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, uploadBlob, ApiError } from "../lib/api.js";
 import {
   normalizeConfig, coupleTitle, assetUrl, newId, ACCENT_PRESETS, DRESS_PRESETS, MAX_DRESS_COLORS, parseHex, readableAccent, mapsLinkStatus,
-  SEALS, OPENINGS, CARDS, PAPER_PRESETS, INK_PRESETS, lightBackground,
+  SEALS, SEAL_FONTS, OPENINGS, CARDS, PAPER_PRESETS, INK_PRESETS, lightBackground,
 } from "../templates/classic/defaults.js";
 import { GARLANDS } from "../templates/classic/garlands.js";
-import { SealThumb, EnvelopeThumb, CardThumb, BackgroundThumb } from "../templates/classic/Thumbs.jsx";
+import { SealThumb, SealFontThumb, EnvelopeThumb, CardThumb, BackgroundThumb } from "../templates/classic/Thumbs.jsx";
 import { prepareImage } from "./image.js";
 import PlannerEmail from "./PlannerEmail.jsx";
 import DeleteDialog from "./DeleteDialog.jsx";
@@ -129,6 +129,10 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
         <Section title="Stile del biglietto" open>
           <StyleChoice title="Ceralacca" options={SEALS} value={c.design.seal} onChange={(v) => set("design.seal", v)}
             thumb={(v) => <SealThumb config={c} shape={v} />} />
+          {c.design.seal !== "pearl"
+            ? <StyleChoice title="Font delle iniziali" options={SEAL_FONTS} value={c.design.seal_font || "garamond"} onChange={(v) => set("design.seal_font", v)}
+                thumb={(v) => <SealFontThumb config={c} font={v} />} />
+            : <p className="adm-muted adm-small">La ceralacca con perla non ha iniziali.</p>}
           <ColorChoice label="Colore della ceralacca" value={c.design.seal_color} presets={INK_PRESETS} onChange={(v) => set("design.seal_color", v)} />
 
           <StyleChoice title="Apertura della busta" options={OPENINGS} value={c.design.opening} onChange={(v) => set("design.opening", v)}
