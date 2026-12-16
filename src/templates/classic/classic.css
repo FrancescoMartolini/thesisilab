@@ -137,7 +137,32 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-place h3 { font-family: var(--cl-script); font-weight: 400; color: var(--cl-accent); font-size: 2.1rem; margin: 0; line-height: 1.1; }
 .cl-place p { margin: 6px 0 0; }
 .cl-place-time { font-size: 1.25rem; }
-.cl-map { display: block; width: 100%; max-width: 440px; height: 240px; margin: 22px auto 0; border: 1px solid var(--cl-line); filter: sepia(.25) saturate(.8); }
+.cl-place h3 .cl-pin-no {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; margin-right: .5rem; vertical-align: .35em;
+  border-radius: 50%; background: var(--cl-accent); color: #f7f1e8; font-family: "EB Garamond", Georgia, serif; font-size: .95rem; line-height: 1;
+}
+
+/* mappa: immagine statica (niente iframe) fusa con la carta, segnaposti disegnati sopra */
+.cl-map { max-width: 440px; margin: 0 auto 22px; }
+.cl-map--small { margin: -8px -4px 18px; }
+.cl-map-frame { position: relative; overflow: hidden; border: 1px solid var(--cl-line); }
+.cl-map-frame img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; filter: sepia(.3) saturate(.75); }
+.cl-pin { position: absolute; width: 34px; height: 44px; transform: translate(-50%, -100%); overflow: visible; filter: drop-shadow(0 2px 2px rgba(60, 20, 20, .28)); }
+.cl-map--small .cl-pin { width: 30px; height: 39px; }
+.cl-pin path { fill: var(--cl-accent); stroke: #f7f1e8; stroke-width: 1.5; }
+.cl-pin text { fill: #f7f1e8; text-anchor: middle; dominant-baseline: middle; font-family: var(--cl-script); font-size: 15px; }
+.cl-pin text.is-num { font-family: "EB Garamond", Georgia, serif; font-size: 17px; }
+.cl-map-credit { margin-top: 4px; font-size: .7rem; letter-spacing: .03em; opacity: .6; text-align: right; }
+
+/* pulsanti per i navigatori: grandi, uno accanto all'altro anche su telefono */
+.cl-dir { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.cl-dir-btn {
+  display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 6px 4px; border: 1px solid var(--cl-accent);
+  color: var(--cl-accent); text-decoration: none; border-radius: 2px; font-size: .95rem; letter-spacing: .02em; line-height: 1.15; text-align: center;
+  transition: background-color .25s, color .25s;
+}
+.cl-dir-btn.is-main, .cl-dir-btn:hover, .cl-dir-btn:focus-visible { background: var(--cl-accent); color: #f7f1e8; }
+.cl-dir-btn.is-main:hover, .cl-dir-btn.is-main:focus-visible { background: var(--cl-ink); border-color: var(--cl-ink); }
 
 .cl-info { display: grid; gap: 22px; max-width: 420px; margin: 0 auto; }
 .cl-info h3 { font-variant: small-caps; letter-spacing: .06em; font-weight: 500; margin: 0 0 4px; color: var(--cl-accent); font-size: 1.15rem; }

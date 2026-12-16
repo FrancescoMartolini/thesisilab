@@ -18,6 +18,8 @@
  *   DELETE /api/admin/events/:slug              elimina evento, risposte e immagini
  *   POST   /api/admin/events/:slug/password     genera una nuova password per l'area riservata
  *   POST   /api/admin/events/:slug/assets       corpo = immagine (image/webp|jpeg|png) -> { url }
+ *   GET    /api/admin/map?center=lng,lat&zoom=z&w=640&h=440   immagine della mappa (Mapbox Static, senza segnaposti)
+ *   GET    /api/admin/geocode?q=indirizzo        { lat, lng, label } dal nome/indirizzo di un luogo
  * Area riservata di un evento (thesisilab.com/risposte/<codice>) per la wedding planner — password, niente Cloudflare Access
  *   POST   /api/risposte/login                     { event, password } -> { token }
  *   GET    /api/risposte/events/:slug              evento (per le etichette delle domande)
@@ -33,6 +35,8 @@
  *   ADMIN_PASSWORD   password master di The Sisi Lab: vede tutti gli eventi
  *   SESSION_SECRET   stringa casuale lunga per firmare i token di sessione
  *   ALLOWED_ORIGINS  (facoltativa) origini extra ammesse via CORS, separate da virgola
+ *   MAPBOX_TOKEN     (facoltativa) token Mapbox per le mappe dei luoghi. Senza, l'invito mostra solo i pulsanti dei navigatori
+ *   MAPBOX_STYLE     (var, facoltativa) stile della mappa "utente/id-stile" creato in Mapbox Studio. Vuoto = mapbox/light-v11
  * Cloudflare Access (vars in wrangler.jsonc). Se ACCESS_AUD è impostato, ogni /api/admin/* richiede il JWT di Access:
  *   ACCESS_TEAM_DOMAIN  es. "thesisilab.cloudflareaccess.com"
  *   ACCESS_AUD          "Application Audience (AUD) Tag" dell'applicazione Access
@@ -131,6 +135,8 @@ async function route(req, env, url) {
     if (p[1] === "login" && m === "POST") return access ? json({ error: "use_access" }, 403) : masterLogin(req, env);
     // 2. token di sessione con scope "*" (i token dell'area riservata qui non valgono)
     if ((await auth(req, env)) !== "*") return json({ error: "unauthorized" }, 401);
+    if (p[1] === "map" && p.length === 2 && m === "GET") return staticMap(env, url);
+    if (p[1] === "geocode" && p.length === 2 && m === "GET") return geocode(env, url);
     if (p[1] === "events" && p.length === 2 && m === "GET") return listEvents(env, "*");
     if (p[1] === "events" && p.length === 2 && m === "POST") return createEvent(req, env);
     if (p[1] === "events" && p[2]) {
@@ -472,6 +478,41 @@ async function uploadAsset(req, env, slug) {
   const id = b64u(crypto.getRandomValues(new Uint8Array(15)));
   await env.DB.prepare("INSERT INTO assets (id, event, mime, bytes) VALUES (?, ?, ?, ?)").bind(id, slug, mime, bytes).run();
   return json({ id, url: `/api/assets/${id}` }, 201);
+}
+
+/* ---------------- mappe dei luoghi (Mapbox) ---------------- */
+// Il token resta qui: il browser dell'Admin riceve solo l'immagine, la ricomprime e la salva come le altre (/assets).
+
+const MAPBOX_STYLE_RE = /^[A-Za-z0-9_-]{1,64}\/[A-Za-z0-9_-]{1,64}$/;
+
+async function staticMap(env, url) {
+  if (!env.MAPBOX_TOKEN) return json({ error: "map_not_configured" }, 501);
+  const c = (url.searchParams.get("center") || "").split(",").map(Number);
+  const zoom = Number(url.searchParams.get("zoom"));
+  const w = Number(url.searchParams.get("w")), h = Number(url.searchParams.get("h"));
+  const ok = c.length === 2 && c.every(Number.isFinite) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 85
+    && Number.isFinite(zoom) && zoom >= 0 && zoom <= 20 && [w, h].every((n) => Number.isInteger(n) && n >= 100 && n <= 1280);
+  if (!ok) return json({ error: "validation" }, 422);
+  const style = MAPBOX_STYLE_RE.test(env.MAPBOX_STYLE || "") ? env.MAPBOX_STYLE : "mapbox/light-v11";
+  // attribution testuale: la scrive l'invito sotto la mappa; il logo Mapbox resta nell'immagine
+  const api = `https://api.mapbox.com/styles/v1/${style}/static/${c[0]},${c[1]},${zoom},0/${w}x${h}@2x`
+    + `?attribution=false&logo=true&access_token=${encodeURIComponent(env.MAPBOX_TOKEN)}`;
+  const r = await fetch(api);
+  if (!r.ok) return json({ error: "map_failed", status: r.status }, 502);
+  return new Response(r.body, { headers: { "content-type": r.headers.get("content-type") || "image/png", "cache-control": "no-store" } });
+}
+
+async function geocode(env, url) {
+  if (!env.MAPBOX_TOKEN) return json({ error: "map_not_configured" }, 501);
+  const q = str(url.searchParams.get("q"), 200);
+  if (!q) return json({ error: "validation" }, 422);
+  const lang = url.searchParams.get("lang") === "en" ? "en" : "it";
+  const r = await fetch(`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(q)}&limit=1&language=${lang}&access_token=${encodeURIComponent(env.MAPBOX_TOKEN)}`);
+  if (!r.ok) return json({ error: "geocode_failed", status: r.status }, 502);
+  const f = (await r.json().catch(() => ({}))).features?.[0];
+  const [lng, lat] = f?.geometry?.coordinates || [];
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return json({ error: "not_found" }, 404);
+  return json({ lat, lng, label: f.properties?.full_address || f.properties?.name || "" });
 }
 
 async function loadResponses(env, slug) {

@@ -5,3 +5,5 @@ SESSION_SECRET=una-stringa-casuale-lunga-almeno-32-caratteri
 # ACCESS_TEAM_DOMAIN=thesisilab.cloudflareaccess.com
 # ACCESS_AUD=
 # ADMIN_EMAILS=
+# Mappe dei luoghi (facoltativo): token Mapbox. Senza, gli inviti mostrano solo i pulsanti dei navigatori
+# MAPBOX_TOKEN=pk.…

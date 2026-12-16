@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RsvpPage } from "../../rsvp/index.js";
 import {
-  TEXTS, normalizeConfig, coupleTitle, initialsOf, romeDate, formatDate, rsvpFields, assetUrl, mapsLink,
+  TEXTS, normalizeConfig, coupleTitle, initialsOf, romeDate, formatDate, rsvpFields, assetUrl,
   readableAccent, sealScale, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS, lightBackground,
 } from "./defaults.js";
 import { garlandSvg } from "./garlands.js";
+import { mapMode, wantedMaps, placeCoords, projectPoint, directionLinks } from "./maps.js";
 import "./classic.css";
 
 /**
@@ -388,28 +389,69 @@ export function Schedule({ c, t }) {
 export function Places({ c, t }) {
   const items = c.places.items.filter((p) => p.name || p.address);
   if (!items.length) return null;
-  const first = items[0];
+  const mode = mapMode(c);
+  const maps = wantedMaps(c).filter((m) => m.fresh);
+  const combined = mode === "combined" ? maps[0] : null;
+  const numbered = !!combined && combined.points.length > 1;   // più luoghi sulla stessa mappa: 1, 2, 3…
+  const pinOf = (p) => combined?.points.findIndex((x) => { const at = placeCoords(p); return at && x.lat === at.lat && x.lng === at.lng; }) ?? -1;
   return (
     <section className="cl-section" aria-labelledby="cl-places">
       <h2 id="cl-places" className="cl-title">{c.places.title || t.places}</h2>
+      {combined && <PlacesMap map={combined.image} points={combined.points} labels={numbered ? combined.points.map((_, i) => String(i + 1)) : [initialsOf(c)]}
+        alt={`${t.map_title}: ${items.map((p) => p.name || p.address).join(", ")}`} />}
       <div className="cl-places">
-        {items.map((p, i) => {
-          const href = mapsLink(p);
+        {c.places.items.map((p, i) => {
+          if (!p.name && !p.address) return null;
+          const own = mode === "separate" ? maps.find((m) => m.path === `places.items.${i}.map_image`) : null;
+          const n = numbered ? pinOf(p) : -1;
           return (
             <article key={i} className="cl-place">
-              {p.label && <h3>{p.label}</h3>}
+              {own && <PlacesMap map={own.image} points={own.points} labels={[initialsOf(c)]} alt={`${t.map_title}: ${p.name || p.address}`} small />}
+              {p.label && <h3>{n >= 0 && <span className="cl-pin-no" aria-hidden="true">{n + 1}</span>}{p.label}</h3>}
               {p.time && <p className="cl-place-time">{p.time}</p>}
               <p><strong>{p.name}</strong>{p.address && <><br />{p.address}</>}</p>
-              {href && <a className="cl-cta cl-cta--small" href={href} target="_blank" rel="noreferrer">{t.directions}</a>}
+              <Directions p={p} t={t} />
             </article>
           );
         })}
       </div>
-      {c.places.map && (
-        <iframe className="cl-map" title={`${t.map_title}: ${first.name || first.address}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade"
-          src={`https://www.google.com/maps?q=${encodeURIComponent([first.name, first.address].filter(Boolean).join(", "))}&output=embed`} />
-      )}
     </section>
+  );
+}
+
+/** Immagine della mappa (generata una volta dall'Admin) con i segnaposti disegnati sopra. Nessun iframe: non blocca lo scroll. */
+function PlacesMap({ map, points, labels, alt, small }) {
+  return (
+    <figure className={`cl-map${small ? " cl-map--small" : ""}`}>
+      <div className="cl-map-frame" style={{ aspectRatio: `${map.w} / ${map.h}` }}>
+        <img src={assetUrl(map.url)} alt={alt} loading="lazy" decoding="async" width={map.w} height={map.h} />
+        {points.map((pt, i) => {
+          const { left, top } = projectPoint(pt, map);
+          const label = labels[i] ?? labels[0] ?? "";
+          return (
+            <svg key={i} className="cl-pin" viewBox="0 0 40 52" aria-hidden="true" style={{ left: `${left}%`, top: `${top}%` }}>
+              <path d="M20 51C20 51 3 31.5 3 19.5a17 17 0 0 1 34 0C37 31.5 20 51 20 51Z" />
+              <text x="20" y="25" className={/^\d+$/.test(label) ? "is-num" : ""}>{label}</text>
+            </svg>
+          );
+        })}
+      </div>
+      <figcaption className="cl-map-credit">© Mapbox © OpenStreetMap</figcaption>
+    </figure>
+  );
+}
+
+/** Pulsanti per aprire il navigatore: Google Maps, Apple Maps, Waze. */
+function Directions({ p, t }) {
+  const links = directionLinks(p);
+  if (!links.length) return null;
+  const where = p.name || p.address;
+  return (
+    <nav className="cl-dir" aria-label={`${t.directions_to} ${where}`}>
+      {links.map(([name, href], i) => (
+        <a key={name} className={`cl-dir-btn${i === 0 ? " is-main" : ""}`} href={href} target="_blank" rel="noreferrer">{name}</a>
+      ))}
+    </nav>
   );
 }
 

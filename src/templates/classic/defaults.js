@@ -29,8 +29,10 @@ export const DEFAULT_CONFIG = {
     { time: "19:30", title: "Cena" },
     { time: "22:30", title: "Festa" },
   ] },
-  places: { enabled: true, title: "", map: true, items: [
-    { label: "Cerimonia", name: "", address: "", time: "", maps_url: "" },
+  // map_mode: "combined" (una mappa con tutti i luoghi) | "separate" (una per luogo) | "none"; "" = come il vecchio places.map
+  // map_image / items[].map_image: { url, key, center: [lng, lat], zoom, w, h } generate dall'Admin (vedi maps.js)
+  places: { enabled: true, title: "", map: true, map_mode: "", map_image: null, items: [
+    { label: "Cerimonia", name: "", address: "", time: "", maps_url: "", coords: "" },
   ] },
   venue_image: { enabled: false, image: "", alt: "" },
   dress: { enabled: false, title: "", text: "", colors: [], image: "" },   // colors: max 8 codici "#rrggbb"
@@ -54,6 +56,7 @@ export const TEXTS = {
     schedule: "Il programma",
     places: "Dove",
     directions: "Indicazioni",
+    directions_to: "Indicazioni per",
     map_title: "Mappa",
     dress: "Dress code",
     info: "Da sapere",
@@ -77,6 +80,7 @@ export const TEXTS = {
     schedule: "The programme",
     places: "Where",
     directions: "Directions",
+    directions_to: "Directions to",
     map_title: "Map",
     dress: "Dress code",
     info: "Good to know",

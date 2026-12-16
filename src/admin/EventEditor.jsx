@@ -5,6 +5,7 @@ import {
   SEALS, SEAL_FONTS, SEAL_SIZE_MIN, SEAL_SIZE_MAX, MUSIC_ICONS, OPENINGS, CARDS, PAPER_PRESETS, INK_PRESETS, lightBackground,
 } from "../templates/classic/defaults.js";
 import { GARLANDS } from "../templates/classic/garlands.js";
+import { MAP_MODES, mapMode, wantedMaps, fitView, parseCoords, coordsFromMapsUrl, coordsText } from "../templates/classic/maps.js";
 import { SealThumb, SealFontThumb, EnvelopeThumb, CardThumb, BackgroundThumb, MusicIconThumb } from "../templates/classic/Thumbs.jsx";
 import { prepareImage } from "./image.js";
 import PlannerEmail from "./PlannerEmail.jsx";
@@ -62,15 +63,76 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
     setDirty(true); setMsg("");
   }, []);
 
+  /**
+   * Crea le immagini delle mappe che mancano o non corrispondono più ai luoghi.
+   * Il Worker scarica la mappa da Mapbox, qui la ricomprimiamo (WebP) e la salviamo tra le immagini dell'invito.
+   * Ritorna { config, made, error }.
+   */
+  const buildMaps = async (conf, force = false) => {
+    const todo = wantedMaps(conf).filter((m) => force || !m.fresh);
+    if (!todo.length) return { config: conf, made: 0 };
+    const next = structuredClone(conf);
+    let made = 0;
+    try {
+      for (const m of todo) {
+        const view = fitView(m.points, m.w, m.h);
+        const res = await api(`/api/admin/map?center=${view.center.join(",")}&zoom=${view.zoom}&w=${m.w}&h=${m.h}`, { token, raw: true });
+        const src = await res.blob();
+        const blob = await prepareImage(new File([src], "mappa.png", { type: src.type || "image/png" }));
+        const { url } = await uploadBlob(`/api/admin/events/${slug}/assets`, blob, token);
+        const keys = m.path.split(".");
+        let o = next;
+        for (const k of keys.slice(0, -1)) o = o[k];
+        o[keys.at(-1)] = { url, key: m.key, ...view, w: m.w, h: m.h };
+        made++;
+      }
+      return { config: next, made };
+    } catch (x) {
+      if (x instanceof ApiError && x.status === 401) throw x;
+      const error = x instanceof ApiError && x.code === "map_not_configured"
+        ? "Mappa non creata: manca il token Mapbox (MAPBOX_TOKEN, vedi README). Gli ospiti vedono comunque i pulsanti dei navigatori."
+        : "Mappa non creata: Mapbox non ha risposto. Riprova tra poco.";
+      return { config: next, made, error };
+    }
+  };
+
+  const [mapBusy, setMapBusy] = useState(false);
+  const makeMaps = async (force) => {
+    setMapBusy(true); setMsg("Creo la mappa…");
+    try {
+      const r = await buildMaps(c, force);
+      if (r.made) { setC(r.config); setDirty(true); }
+      setMsg(r.error || (r.made ? "Mappa pronta. Ricordati di salvare." : "La mappa è già aggiornata."));
+    } catch (x) { fail(x, "Mappa non creata."); }
+    finally { setMapBusy(false); }
+  };
+
   const save = async (extra = {}) => {
     setBusy(true); setMsg("");
     try {
-      const title = coupleTitle(c) || ev.title;
-      const { event } = await api(`/api/admin/events/${slug}`, { method: "PUT", token, body: { title, deadline, config: c, ...extra } });
+      // le mappe si aggiornano da sole quando si salva (luoghi o coordinate cambiati)
+      const maps = await buildMaps(c);
+      const config = maps.config;
+      if (maps.made) setC(config);
+      const title = coupleTitle(config) || ev.title;
+      const { event } = await api(`/api/admin/events/${slug}`, { method: "PUT", token, body: { title, deadline, config, ...extra } });
       setEv(event); setDirty(false);
-      setMsg(extra.published === true ? "Invito pubblicato." : extra.published === false ? "Invito tornato in bozza." : "Modifiche salvate.");
+      const done = extra.published === true ? "Invito pubblicato." : extra.published === false ? "Invito tornato in bozza." : "Modifiche salvate.";
+      setMsg(maps.error ? `${done} ${maps.error}` : done);
     } catch (x) { fail(x, x instanceof ApiError && x.status === 413 ? "Troppi contenuti: accorcia qualche testo." : "Salvataggio non riuscito. Riprova."); }
     finally { setBusy(false); }
+  };
+
+  const geocodePlace = async (p) => {
+    const q = [p.name, p.address].filter(Boolean).join(", ");
+    if (!q) throw new Error("Scrivi prima il nome o l'indirizzo del luogo.");
+    try { return await api(`/api/admin/geocode?q=${encodeURIComponent(q)}&lang=${c.lang}`, { token }); }
+    catch (x) {
+      if (x instanceof ApiError && x.status === 401) { onAuthError(); throw new Error(""); }
+      if (x instanceof ApiError && x.code === "map_not_configured") throw new Error("Ricerca non disponibile: manca il token Mapbox. Incolla le coordinate a mano.");
+      if (x instanceof ApiError && x.status === 404) throw new Error("Luogo non trovato: controlla l'indirizzo o incolla le coordinate a mano.");
+      throw new Error("Ricerca non riuscita. Riprova.");
+    }
   };
 
   const upload = async (path, file) => {
@@ -182,7 +244,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
         </Section>
 
         <Section title="Luoghi e indicazioni" enabled={c.places.enabled} onToggle={(v) => set("places.enabled", v)}>
-          <List items={c.places.items} onChange={(v) => set("places.items", v)} empty={{ label: "", name: "", address: "", time: "", maps_url: "" }} addLabel="Aggiungi luogo"
+          <List items={c.places.items} onChange={(v) => set("places.items", v)} empty={{ label: "", name: "", address: "", time: "", maps_url: "", coords: "" }} addLabel="Aggiungi luogo"
             render={(it, up) => (<>
               <div className="ed-2">
                 <Text label="Che cosa" value={it.label} placeholder="Cerimonia / Ricevimento" onChange={(v) => up({ label: v })} />
@@ -191,8 +253,10 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
               <Text label="Nome del luogo" value={it.name} onChange={(v) => up({ name: v })} />
               <Text label="Indirizzo" value={it.address} onChange={(v) => up({ address: v })} />
               <MapsField value={it.maps_url} onChange={(v) => up({ maps_url: v })} />
+              <CoordsField place={it} onChange={(v) => up({ coords: v })} geocode={geocodePlace} />
             </>)} />
-          <Toggle label="Mostra la mappa del primo luogo" checked={c.places.map} onChange={(v) => set("places.map", v)} />
+          <Select label="Mappa" value={mapMode(c)} onChange={(v) => set("places.map_mode", v)} options={MAP_MODES} />
+          <MapPanel c={c} busy={mapBusy} onMake={makeMaps} />
         </Section>
 
         <Section title="Immagine del luogo" enabled={c.venue_image.enabled} onToggle={(v) => set("venue_image.enabled", v)}>
@@ -448,6 +512,67 @@ function MapsField({ value, onChange }) {
         aria-invalid={st === "invalid" || undefined} onChange={(e) => onChange(e.target.value)} />
       <small className={msg[0] || "adm-muted"} role={st === "invalid" ? "alert" : undefined}>{msg[1]}</small>
       <small className="adm-muted">Su Google Maps: cerca il luogo → Condividi → Copia link, poi incollalo qui.</small>
+    </div>
+  );
+}
+
+/** Coordinate del luogo: incollate da Google Maps, trovate dall'indirizzo o lette dal link lungo. */
+function CoordsField({ place, onChange, geocode }) {
+  const id = useId();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(["", ""]);
+  const typed = (place.coords || "").trim();
+  const parsed = parseCoords(typed);
+  const fromLink = !typed && coordsFromMapsUrl(place.maps_url);
+  const status = typed && !parsed ? ["ed-bad", "Coordinate non valide: scrivi latitudine e longitudine, es. 43.4703, 11.2394"]
+    : parsed ? ["ed-ok", "Coordinate ok: il segnaposto cade esattamente qui."]
+    : fromLink ? ["adm-muted", `Uso le coordinate del link Google Maps (${coordsText(fromLink)}).`]
+    : ["adm-muted", "Senza coordinate il luogo non compare sulla mappa (i pulsanti dei navigatori funzionano lo stesso)."];
+  const find = async () => {
+    setBusy(true); setNote(["", ""]);
+    try {
+      const r = await geocode(place);
+      onChange(coordsText({ lat: Math.round(r.lat * 1e6) / 1e6, lng: Math.round(r.lng * 1e6) / 1e6 }));
+      setNote(["adm-muted", r.label ? `Trovato: ${r.label}. Controlla che sia il punto giusto nell'anteprima.` : ""]);
+    } catch (x) { setNote(["ed-bad", x.message]); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="ed-field">
+      <label htmlFor={id}>Coordinate per la mappa</label>
+      <div className="ed-row">
+        <input id={id} value={place.coords ?? ""} placeholder="43.4703, 11.2394" inputMode="decimal" autoCapitalize="none" spellCheck="false" style={{ flex: "1 1 12rem" }}
+          aria-invalid={(typed && !parsed) || undefined} onChange={(e) => { onChange(e.target.value); setNote(["", ""]); }} />
+        <button type="button" className="adm-secondary" disabled={busy} onClick={find}>{busy ? "Cerco…" : "Trova dall'indirizzo"}</button>
+      </div>
+      <small className={status[0]}>{status[1]}</small>
+      {note[1] && <small className={note[0]} role={note[0] === "ed-bad" ? "alert" : "status"}>{note[1]}</small>}
+      <small className="adm-muted">Su Google Maps: tieni premuto (o clic destro) sul punto esatto → tocca i numeri in alto per copiarli, poi incollali qui.</small>
+    </div>
+  );
+}
+
+/** Stato delle immagini delle mappe, con anteprima e pulsante per crearle. */
+function MapPanel({ c, busy, onMake }) {
+  const mode = mapMode(c);
+  if (mode === "none") return <p className="adm-muted adm-small">Gli ospiti vedono solo i pulsanti Google Maps, Apple Maps e Waze sotto ogni luogo.</p>;
+  const maps = wantedMaps(c);
+  const named = c.places.items.filter((p) => p.name || p.address).length;
+  if (!maps.length) return <p className="ed-warn">{named ? "Aggiungi le coordinate di almeno un luogo per creare la mappa." : "Aggiungi un luogo per creare la mappa."}</p>;
+  const stale = maps.filter((m) => !m.fresh).length;
+  return (
+    <div className="ed-field ed-maps">
+      <div className="ed-maps-row">
+        {maps.map((m) => m.image?.url && <img key={m.path} src={assetUrl(m.image.url)} alt="" className={m.fresh ? "" : "is-stale"} />)}
+      </div>
+      <small className={stale ? "ed-warn" : "ed-ok"}>
+        {stale ? `${stale === maps.length && !maps.some((m) => m.image?.url) ? "Mappa da creare" : "Mappa da aggiornare: i luoghi sono cambiati"}. Si crea da sola quando salvi, oppure premi il pulsante per vederla subito nell'anteprima.`
+          : "Mappa pronta e aggiornata."}
+      </small>
+      <div className="ed-row">
+        <button type="button" className="adm-secondary" disabled={busy} onClick={() => onMake(!stale)}>{busy ? "Creo la mappa…" : stale ? "Crea la mappa ora" : "Rifai la mappa"}</button>
+      </div>
+      {!stale && <small className="adm-muted">«Rifai la mappa» serve solo se avete cambiato lo stile in Mapbox Studio.</small>}
     </div>
   );
 }

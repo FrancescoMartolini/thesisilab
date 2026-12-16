@@ -74,7 +74,7 @@ Oltre alla demo statica, c'è un sistema riutilizzabile: **un componente RSVP gi
 ### Creare un invito dall'Admin (senza codice)
 Con la password master, in **`/admin`** c'è il pulsante **+ Nuovo invito**:
 1. nomi degli sposi, indirizzo (`/i/<slug>`), modello e lingua → viene creata una **bozza** e mostrata la **password dell'area riservata**, con l'email pronta per la wedding planner;
-2. si compila il modulo a sezioni (sposi e data, copertina e busta, programma, luoghi con indicazioni e mappa, immagine del luogo, dress code, informazioni utili, modulo RSVP con domande in più, messaggio finale) con **anteprima live** in un telefono;
+2. si compila il modulo a sezioni (sposi e data, copertina e busta, programma, luoghi con indicazioni e mappa (vedi *Mappe dei luoghi*), immagine del luogo, dress code, informazioni utili, modulo RSVP con domande in più, messaggio finale) con **anteprima live** in un telefono;
 3. **Salva e pubblica**: da quel momento il link funziona per gli invitati. "Rimetti in bozza" lo nasconde di nuovo.
 
 **Stile del biglietto** (sezione dell'editor, ogni opzione con la sua miniatura):
@@ -91,6 +91,24 @@ Le immagini caricate vengono ridimensionate nel browser e salvate nel database (
 Template disponibili in `src/templates/` (oggi `classic`: busta con sigillo, biglietto in rilievo con i testi, countdown, programma, luoghi, dress code, RSVP). I contenuti sono in `events.config` (JSON): il futuro **sito a più pagine** (`kind: "site"`) userà gli stessi dati, con una sezione per pagina. Se esiste una cartella `src/invitations/<slug>/`, l'invito su misura ha la precedenza su quello da template.
 
 Dopo l'aggiornamento serve una volta `npm run db:migrate:remote` (migrazione `0002_templates.sql`) e poi `npm run deploy`.
+
+### Mappe dei luoghi
+Niente iframe di Google Maps: l'invito mostra un'**immagine statica** della mappa, fusa con la carta, con i segnaposti disegnati sopra (colore della pagina; iniziali degli sposi se il luogo è uno, numeri 1, 2, 3… se sono più luoghi sulla stessa mappa, ripetuti accanto al nome del luogo). Sotto ogni luogo ci sono tre pulsanti grandi: **Google Maps**, **Apple Maps**, **Waze**. Non blocca lo scroll e si carica subito.
+
+Nell'editor, sezione *Luoghi e indicazioni*:
+- **Coordinate per la mappa** di ogni luogo: incollate da Google Maps (tieni premuto sul punto → copia i numeri, es. `43.4703, 11.2394`) oppure **Trova dall'indirizzo**. Se il link Google Maps incollato è quello lungo, le coordinate vengono lette anche da lì.
+- **Mappa**: *una mappa con tutti i luoghi* (inquadratura automatica), *una mappa per ogni luogo* (dentro ogni card, utile se i luoghi sono lontani) oppure *nessuna mappa* (solo i pulsanti).
+- L'immagine si crea **da sola al salvataggio** quando luoghi o modalità cambiano (oppure con *Crea la mappa ora*, per vederla subito nell'anteprima). Viene scaricata una volta sola e salvata tra le immagini dell'invito: gli ospiti non chiamano mai Mapbox.
+
+Come funziona: il Worker chiede a Mapbox Static Images la mappa **senza segnaposti** con centro e zoom calcolati dall'Admin (`src/templates/classic/maps.js`), così l'invito sa dove cade ogni luogo e disegna i propri segnaposti. Il token resta nel Worker.
+
+Configurazione (una volta sola):
+1. Account su [mapbox.com](https://www.mapbox.com) → *Tokens* → crea un token con i permessi pubblici predefiniti (styles:tiles, styles:read).
+2. `npx wrangler secret put MAPBOX_TOKEN` e incolla il token.
+3. Facoltativo, lo stile The Sisi Lab: in **Mapbox Studio** crea uno stile (es. partendo da *Light*: fondo avorio, strade rosa cipria, niente negozi e icone) → *Share* → copia `utente/id-stile` in `wrangler.jsonc` → `vars.MAPBOX_STYLE`. Vuoto = `mapbox/light-v11`, che l'invito scalda con un filtro seppia.
+4. `npm run deploy`.
+
+Senza token tutto funziona lo stesso: l'Admin avvisa che la mappa non è stata creata e gli ospiti vedono solo i pulsanti dei navigatori. Mapbox ha un piano gratuito con un limite di richieste: qui si usa una richiesta per mappa creata, non per visita. Cambiando `MAPBOX_STYLE` le mappe già create restano com'erano; per rifarle c'è il pulsante *Rifai la mappa*, poi si salva. Gli inviti creati prima di questa modifica continuano a funzionare: finché non si aggiungono le coordinate mostrano solo i pulsanti.
 
 ### Creare un invito su misura (da terminale)
 ```bash
