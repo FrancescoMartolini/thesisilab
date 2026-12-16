@@ -10,7 +10,8 @@ import { SealThumb, SealFontThumb, EnvelopeThumb, CardThumb, BackgroundThumb, Mu
 import { prepareImage } from "./image.js";
 import PlannerEmail from "./PlannerEmail.jsx";
 import DeleteDialog from "./DeleteDialog.jsx";
-import { inviteUrl } from "../lib/inviteUrl.js";
+import { publicUrl, normalizeDomain } from "../lib/inviteUrl.js";
+import { HostingChoice, PackageButton } from "./Hosting.jsx";
 
 /**
  * Editor di un invito creato da template: un modulo diviso in sezioni + anteprima live (iframe /admin/preview).
@@ -27,6 +28,8 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
   const [busy, setBusy] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [password, setPassword] = useState("");
+  const [hosting, setHosting] = useState("thesisilab");
+  const [domain, setDomain] = useState("");
 
   const fail = useCallback((x, text) => {
     if (x instanceof ApiError && x.status === 401) return onAuthError();
@@ -39,6 +42,8 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
         setEv(event);
         setC(normalizeConfig(event.config));
         setDeadline(event.deadline ? event.deadline.slice(0, 10) : "");
+        setHosting(event.hosting || "thesisilab");
+        setDomain(event.external_domain || "");
       })
       .catch((x) => fail(x, x instanceof ApiError && x.status === 404 ? "Evento non trovato." : "Errore di caricamento."));
   }, [slug, token, fail]);
@@ -108,6 +113,8 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
   };
 
   const save = async (extra = {}) => {
+    const extDomain = hosting === "external" ? normalizeDomain(domain) : "";
+    if (hosting === "external" && !extDomain) return setMsg("Scrivi un dominio esterno valido (sezione \"Pubblicazione\").");
     setBusy(true); setMsg("");
     try {
       // le mappe si aggiornano da sole quando si salva (luoghi o coordinate cambiati)
@@ -115,11 +122,17 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
       const config = maps.config;
       if (maps.made) setC(config);
       const title = coupleTitle(config) || ev.title;
-      const { event } = await api(`/api/admin/events/${slug}`, { method: "PUT", token, body: { title, deadline, config, ...extra } });
+      const where = { hosting, ...(hosting === "external" ? { external_domain: extDomain } : {}) };
+      const { event } = await api(`/api/admin/events/${slug}`, { method: "PUT", token, body: { title, deadline, config, ...where, ...extra } });
       setEv(event); setDirty(false);
       const done = extra.published === true ? "Invito pubblicato." : extra.published === false ? "Invito tornato in bozza." : "Modifiche salvate.";
       setMsg(maps.error ? `${done} ${maps.error}` : done);
-    } catch (x) { fail(x, x instanceof ApiError && x.status === 413 ? "Troppi contenuti: accorcia qualche testo." : "Salvataggio non riuscito. Riprova."); }
+    } catch (x) {
+      fail(x, x instanceof ApiError && x.status === 413 ? "Troppi contenuti: accorcia qualche testo."
+        : x instanceof ApiError && x.body?.fields?.external_domain ? "Il dominio esterno non è valido (es. sofiaegiulio.it)."
+        : x instanceof ApiError && x.code === "db_migration_needed" ? "Il database online va aggiornato: lancia una volta «npm run db:migrate:remote» e riprova."
+        : "Salvataggio non riuscito. Riprova.");
+    }
     finally { setBusy(false); }
   };
 
@@ -154,7 +167,8 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
 
   if (!c) return <main className="adm-main">{msg ? <p className="adm-error">{msg}</p> : <p className="adm-muted">Caricamento…</p>}</main>;
 
-  const publicUrl = inviteUrl(slug);
+  const external = ev.hosting === "external";        // com'è salvato (il pacchetto usa la versione salvata)
+  const link = publicUrl(ev);
   const ctx = { c, set, upload };
 
   return (
@@ -165,7 +179,8 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
           <h1>{coupleTitle(c) || ev.title}</h1>
           <p className="adm-muted">
             <span className={`adm-pill ${ev.published ? "yes" : "draft"}`}>{ev.published ? "Online" : "Bozza"}</span>{" "}
-            <a href={publicUrl} target="_blank" rel="noreferrer">{publicUrl.replace(/^https?:\/\//, "")}</a>
+            <a href={link} target="_blank" rel="noreferrer">{link.replace(/^https?:\/\//, "")}</a>
+            {external && <span className="adm-muted"> · dominio esterno</span>}
           </p>
           <div className="ed-row">
             <button className="adm-secondary" onClick={onResponses}>Vedi le risposte</button>
@@ -304,6 +319,22 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
           <Area label="Testo" value={c.closing.text} placeholder={c.lang === "en" ? "We can't wait to celebrate with you." : "Non vediamo l'ora di festeggiare con voi."} onChange={(v) => set("closing.text", v)} />
         </Section>
 
+        <Section title="Pubblicazione" open={!ev.published}>
+          <HostingChoice hosting={hosting} domain={domain} slug={slug}
+            onHosting={(v) => { setHosting(v); setDirty(true); setMsg(""); }}
+            onDomain={(v) => { setDomain(v); setDirty(true); setMsg(""); }} />
+          {hosting !== (ev.hosting || "thesisilab") || (hosting === "external" && normalizeDomain(domain) !== ev.external_domain)
+            ? <p className="ed-warn">Salva per applicare la modifica{hosting === "external" ? ", poi scarica il pacchetto" : ""}.</p>
+            : external
+              ? <>
+                  <p className="adm-muted">Carica il contenuto del pacchetto nella cartella principale di <strong>{ev.external_domain}</strong> (istruzioni nel file LEGGIMI.txt).
+                    Testi, foto e "Pubblica / Rimetti in bozza" si aggiornano da soli anche lì: il pacchetto va riscaricato solo se cambia il dominio o se aggiorniamo il modello.
+                    L'invito resta visibile anche su <a href={`${location.origin}${base}/i/${slug}`} target="_blank" rel="noreferrer">{location.host}{base}/i/{slug}</a>, comodo per le prove.</p>
+                  <PackageButton ev={ev} />
+                </>
+              : <p className="adm-muted">Il link da mandare agli invitati è <strong>{link.replace(/^https?:\/\//, "")}</strong>.</p>}
+        </Section>
+
         <Section title="Wedding planner e area riservata" open={!ev.published}>
           <p className="adm-muted">La wedding planner vede presenti e CSV su <strong>{location.host}{base}/risposte/{slug}</strong> con codice evento <strong>{slug}</strong> e password. Nome ed email restano qui: non compaiono nell'invito.</p>
           <div className="ed-2">
@@ -311,7 +342,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
             <Text label="Email della wedding planner" type="email" value={c.private.planner_email} onChange={(v) => set("private.planner_email", v)} autoComplete="off" />
           </div>
           {password
-            ? <PlannerEmail title={coupleTitle(c) || ev.title} slug={slug} password={password} plannerName={c.private.planner_name} plannerEmail={c.private.planner_email} published={ev.published} />
+            ? <PlannerEmail title={coupleTitle(c) || ev.title} slug={slug} password={password} plannerName={c.private.planner_name} plannerEmail={c.private.planner_email} published={ev.published} invite={link} />
             : <button type="button" className="adm-primary ed-start" onClick={resetPassword}>Genera la password e prepara l'email</button>}
         </Section>
 
@@ -321,7 +352,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
           {ev.published
             ? <button className="adm-secondary" onClick={() => save({ published: false })} disabled={busy}>Rimetti in bozza</button>
             : <button className="adm-secondary" onClick={() => save({ published: true })} disabled={busy}>Salva e pubblica</button>}
-          {ev.published && <button className="adm-ghost" onClick={() => { navigator.clipboard?.writeText(publicUrl); setMsg("Link copiato."); }}>Copia link</button>}
+          {ev.published && <button className="adm-ghost" onClick={() => { navigator.clipboard?.writeText(link); setMsg("Link copiato."); }}>Copia link</button>}
         </div>
       </main>
 

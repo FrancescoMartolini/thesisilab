@@ -73,7 +73,7 @@ Oltre alla demo statica, c'è un sistema riutilizzabile: **un componente RSVP gi
 
 ### Creare un invito dall'Admin (senza codice)
 Con la password master, in **`/admin`** c'è il pulsante **+ Nuovo invito**:
-1. nomi degli sposi, indirizzo (`/i/<slug>`), modello e lingua → viene creata una **bozza** e mostrata la **password dell'area riservata**, con l'email pronta per la wedding planner;
+1. nomi degli sposi, dove verrà pubblicato (nostro dominio o [dominio esterno](#inviti-su-un-dominio-esterno-pacchetto-zip)), indirizzo (`/i/<slug>`), modello e lingua → viene creata una **bozza** e mostrata la **password dell'area riservata**, con l'email pronta per la wedding planner;
 2. si compila il modulo a sezioni (sposi e data, copertina e busta, programma, luoghi con indicazioni e mappa (vedi *Mappe dei luoghi*), immagine del luogo, dress code, informazioni utili, modulo RSVP con domande in più, messaggio finale) con **anteprima live** in un telefono;
 3. **Salva e pubblica**: da quel momento il link funziona per gli invitati. "Rimetti in bozza" lo nasconde di nuovo.
 
@@ -136,6 +136,27 @@ Configurazione (una volta sola):
 3. Il certificato HTTPS gratuito di Cloudflare (Universal SSL) copre già `*.thesisilab.com`: non serve altro.
 
 Note: funziona un solo livello (`anna-luca.thesisilab.com`, non `a.b.thesisilab.com`). Alcuni nomi sono riservati e non si possono usare come indirizzo di un invito (`www`, `admin`, `api`, `mail`, `test`… elenco in `src/lib/inviteUrl.js` e `worker/index.js`). Su un sottodominio c'è solo l'invito: `/admin` e `/risposte` rimandano a thesisilab.com, e le API Admin restano chiuse perché richiedono Cloudflare Access.
+
+### Inviti su un dominio esterno (pacchetto .zip)
+In **+ Nuovo invito** (e nell'editor, sezione **Pubblicazione**) si sceglie dove verrà pubblicato l'invito:
+
+| Scelta | Cosa succede |
+|---|---|
+| **Sul nostro dominio** | come sempre: a fine creazione c'è il link `<slug>.thesisilab.com` da mandare |
+| **Su un dominio esterno** | si scrive il dominio (es. `sofiaegiulio.it`, oppure `sito.it/matrimonio` se va in una cartella): niente link, ma il pulsante **Scarica il pacchetto (.zip)** |
+
+Il pacchetto (`invito-<slug>.zip`) è un sito statico: `index.html`, `assets/` (JS, CSS, immagini del template), `fonts/`, `audio/` e `LEGGIMI.txt` con le istruzioni. Si carica così com'è nella cartella principale del dominio (FTP, file manager dell'hosting, Netlify, Vercel, GitHub Pages…); funziona anche in una sottocartella, perché i percorsi sono relativi. Sull'hosting non servono database né PHP.
+
+- **Contenuti e risposte restano su thesisilab.com.** Il pacchetto contiene solo il codice e il codice evento: testi, foto, programma e lo stato *Bozza/Online* si leggono ogni volta dalle API, quindi le modifiche fatte nell'editor arrivano da sole anche sul dominio esterno. Le risposte finiscono nello stesso database: Admin, area riservata della wedding planner e CSV funzionano come per gli altri inviti.
+- **Quando riscaricarlo**: solo se cambia il dominio (per titolo e anteprima di WhatsApp in `index.html`) o dopo un aggiornamento del template/codice (`npm run deploy`).
+- L'invito resta raggiungibile anche su `thesisilab.com/i/<slug>`, comodo per le prove. L'email per la wedding planner usa già il link del dominio esterno.
+- Meglio che il dominio esterno abbia HTTPS: l'invito funziona anche in HTTP, ma senza lucchetto i browser segnalano la pagina come "non sicura" proprio dove l'invitato scrive nome ed email.
+
+Come funziona nel codice:
+- `npm run build:worker` lancia anche `build:export` (`EXPORT_BUILD=1`, entry `export.html` → `src/export/main.jsx`, base relativa `./`): la build finisce in `dist/_app/export/` con `files.json` (elenco dei file + file di `/public` da includere, vedi `EXPORT_PUBLIC` in `vite.config.js`).
+- L'Admin (`src/admin/exportPackage.js`) scarica quei file, scrive in `index.html` lo slug e l'indirizzo delle API (`<script id="tsl-invite">`) più titolo e anteprima social, e crea lo .zip nel browser (`src/admin/zip.js`, nessuna dipendenza).
+- Il Worker apre il CORS (`*`, senza credenziali) solo sulle API pubbliche `/api/events/<slug>`, `/api/rsvp/<slug>` e `/api/assets/<id>`, che sono già pubbliche: Admin e area riservata restano chiusi.
+- Database: colonne `hosting` e `external_domain` (migrazione `0003_hosting.sql`). Dopo l'aggiornamento: `npm run db:migrate:remote` e poi `npm run deploy`. Gli inviti esistenti restano su thesisilab.com; finché la migrazione non è applicata funziona tutto tranne la scelta del dominio esterno.
 
 ### Admin su thesisilab.com/admin con Cloudflare Access
 Il sito pubblico resta su GitHub Pages; su `thesisilab.com` il Worker risponde solo a `/admin`, `/risposte`, `/i/`, `/api/`, `/_app/` e ai file del template (elenco in `wrangler.jsonc` → `routes`).

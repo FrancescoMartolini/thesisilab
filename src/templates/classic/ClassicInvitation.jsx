@@ -17,7 +17,9 @@ import "./classic.css";
  *
  * Le sezioni sono componenti separati ed esportati: il futuro sito a più pagine li riusa uno per pagina.
  */
-const A = (f) => `${import.meta.env.BASE_URL}assets/templates/classic/${f}`;
+// URL assoluto: queste immagini finiscono in variabili CSS (url() dentro --img…), che altrimenti il browser risolverebbe
+// rispetto al file .css e non alla pagina (nel pacchetto per un dominio esterno la base è relativa, "./")
+const A = (f) => new URL(`${import.meta.env.BASE_URL}assets/templates/classic/${f}`, document.baseURI).href;
 
 /**
  * Stile del biglietto calcolato dal config: forme scelte e colori di ogni elemento.

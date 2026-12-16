@@ -1,3 +1,4 @@
+import { API_BASE } from "../../lib/api.js";
 /**
  * Contenuti del template "classic" (l'RSVP standard The Sisi Lab).
  * È lo stesso oggetto che l'Admin salva nel database (events.config) e che l'invito legge.
@@ -160,7 +161,7 @@ export function safeUrl(u) {
 /** Immagini caricate dall'Admin (/api/assets/<id>) */
 export function assetUrl(u) {
   if (!u || typeof u !== "string") return "";
-  if (/^\/api\/assets\/[A-Za-z0-9_-]+$/.test(u)) return (import.meta.env.VITE_API_BASE || "").replace(/\/$/, "") + u;
+  if (/^\/api\/assets\/[A-Za-z0-9_-]+$/.test(u)) return API_BASE + u;   // su un dominio esterno: https://thesisilab.com/api/assets/…
   return safeUrl(u);
 }
 

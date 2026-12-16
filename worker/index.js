@@ -12,9 +12,9 @@
  *   GET    /api/admin/events/:slug/export.csv   CSV (?sep=; per Excel italiano, ?sep=, per gli altri)
  *   DELETE /api/admin/events/:slug/responses/:id
  * Admin — solo password master (inviti creati da template, senza codice)
- *   POST   /api/admin/events                    { slug, title, template?, kind? } -> crea una bozza + password area riservata
+ *   POST   /api/admin/events                    { slug, title, template?, kind?, hosting?, external_domain? } -> crea una bozza + password area riservata
  *   GET    /api/admin/events/:slug              evento completo (contenuti del template)
- *   PUT    /api/admin/events/:slug              { title?, deadline?, config?, published? }
+ *   PUT    /api/admin/events/:slug              { title?, deadline?, config?, published?, hosting?, external_domain? }
  *   DELETE /api/admin/events/:slug              elimina evento, risposte e immagini
  *   POST   /api/admin/events/:slug/password     genera una nuova password per l'area riservata
  *   POST   /api/admin/events/:slug/assets       corpo = immagine (image/webp|jpeg|png) -> { url }
@@ -30,6 +30,11 @@
  *   GET    /api/assets/:id
  *
  * Tutto il resto viene servito dagli asset statici (sito React in /dist).
+ *
+ * Inviti su un dominio esterno (hosting "external"): l'Admin scarica un pacchetto statico che gli sposi caricano sul loro
+ * dominio; quel pacchetto legge i contenuti e invia le risposte a queste stesse API. Per questo le tre API pubbliche
+ * (events, rsvp, assets) rispondono a qualunque origine (CORS "*", senza cookie né credenziali): sono già pubbliche
+ * per definizione, il CORS aperto non dà accesso a nulla in più. Le API Admin e dell'area riservata restano chiuse.
  *
  * Variabili / secret (wrangler secret put ...):
  *   ADMIN_PASSWORD   password master di The Sisi Lab: vede tutti gli eventi
@@ -48,6 +53,7 @@ const PBKDF2_ITERATIONS = 100000;
 const RESERVED = new Set(["name", "email", "attending", "guests", "website"]);
 const TEMPLATES = new Set(["classic"]);          // template disponibili nell'Admin (src/templates/<nome>)
 const KINDS = new Set(["rsvp", "site"]);
+const HOSTINGS = new Set(["thesisilab", "external"]);
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // nomi che non possono diventare un invito su <slug>.thesisilab.com (tenere allineato con src/lib/inviteUrl.js)
 const RESERVED_SUBDOMAINS = new Set(["www", "admin", "api", "app", "mail", "email", "smtp", "ftp", "risposte", "i", "assets", "static", "cdn", "dev", "test", "staging", "shop", "blog"]);
@@ -72,7 +78,7 @@ export default {
     }
     if (!url.pathname.startsWith("/api/")) return noindex(await env.ASSETS.fetch(req));
 
-    const cors = corsHeaders(req, env);
+    const cors = PUBLIC_API.test(url.pathname) ? PUBLIC_CORS : corsHeaders(req, env);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     let res;
     try {
@@ -87,6 +93,15 @@ export default {
     res.headers.set("X-Robots-Tag", "noindex, nofollow");
     return res;
   },
+};
+
+// API pubbliche, aperte a qualunque origine: servono agli inviti caricati su un dominio esterno
+const PUBLIC_API = /^\/api\/(events|rsvp|assets)\/[^/]+\/?$/;
+const PUBLIC_CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "content-type",
+  "access-control-max-age": "86400",
 };
 
 /**
@@ -170,9 +185,8 @@ async function route(req, env, url) {
 
 async function findEvent(env, slug) {
   if (!/^[a-z0-9-]{1,60}$/.test(slug)) return null;
-  return env.DB.prepare(
-    "SELECT slug, title, deadline, admin_hash, template, kind, config, published, created_at, updated_at FROM events WHERE slug = ?"
-  ).bind(slug).first();
+  // SELECT *: funziona anche prima della migrazione 0003 (hosting/external_domain restano undefined)
+  return env.DB.prepare("SELECT * FROM events WHERE slug = ?").bind(slug).first();
 }
 const isClosed = (ev) => !!ev.deadline && Date.now() > Date.parse(ev.deadline);
 
@@ -364,8 +378,8 @@ async function auth(req, env) {
   return payload && payload.exp > Date.now() ? payload.s : null;
 }
 
-async function listEvents(env, scope) {
-  const q = `SELECT e.slug, e.title, e.deadline, e.template, e.kind, e.published,
+async function listEvents(env, scope, hostingCols = true) {
+  const q = `SELECT e.slug, e.title, e.deadline, e.template, e.kind, e.published,${hostingCols ? " e.hosting, e.external_domain," : ""}
       COUNT(r.id) AS responses,
       COALESCE(SUM(r.attending), 0) AS yes,
       COALESCE(SUM(CASE WHEN r.attending = 0 THEN 1 ELSE 0 END), 0) AS no,
@@ -374,8 +388,14 @@ async function listEvents(env, scope) {
     ${scope === "*" ? "" : "WHERE e.slug = ?"}
     GROUP BY e.slug ORDER BY e.created_at DESC`;
   const st = env.DB.prepare(q);
-  const { results } = await (scope === "*" ? st : st.bind(scope)).all();
-  return json({ scope, events: results });
+  try {
+    const { results } = await (scope === "*" ? st : st.bind(scope)).all();
+    return json({ scope, events: results });
+  } catch (e) {
+    // database senza la migrazione 0003: la lista funziona lo stesso (tutti su thesisilab.com)
+    if (hostingCols && /no such column/i.test(String(e?.message || e?.cause?.message || ""))) return listEvents(env, scope, false);
+    throw e;
+  }
 }
 
 /* ---------------- admin: inviti da template ---------------- */
@@ -383,7 +403,37 @@ async function listEvents(env, scope) {
 const eventOut = (ev) => ({
   slug: ev.slug, title: ev.title, deadline: ev.deadline, template: ev.template, kind: ev.kind,
   published: !!ev.published, config: safeJson(ev.config), created_at: ev.created_at, updated_at: ev.updated_at,
+  hosting: ev.hosting === "external" ? "external" : "thesisilab", external_domain: ev.external_domain || "",
 });
+
+/**
+ * Dominio esterno scritto nell'Admin -> "sofiaegiulio.it" oppure "sito.it/matrimonio" (se l'invito sta in una cartella).
+ * Restituisce "" se non è un indirizzo valido. Tenere allineato con normalizeDomain in src/lib/inviteUrl.js.
+ */
+function normalizeDomain(v, env) {
+  const raw = str(v, 200).toLowerCase();
+  if (!raw) return "";
+  let u;
+  try { u = new URL(/^[a-z]+:\/\//.test(raw) ? raw : `https://${raw}`); } catch { return ""; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return "";
+  const host = u.hostname.replace(/\.$/, "");
+  if (!/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]{2,63}$/.test(host)) return "";
+  const own = String(env.INVITE_DOMAIN || "").toLowerCase();
+  if (own && (host === own || host.endsWith("." + own))) return "";   // è già il nostro dominio: niente pacchetto
+  const path = u.pathname.replace(/\/+$/, "");
+  return host + (/^[a-z0-9/_.~-]*$/.test(path) ? path : "");
+}
+
+/** { hosting, external_domain } validati dal corpo di una richiesta, o { error } */
+function readHosting(body, env, current = {}) {
+  const hosting = "hosting" in body ? (HOSTINGS.has(body.hosting) ? body.hosting : null) : current.hosting || "thesisilab";
+  if (!hosting) return { error: { hosting: "invalid" } };
+  if (hosting === "thesisilab") return { hosting, external_domain: null };
+  const raw = "external_domain" in body ? body.external_domain : current.external_domain;
+  const domain = normalizeDomain(raw, env);
+  if (!domain) return { error: { external_domain: raw ? "invalid" : "required" } };
+  return { hosting, external_domain: domain };
+}
 
 async function readJson(req, max = MAX_CONFIG + 4096) {
   if (Number(req.headers.get("content-length") || 0) > max) return null;
@@ -397,7 +447,8 @@ async function createEvent(req, env) {
   const title = str(body.title, 120);
   const template = TEMPLATES.has(body.template) ? body.template : "classic";
   const kind = KINDS.has(body.kind) ? body.kind : "rsvp";
-  const errors = {};
+  const host = readHosting(body, env);
+  const errors = { ...host.error };
   if (!SLUG_RE.test(slug)) errors.slug = "invalid";
   else if (RESERVED_SUBDOMAINS.has(slug)) errors.slug = "reserved";
   if (!title) errors.title = "required";
@@ -407,9 +458,15 @@ async function createEvent(req, env) {
   const config = body.config && typeof body.config === "object" ? JSON.stringify(body.config) : "{}";
   if (config.length > MAX_CONFIG) return json({ error: "too_large" }, 413);
   const password = randomPassword();
-  await env.DB.prepare(
-    "INSERT INTO events (slug, title, admin_hash, template, kind, config, published, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, datetime('now'))"
-  ).bind(slug, title, await hashPassword(password), template, kind, config).run();
+  const hash = await hashPassword(password);
+  // su thesisilab.com (il caso di sempre) l'insert non tocca le colonne nuove: funziona anche prima della migrazione 0003
+  await (host.hosting === "external"
+    ? env.DB.prepare(
+      "INSERT INTO events (slug, title, admin_hash, template, kind, config, published, updated_at, hosting, external_domain) VALUES (?, ?, ?, ?, ?, ?, 0, datetime('now'), 'external', ?)"
+    ).bind(slug, title, hash, template, kind, config, host.external_domain)
+    : env.DB.prepare(
+      "INSERT INTO events (slug, title, admin_hash, template, kind, config, published, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, datetime('now'))"
+    ).bind(slug, title, hash, template, kind, config)).run();
   return json({ event: eventOut(await findEvent(env, slug)), password }, 201);
 }
 
@@ -445,6 +502,11 @@ async function updateEvent(req, env, slug) {
     sets.push("config = ?"); vals.push(c);
   }
   if ("published" in body) { sets.push("published = ?"); vals.push(body.published ? 1 : 0); }
+  if ("hosting" in body || "external_domain" in body) {
+    const host = readHosting(body, env, ev);
+    if (host.error) return json({ error: "validation", fields: host.error }, 422);
+    sets.push("hosting = ?", "external_domain = ?"); vals.push(host.hosting, host.external_domain);
+  }
   if (!sets.length) return json({ event: eventOut(ev) });
   sets.push("updated_at = datetime('now')");
   await env.DB.prepare(`UPDATE events SET ${sets.join(", ")} WHERE slug = ?`).bind(...vals, slug).run();

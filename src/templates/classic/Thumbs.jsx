@@ -19,7 +19,9 @@ function pinkSeal(d, cls) {
   p.style["--cl-wax"] = "#b8878b";
   return p;
 }
-const A = (f) => `${import.meta.env.BASE_URL}assets/templates/classic/${f}`;
+// URL assoluto: queste immagini finiscono in variabili CSS (url() dentro --img…), che altrimenti il browser risolverebbe
+// rispetto al file .css e non alla pagina (nel pacchetto per un dominio esterno la base è relativa, "./")
+const A = (f) => new URL(`${import.meta.env.BASE_URL}assets/templates/classic/${f}`, document.baseURI).href;
 
 // config dell'invito con una modifica al solo stile (per far vedere un'opzione)
 const withDesign = (config, patch) => {

@@ -263,3 +263,8 @@ body { margin: 0; background: #f7f1e8; }
 .ed-maps-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .ed-maps-row img { width: 160px; height: auto; border: 1px solid var(--line); background: #faf6f0; }
 .ed-maps-row img.is-stale { opacity: .45; }
+
+/* dove vive l'invito: dominio The Sisi Lab o esterno (pacchetto .zip) */
+.adm-hosting .ed-toggle span small { font-style: normal; }
+.adm-hosting .adm-domain { margin-top: 6px; }
+.adm-package { display: inline-flex; flex-wrap: wrap; gap: 10px; align-items: center; }

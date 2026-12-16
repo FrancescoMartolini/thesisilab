@@ -1,6 +1,8 @@
 // Indirizzo del backend. Vuoto = stesso dominio (deploy su Cloudflare).
 // Se il sito gira altrove (es. GitHub Pages), imposta VITE_API_BASE=https://thesisilab.<account>.workers.dev
-export const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
+// Il pacchetto per un dominio esterno la imposta all'avvio (setApiBase) con l'indirizzo di thesisilab.com.
+export let API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
+export const setApiBase = (url) => { API_BASE = String(url || "").replace(/\/$/, ""); };
 
 export class ApiError extends Error {
   constructor(status, body) {

@@ -25,3 +25,33 @@ export function slugFromHost() {
 }
 
 export const inviteHostLabel = () => (useSubdomains() ? `.${INVITE_DOMAIN}` : "");
+
+/**
+ * Dominio esterno scritto nell'Admin -> "sofiaegiulio.it" (o "sito.it/matrimonio" se l'invito sta in una cartella).
+ * "" se non è valido. Tenere allineato con normalizeDomain in worker/index.js.
+ */
+export function normalizeDomain(v) {
+  const raw = String(v || "").trim().toLowerCase();
+  if (!raw) return "";
+  let u;
+  try { u = new URL(/^[a-z]+:\/\//.test(raw) ? raw : `https://${raw}`); } catch { return ""; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return "";
+  const host = u.hostname.replace(/\.$/, "");
+  if (!/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]{2,63}$/.test(host)) return "";
+  if (INVITE_DOMAIN && (host === INVITE_DOMAIN || host.endsWith("." + INVITE_DOMAIN))) return "";
+  const path = u.pathname.replace(/\/+$/, "");
+  return host + (/^[a-z0-9/_.~-]*$/.test(path) ? path : "");
+}
+
+/** Link da mandare agli invitati: il dominio esterno se l'invito vive lì, altrimenti <slug>.thesisilab.com */
+export function publicUrl(ev) {
+  return ev?.hosting === "external" && ev.external_domain ? `https://${ev.external_domain}` : inviteUrl(ev.slug);
+}
+
+/** Indirizzo delle API per il pacchetto esterno: il dominio The Sisi Lab (in produzione) o l'origine dell'Admin */
+export function apiOrigin() {
+  const fromEnv = (import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
+  if (fromEnv) return fromEnv;
+  if (useSubdomains()) return `https://${INVITE_DOMAIN}`;
+  return location.origin;
+}
