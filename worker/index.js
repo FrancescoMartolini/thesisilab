@@ -20,6 +20,7 @@
  *   POST   /api/admin/events/:slug/assets       corpo = immagine (image/webp|jpeg|png) -> { url }
  *   GET    /api/admin/map?center=lng,lat&zoom=z&w=640&h=440   immagine della mappa (Mapbox Static, senza segnaposti)
  *   GET    /api/admin/geocode?q=indirizzo        { lat, lng, label } dal nome/indirizzo di un luogo
+ *   GET    /api/admin/route?points=lng,lat;lng,lat   percorso in auto tra i luoghi: { coords, legs: [{ distance, duration }] }
  * Area riservata di un evento (thesisilab.com/risposte/<codice>) per la wedding planner — password, niente Cloudflare Access
  *   POST   /api/risposte/login                     { event, password } -> { token }
  *   GET    /api/risposte/events/:slug              evento (per le etichette delle domande)
@@ -152,6 +153,7 @@ async function route(req, env, url) {
     if ((await auth(req, env)) !== "*") return json({ error: "unauthorized" }, 401);
     if (p[1] === "map" && p.length === 2 && m === "GET") return staticMap(env, url);
     if (p[1] === "geocode" && p.length === 2 && m === "GET") return geocode(env, url);
+    if (p[1] === "route" && p.length === 2 && m === "GET") return directions(env, url);
     if (p[1] === "events" && p.length === 2 && m === "GET") return listEvents(env, "*");
     if (p[1] === "events" && p.length === 2 && m === "POST") return createEvent(req, env);
     if (p[1] === "events" && p[2]) {
@@ -575,6 +577,24 @@ async function geocode(env, url) {
   const [lng, lat] = f?.geometry?.coordinates || [];
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return json({ error: "not_found" }, 404);
   return json({ lat, lng, label: f.properties?.full_address || f.properties?.name || "" });
+}
+
+async function directions(env, url) {
+  if (!env.MAPBOX_TOKEN) return json({ error: "map_not_configured" }, 501);
+  const pts = (url.searchParams.get("points") || "").split(";").map((x) => x.split(",").map(Number));
+  const ok = pts.length >= 2 && pts.length <= 10 && pts.every((c) => c.length === 2 && c.every(Number.isFinite) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 85);
+  if (!ok) return json({ error: "validation" }, 422);
+  const r = await fetch(`https://api.mapbox.com/directions/v5/mapbox/driving/${pts.map((c) => c.join(",")).join(";")}`
+    + `?geometries=geojson&overview=full&access_token=${encodeURIComponent(env.MAPBOX_TOKEN)}`);
+  if (!r.ok) return json({ error: "route_failed", status: r.status }, 502);
+  const route = (await r.json().catch(() => ({}))).routes?.[0];
+  const full = route?.geometry?.coordinates;
+  if (!Array.isArray(full) || full.length < 2) return json({ error: "not_found" }, 404);
+  // al massimo ~300 punti (il percorso finisce nel config dell'invito), 5 decimali = circa 1 metro
+  const step = Math.max(1, Math.ceil(full.length / 300));
+  const coords = full.filter((_, i) => i % step === 0 || i === full.length - 1).map(([x, y]) => [Math.round(x * 1e5) / 1e5, Math.round(y * 1e5) / 1e5]);
+  const legs = (route.legs || []).map((l) => ({ distance: Math.round(l.distance || 0), duration: Math.round(l.duration || 0) }));
+  return json({ coords, legs });
 }
 
 async function loadResponses(env, slug) {

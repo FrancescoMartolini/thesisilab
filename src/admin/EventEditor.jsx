@@ -5,7 +5,7 @@ import {
   SEALS, SEAL_FONTS, SEAL_SIZE_MIN, SEAL_SIZE_MAX, MUSIC_ICONS, OPENINGS, CARDS, PAPER_PRESETS, INK_PRESETS, lightBackground,
 } from "../templates/classic/defaults.js";
 import { GARLANDS } from "../templates/classic/garlands.js";
-import { MAP_MODES, mapMode, wantedMaps, fitView, parseCoords, coordsFromMapsUrl, coordsText } from "../templates/classic/maps.js";
+import { MAP_MODES, mapMode, wantedMaps, fitView, parseCoords, coordsFromMapsUrl, coordsText, routeWanted, savedRoute, routeKey, locatedPlaces } from "../templates/classic/maps.js";
 import { SealThumb, SealFontThumb, EnvelopeThumb, CardThumb, BackgroundThumb, MusicIconThumb } from "../templates/classic/Thumbs.jsx";
 import { prepareImage } from "./image.js";
 import PlannerEmail from "./PlannerEmail.jsx";
@@ -74,13 +74,28 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
    * Ritorna { config, made, error }.
    */
   const buildMaps = async (conf, force = false) => {
-    const todo = wantedMaps(conf).filter((m) => force || !m.fresh);
-    if (!todo.length) return { config: conf, made: 0 };
-    const next = structuredClone(conf);
-    let made = 0;
+    let next = conf, made = 0, routeError = "";
+    // 1. percorso in auto tra i luoghi (mappa unica, almeno due luoghi): va calcolato prima, perché la mappa deve inquadrarlo
+    if (routeWanted(conf) && (force || !savedRoute(conf))) {
+      const key = routeKey(locatedPlaces(conf).map((x) => x.at));
+      try {
+        const { coords, legs } = await api(`/api/admin/route?points=${encodeURIComponent(key)}`, { token });
+        next = structuredClone(conf);
+        next.places.route_data = { key, coords, legs };
+        made++;
+      } catch (x) {
+        if (x instanceof ApiError && x.status === 401) throw x;
+        routeError = x instanceof ApiError && x.code === "not_found" ? "Percorso non trovato tra questi luoghi: la mappa mostra solo i segnaposti." : "";
+        if (!routeError && !(x instanceof ApiError && x.code === "map_not_configured")) routeError = "Percorso non calcolato: Mapbox non ha risposto. Riprova tra poco.";
+      }
+    }
+    // 2. immagini delle mappe
+    const todo = wantedMaps(next).filter((m) => force || !m.fresh);
+    if (!todo.length) return { config: next, made, error: routeError || undefined };
+    next = structuredClone(next);
     try {
       for (const m of todo) {
-        const view = fitView(m.points, m.w, m.h);
+        const view = fitView(m.fit, m.w, m.h);
         const res = await api(`/api/admin/map?center=${view.center.join(",")}&zoom=${view.zoom}&w=${m.w}&h=${m.h}`, { token, raw: true });
         const src = await res.blob();
         const blob = await prepareImage(new File([src], "mappa.png", { type: src.type || "image/png" }));
@@ -91,7 +106,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
         o[keys.at(-1)] = { url, key: m.key, ...view, w: m.w, h: m.h };
         made++;
       }
-      return { config: next, made };
+      return { config: next, made, error: routeError || undefined };
     } catch (x) {
       if (x instanceof ApiError && x.status === 401) throw x;
       const error = x instanceof ApiError && x.code === "map_not_configured"
@@ -271,6 +286,10 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
               <CoordsField place={it} onChange={(v) => up({ coords: v })} geocode={geocodePlace} />
             </>)} />
           <Select label="Mappa" value={mapMode(c)} onChange={(v) => set("places.map_mode", v)} options={MAP_MODES} />
+          {mapMode(c) === "combined" && locatedPlaces(c).length > 1 && <>
+            <Toggle label="Disegna il percorso in auto tra i luoghi (con distanza e tempo)" checked={c.places.route !== false} onChange={(v) => set("places.route", v)} />
+            {c.places.route !== false && <p className="adm-muted adm-small">Il percorso segue l'ordine dei luoghi qui sopra (1 → 2 → 3). Si calcola da solo quando salvi.</p>}
+          </>}
           <MapPanel c={c} busy={mapBusy} onMake={makeMaps} />
         </Section>
 
@@ -590,7 +609,7 @@ function MapPanel({ c, busy, onMake }) {
   const maps = wantedMaps(c);
   const named = c.places.items.filter((p) => p.name || p.address).length;
   if (!maps.length) return <p className="ed-warn">{named ? "Aggiungi le coordinate di almeno un luogo per creare la mappa." : "Aggiungi un luogo per creare la mappa."}</p>;
-  const stale = maps.filter((m) => !m.fresh).length;
+  const stale = maps.filter((m) => !m.fresh).length + (routeWanted(c) && !savedRoute(c) ? 1 : 0);
   return (
     <div className="ed-field ed-maps">
       <div className="ed-maps-row">

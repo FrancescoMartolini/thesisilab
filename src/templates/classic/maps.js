@@ -91,20 +91,48 @@ export function pointsInside(points, map) {
 /** Firma di una mappa: se cambia (luoghi spostati, modalità diversa) l'immagine va rigenerata. */
 export const mapKey = (points, w, h) => [w, h, ...points.map((p) => `${p.lat},${p.lng}`)].join("|");
 
+/* ---------- percorso tra i luoghi ---------- */
+
+/** Luoghi con nome e coordinate, nell'ordine dell'Admin (è anche l'ordine del percorso e dei numeri 1, 2, 3…). */
+export const locatedPlaces = (c) => (c.places?.items || []).map((p, i) => ({ p, i, at: placeCoords(p) })).filter((x) => (x.p.name || x.p.address) && x.at);
+
+/** Percorso in auto disegnato sulla mappa unica: attivo di default, con almeno due luoghi. */
+export const routeWanted = (c) => mapMode(c) === "combined" && c.places?.route !== false && locatedPlaces(c).length > 1;
+export const routeKey = (points) => points.map((p) => `${p.lng},${p.lat}`).join(";");
+
+/** Percorso salvato, se corrisponde ancora ai luoghi: { key, coords: [[lng, lat]…], legs: [{ distance, duration }] } */
+export function savedRoute(c) {
+  if (!routeWanted(c)) return null;
+  const r = c.places.route_data;
+  return r?.key === routeKey(locatedPlaces(c).map((x) => x.at)) && Array.isArray(r.coords) && r.coords.length > 1 ? r : null;
+}
+
+/** "6,4 km" · "850 m" */
+export function formatKm(m, lang) {
+  if (m < 1000) return `${Math.round(m / 50) * 50} m`;
+  const km = m / 1000;
+  return `${km.toLocaleString(lang === "en" ? "en-GB" : "it-IT", { maximumFractionDigits: km < 10 ? 1 : 0 })} km`;
+}
+/** minuti arrotondati: 5 per i tragitti brevi, poi a 5 minuti */
+export const roundMinutes = (s) => Math.max(5, Math.round(s / 60 / 5) * 5);
+
 /**
  * Le mappe che l'invito deve mostrare, con l'immagine salvata (se c'è e non è vecchia).
- * Ritorna [{ path, points, w, h, key, image, fresh }] dove path è dove va salvata nel config.
+ * Ritorna [{ path, points, fit, w, h, key, image, fresh, route }]: path è dove va salvata nel config,
+ * fit sono i punti da inquadrare (luoghi + percorso).
  */
 export function wantedMaps(c) {
   const mode = mapMode(c);
   if (mode === "none" || !c.places?.enabled) return [];
-  const items = (c.places.items || []).map((p, i) => ({ p, i, at: placeCoords(p) })).filter((x) => (x.p.name || x.p.address) && x.at);
+  const items = locatedPlaces(c);
   if (!items.length) return [];
-  const one = (path, list, [w, h], saved) => {
-    const points = list.map((x) => x.at), key = mapKey(points, w, h);
-    return { path, points, w, h, key, image: saved, fresh: !!saved?.url && saved.key === key };
+  const one = (path, list, [w, h], saved, route = null) => {
+    const points = list.map((x) => x.at);
+    const fit = route ? points.concat(route.coords.map(([lng, lat]) => ({ lat, lng }))) : points;
+    const key = mapKey(points, w, h) + (route ? `|r:${route.key}` : "");
+    return { path, points, fit, w, h, key, image: saved, fresh: !!saved?.url && saved.key === key, route };
   };
-  if (mode === "combined") return [one("places.map_image", items, MAP_SIZE.combined, c.places.map_image)];
+  if (mode === "combined") return [one("places.map_image", items, MAP_SIZE.combined, c.places.map_image, savedRoute(c))];
   return items.map((x) => one(`places.items.${x.i}.map_image`, [x], MAP_SIZE.separate, x.p.map_image));
 }
 

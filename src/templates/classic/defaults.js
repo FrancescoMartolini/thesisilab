@@ -32,7 +32,8 @@ export const DEFAULT_CONFIG = {
   ] },
   // map_mode: "combined" (una mappa con tutti i luoghi) | "separate" (una per luogo) | "none"; "" = come il vecchio places.map
   // map_image / items[].map_image: { url, key, center: [lng, lat], zoom, w, h } generate dall'Admin (vedi maps.js)
-  places: { enabled: true, title: "", map: true, map_mode: "", map_image: null, items: [
+  // route: percorso in auto sulla mappa unica (false = nascosto); route_data lo salva l'Admin: { key, coords, legs }
+  places: { enabled: true, title: "", map: true, map_mode: "", map_image: null, route: true, route_data: null, items: [
     { label: "Cerimonia", name: "", address: "", time: "", maps_url: "", coords: "" },
   ] },
   venue_image: { enabled: false, image: "", alt: "" },
@@ -58,6 +59,7 @@ export const TEXTS = {
     places: "Dove",
     directions: "Indicazioni",
     directions_to: "Indicazioni per",
+    route_leg: (from, to, km, min) => `${from} → ${to} · ${km} · circa ${min} min in auto`,
     map_title: "Mappa",
     dress: "Dress code",
     info: "Da sapere",
@@ -82,6 +84,7 @@ export const TEXTS = {
     places: "Where",
     directions: "Directions",
     directions_to: "Directions to",
+    route_leg: (from, to, km, min) => `${from} → ${to} · ${km} · about ${min} min by car`,
     map_title: "Map",
     dress: "Dress code",
     info: "Good to know",

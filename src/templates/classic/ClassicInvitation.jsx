@@ -5,7 +5,7 @@ import {
   readableAccent, sealScale, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS, lightBackground,
 } from "./defaults.js";
 import { garlandSvg } from "./garlands.js";
-import { mapMode, wantedMaps, placeCoords, projectPoint, pointsInside, directionLinks } from "./maps.js";
+import { mapMode, wantedMaps, placeCoords, projectPoint, pointsInside, directionLinks, formatKm, roundMinutes } from "./maps.js";
 import "./classic.css";
 
 /**
@@ -401,10 +401,12 @@ export function Places({ c, t }) {
   return (
     <section className="cl-section" aria-labelledby="cl-places">
       <h2 id="cl-places" className="cl-title">{c.places.title || t.places}</h2>
-      {combined && <PlacesMap map={combined.image} points={combined.points}
+      {combined && <PlacesMap map={combined.image} points={combined.points} route={combined.route?.coords}
         pins={numbered ? located.map((_, i) => String(i + 1)) : [initialsOf(c)]}
         tags={numbered ? located.map(tag) : [located[0]?.name || tag(located[0] || {})]}
-        alt={`${t.map_title}: ${items.map((p) => p.name || p.address).join(", ")}`} />}
+        alt={`${t.map_title}: ${items.map((p) => p.name || p.address).join(", ")}`}
+        legs={combined.route?.legs?.map((l, i) => located[i + 1] && Number.isFinite(l.distance) && Number.isFinite(l.duration)
+          ? t.route_leg(tag(located[i]), tag(located[i + 1]), formatKm(l.distance, c.lang), roundMinutes(l.duration)) : null).filter(Boolean)} />}
       <div className="cl-places">
         {c.places.items.map((p, i) => {
           if (!p.name && !p.address) return null;
@@ -429,11 +431,18 @@ export function Places({ c, t }) {
  * Immagine della mappa (generata una volta dall'Admin) con segnaposti ed etichette disegnati sopra.
  * Nessun iframe: non blocca lo scroll. L'etichetta va a sinistra del segnaposto se il luogo è vicino al bordo destro.
  */
-function PlacesMap({ map, points, pins, tags, alt, small }) {
+function PlacesMap({ map, points, route, pins, tags, legs, alt, small }) {
+  const px = ([lng, lat]) => { const { left, top } = projectPoint({ lat, lng }, map); return `${(left * map.w / 100).toFixed(1)},${(top * map.h / 100).toFixed(1)}`; };
   return (
     <figure className={`cl-map${small ? " cl-map--small" : ""}`}>
       <div className="cl-map-frame" style={{ aspectRatio: `${map.w} / ${map.h}` }}>
         <img src={assetUrl(map.url)} alt={alt} loading="lazy" decoding="async" width={map.w} height={map.h} />
+        {route?.length > 1 && (
+          <svg className="cl-route" viewBox={`0 0 ${map.w} ${map.h}`} preserveAspectRatio="none" aria-hidden="true">
+            <polyline className="cl-route-halo" points={route.map(px).join(" ")} />
+            <polyline className="cl-route-line" points={route.map(px).join(" ")} />
+          </svg>
+        )}
         {points.map((pt, i) => {
           const { left, top } = projectPoint(pt, map);
           const label = pins[i] ?? pins[0] ?? "";
@@ -448,6 +457,7 @@ function PlacesMap({ map, points, pins, tags, alt, small }) {
           );
         })}
       </div>
+      {legs?.length > 0 && <ul className="cl-route-info">{legs.map((x, i) => <li key={i}>{x}</li>)}</ul>}
       <figcaption className="cl-map-credit">© Mapbox © OpenStreetMap</figcaption>
     </figure>
   );

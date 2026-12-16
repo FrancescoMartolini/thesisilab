@@ -147,6 +147,13 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-map--small { margin: -8px -4px 18px; }
 .cl-map-frame { position: relative; overflow: hidden; border: 1px solid var(--cl-line); }
 .cl-map-frame img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; filter: sepia(.12) contrast(1.06); }
+/* percorso in auto tra i luoghi: linea a puntini col colore della pagina, sotto i segnaposti */
+.cl-route { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.cl-route polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.cl-route-halo { stroke: #f7f1e8; stroke-width: 6; opacity: .85; }
+.cl-route-line { stroke: var(--cl-accent); stroke-width: 3; stroke-dasharray: 0.1 6.5; }
+.cl-route-info { list-style: none; margin: 12px 0 0; padding: 0; font-style: italic; font-size: 1rem; line-height: 1.4; color: var(--cl-ink); }
+.cl-route-info li + li { margin-top: 4px; }
 .cl-pin-at { position: absolute; width: 0; height: 0; }
 .cl-pin { position: absolute; left: 0; top: 0; width: 32px; height: 42px; transform: translate(-50%, -100%); overflow: visible; filter: drop-shadow(0 2px 2px rgba(60, 20, 20, .28)); }
 .cl-map--small .cl-pin { width: 28px; height: 37px; }
