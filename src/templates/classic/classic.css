@@ -210,6 +210,12 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
   content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
   background: var(--seal-gloss) center / contain no-repeat; mix-blend-mode: screen;
 }
+/* tonda e quadrata colorate: versione chiara + moltiplicazione + riflessi, come l'ovale */
+.cl-seal.is-light, .clt-seal.is-light { --tint-blend: multiply; }
+.cl-seal.is-light::before, .clt-seal.is-light::before {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: var(--seal-gloss) center / contain no-repeat; mix-blend-mode: screen;
+}
 .cl-seal--oval span { z-index: 3; }
 .cl-seal--oval { --seal-w: clamp(96px, 34vw, 140px); }
 .cl-seal--oval span { color: var(--cl-wax-oval, #b8878b); }

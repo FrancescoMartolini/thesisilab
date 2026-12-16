@@ -60,6 +60,10 @@ export const SEAL_FILE = { round: "seal-blank.webp", oval: "seal-oval.webp", pea
 // zone da NON colorare (es. la perla) e riflessi da sovrapporre dopo il colore
 export const SEAL_MASK = { pearl: "seal-pearl-mask.webp" };
 export const SEAL_GLOSS = { oval: "seal-oval-gloss.webp", pearl: "seal-pearl-gloss.webp" };
+// tonda e quadrata nascono scure (ciliegia): con un colore scelto usano una versione chiara + riflessi,
+// colorata per moltiplicazione come l'ovale, così ogni tinta resta piena e luminosa
+export const SEAL_LIGHT = { round: "seal-round-light.webp", square: "seal-square-light.webp" };
+export const SEAL_LIGHT_GLOSS = { round: "seal-round-gloss.webp", square: "seal-square-gloss.webp" };
 export const SEAL_HAS_INITIALS = { round: true, oval: true, square: true, pearl: false };
 export const CARD_FILE = {
   oval: "card-blank.webp", square: "card-square.webp", floral: "card-floral.webp",
@@ -68,8 +72,10 @@ export const CARD_FILE = {
 
 /** Ceralacca: className + style (colore, maschera, riflessi). */
 export function sealProps(d, extraClass) {
-  const p = tintProps(SEAL_FILE[d.seal], d.sealTint, extraClass, SEAL_MASK[d.seal]);
-  if (SEAL_GLOSS[d.seal]) p.style["--seal-gloss"] = `url("${A(SEAL_GLOSS[d.seal])}")`;
+  const light = d.sealTint && SEAL_LIGHT[d.seal];
+  const p = tintProps(light || SEAL_FILE[d.seal], d.sealTint, `${extraClass} ${light ? "is-light" : ""}`, SEAL_MASK[d.seal]);
+  const gloss = light ? SEAL_LIGHT_GLOSS[d.seal] : SEAL_GLOSS[d.seal];
+  if (gloss) p.style["--seal-gloss"] = `url("${A(gloss)}")`;
   if (d.sealTint) p.style["--cl-wax"] = `color-mix(in srgb, ${d.sealTint.color} 70%, #000)`;
   return p;
 }
