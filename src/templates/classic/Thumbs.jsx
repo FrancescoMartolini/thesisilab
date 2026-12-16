@@ -62,6 +62,7 @@ export function EnvelopeThumb({ config, opening }) {
 
 export function CardThumb({ config, patch }) {
   const c = withDesign(config, patch);
+  if (c.design.card === "custom" && !c.design.card_image) return <span className="clt-card clt-card--empty">Carica</span>;
   const tint = NATIVE_PINK_CARD.has(c.design.card) ? null : PINK;
   return <span className="clt-card" style={{ "--cl-accent": designOf(c).accent }}><Card c={{ ...c, cover: { ...c.cover, image: "" } }} t={{ and: "&", invite_line: "" }} cardTint={tint} /></span>;
 }

@@ -7,7 +7,7 @@ import { API_BASE } from "../../lib/api.js";
  *   seal: true = la nostra ceralacca sopra la busta | false = niente ceralacca, si tocca la busta (se il sigillo è già nel disegno)
  *   flaps / doors: un'immagine per lembo, tutte sulla stessa tavola della busta (sfondo trasparente)
  *   envelope: l'interno della busta, che si vede mentre i lembi si aprono
- *   card: il bigliettino
+ *   card: vecchio posto del bigliettino su misura (ora design.card = "custom" + design.card_image; normalizeConfig lo sposta)
  */
 export const CUSTOM_DEFAULT = Object.freeze({
   enabled: false, structure: "flaps", order: "sides", seal: true,
@@ -70,10 +70,12 @@ export const DEFAULT_CONFIG = {
     seal_font: "garamond",                      // iniziali sulla ceralacca: garamond | italic | script
     music_icon: "note",                         // icona della musica: note (com'era) | bars | vinyl | wave | rings
     opening: "flaps", envelope_color: "",       // apertura: flaps (4 lembi) | doors (2 ante) | lace (busta avorio con pizzo) | coast (busta azzurra Costiera)
-    card: "oval", card_color: "",               // bigliettino: oval | square | floral | lace | lace-arch | none
+    card: "oval", card_color: "",               // bigliettino: oval | square | floral | lace | lace-arch | none | custom (immagine caricata)
+    card_image: "",                             // bigliettino su misura (/api/assets/<id>), usato con card "custom"
     garland: "none", garland_color: "",         // decorazione sul bigliettino: vedi garlands.js
     background_color: "",                       // sfondo: la texture della carta resta
-    // busta e bigliettino su misura, caricati da The Sisi Lab (spento = si usano le aperture e i bigliettini qui sopra)
+    // flag "Su misura": acceso = busta (custom.*), ceralacca (seal "custom") e bigliettino (card "custom") caricati da The Sisi Lab.
+    // Spento = solo le scelte pronte: le immagini caricate restano salvate ma non si usano.
     custom: CUSTOM_DEFAULT,
   },
   cover: { image: "", invite_line: "" },   // image vuota = biglietto in rilievo con i testi qui sotto
@@ -165,6 +167,10 @@ export function normalizeConfig(c = {}) {
     out[k] = isObj(def) ? { ...def, ...(isObj(v) ? v : {}) } : v ?? def;
   }
   out.design.custom = normalizeCustom(out.design.custom);
+  // il bigliettino su misura stava dentro la busta (custom.card): ora è una forma del bigliettino
+  const old = isObj(out.design.custom) && isObj(c.design) && isObj(c.design.custom) ? c.design.custom.card : "";
+  if (old && !out.design.card_image) out.design = { ...out.design, card: "custom", card_image: old };
+  out.design.custom.card = "";
   return out;
 }
 
@@ -299,7 +305,13 @@ export const SEAL_FONTS = [["garamond", "Garamond"], ["italic", "Corsivo"], ["sc
 export const MUSIC_ICONS = [["note", "Nota (com'è ora)"], ["bars", "Barre"], ["vinyl", "Vinile"], ["wave", "Onda"], ["rings", "Nota con cerchi"]];
 export const SEALS = [["round", "Tonda"], ["oval", "Ovale"], ["pearl", "Perla"], ["square", "Quadrata"], ["custom", "Su misura"]];
 export const OPENINGS = [["flaps", "Quattro lembi"], ["doors", "Due ante"], ["lace", "Busta con pizzo"], ["coast", "Busta Costiera"]];
-export const CARDS = [["oval", "Ovale"], ["square", "Quadrato"], ["floral", "Rilievo floreale"], ["lace", "Pizzo"], ["lace-arch", "Pizzo sagomato"], ["none", "Senza bigliettino"]];
+export const CARDS = [["oval", "Ovale"], ["square", "Quadrato"], ["floral", "Rilievo floreale"], ["lace", "Pizzo"], ["lace-arch", "Pizzo sagomato"], ["none", "Senza bigliettino"], ["custom", "Su misura"]];
+
+/** Il flag "Su misura" è acceso? Solo allora valgono busta, ceralacca e bigliettino caricati. */
+export const customOn = (c) => !!c?.design?.custom?.enabled;
+/** Forma davvero usata: "custom" solo col flag acceso e l'immagine caricata, altrimenti la forma pronta di riserva. */
+export const effectiveSeal = (c) => (c.design.seal === "custom" && !(customOn(c) && c.design.seal_image) ? "round" : c.design.seal);
+export const effectiveCard = (c) => (c.design.card === "custom" && !(customOn(c) && c.design.card_image) ? "oval" : c.design.card);
 
 // toni pronti per busta, bigliettino e sfondo (chiari: la carta resta leggibile)
 export const PAPER_PRESETS = [

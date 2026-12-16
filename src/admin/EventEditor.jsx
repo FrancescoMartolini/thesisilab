@@ -3,7 +3,7 @@ import { api, uploadBlob, ApiError } from "../lib/api.js";
 import {
   normalizeConfig, coupleTitle, assetUrl, newId, ACCENT_PRESETS, DRESS_PRESETS, MAX_DRESS_COLORS, parseHex, readableAccent, mapsLinkStatus,
   SEALS, SEAL_FONTS, SEAL_SIZE_MIN, SEAL_SIZE_MAX, MUSIC_ICONS, OPENINGS, CARDS, PAPER_PRESETS, INK_PRESETS, lightBackground,
-  CUSTOM_STRUCTURES, CUSTOM_ORDERS, CUSTOM_PARTS, customOpening,
+  CUSTOM_STRUCTURES, CUSTOM_ORDERS, CUSTOM_PARTS, customOpening, customOn, effectiveSeal, effectiveCard,
 } from "../templates/classic/defaults.js";
 import { GARLANDS } from "../templates/classic/garlands.js";
 import { MAP_MODES, mapMode, wantedMaps, fitView, parseCoords, coordsFromMapsUrl, coordsText, routeWanted, savedRoute, routeKey, locatedPlaces } from "../templates/classic/maps.js";
@@ -186,6 +186,10 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
   const external = ev.hosting === "external";        // com'è salvato (il pacchetto usa la versione salvata)
   const link = publicUrl(ev);
   const ctx = { c, set, upload };
+  // flag "Su misura": spento = nessuna scelta su misura visibile (una forma "custom" salvata si mostra come la sua riserva)
+  const flag = customOn(c);
+  const sealSel = flag ? c.design.seal : effectiveSeal(c);
+  const cardSel = flag ? c.design.card : effectiveCard(c);
 
   return (
     <div className="ed">
@@ -221,32 +225,32 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
 
         <Section title="Stile del biglietto" open>
           <CustomDesign {...ctx} />
-          {!c.design.custom.enabled && <>
+          {!flag && <>
           <StyleChoice title="Apertura della busta" options={OPENINGS} value={c.design.opening} onChange={(v) => set("design.opening", v)}
             thumb={(v) => <EnvelopeThumb config={c} opening={v} />} />
           <ColorChoice label="Colore della busta" value={c.design.envelope_color} presets={PAPER_PRESETS} onChange={(v) => set("design.envelope_color", v)} />
           </>}
-          {(!c.design.custom.enabled || c.design.custom.seal) && <>
-          <StyleChoice title="Ceralacca" options={SEALS} value={c.design.seal} onChange={(v) => set("design.seal", v)}
+
+          {(!flag || c.design.custom.seal) && <>
+          <StyleChoice title="Ceralacca" options={flag ? SEALS : SEALS.filter(([v]) => v !== "custom")} value={sealSel} onChange={(v) => set("design.seal", v)}
             thumb={(v) => <SealThumb config={c} shape={v} />} />
-          {c.design.seal === "custom" && <CustomSeal {...ctx} />}
-          {c.design.seal === "custom" && !c.design.seal_custom_initials ? null : c.design.seal !== "pearl"
+          {sealSel === "custom" && <CustomSeal {...ctx} />}
+          {sealSel === "custom" && !c.design.seal_custom_initials ? null : sealSel !== "pearl"
             ? <StyleChoice title="Font delle iniziali" options={SEAL_FONTS} value={c.design.seal_font || "garamond"} onChange={(v) => set("design.seal_font", v)}
                 thumb={(v) => <SealFontThumb config={c} font={v} />} />
             : <p className="adm-muted adm-small">La ceralacca con perla non ha iniziali.</p>}
           <Range label="Dimensione della ceralacca" min={SEAL_SIZE_MIN} max={SEAL_SIZE_MAX} step={5} unit="%"
             value={c.design.seal_size ?? 100} onChange={(v) => set("design.seal_size", v)}
             hint={c.intro.enabled ? "100% è la misura originale. Mentre la regoli, l'anteprima mostra la busta chiusa." : "Si vede solo con «Busta con sigillo all'apertura» attiva (sezione Copertina e apertura)."} />
-          {c.design.seal === "custom"
+          {sealSel === "custom"
             ? c.design.seal_custom_initials && <ColorChoice label="Colore delle iniziali" value={c.design.seal_text_color} presets={[["#f7f1e8", "Avorio"], ["#c9a227", "Oro"], ...INK_PRESETS]} autoLabel="Avorio" onChange={(v) => set("design.seal_text_color", v)} />
             : <ColorChoice label="Colore della ceralacca" value={c.design.seal_color} presets={INK_PRESETS} onChange={(v) => set("design.seal_color", v)} />}
           </>}
 
-          {!c.design.custom.enabled && <>
-
-          <StyleChoice title="Bigliettino" options={CARDS} value={c.design.card} onChange={(v) => set("design.card", v)}
+          <StyleChoice title="Bigliettino" options={flag ? CARDS : CARDS.filter(([v]) => v !== "custom")} value={cardSel} onChange={(v) => set("design.card", v)}
             thumb={(v) => <CardThumb config={c} patch={{ card: v }} />} />
-          {c.design.card !== "none" && <ColorChoice label="Colore del bigliettino" value={c.design.card_color} presets={PAPER_PRESETS} onChange={(v) => set("design.card_color", v)} />}
+          {cardSel === "custom" ? <CustomCard {...ctx} /> : <>
+          {cardSel !== "none" && <ColorChoice label="Colore del bigliettino" value={c.design.card_color} presets={PAPER_PRESETS} onChange={(v) => set("design.card_color", v)} />}
 
           <StyleChoice title="Ghirlanda sul bigliettino" options={GARLANDS.map((g) => [g.id, g.label])} value={c.design.garland} onChange={(v) => set("design.garland", v)}
             thumb={(v) => <CardThumb config={c} patch={{ garland: v }} />} />
@@ -259,13 +263,13 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
             <ColorChoice label="Colore dello sfondo (la texture della carta resta)" value={c.design.background_color} presets={PAPER_PRESETS} autoLabel="Carta avorio"
               fix={lightBackground} fixNote="Colore troppo scuro per leggere i testi: l'abbiamo schiarito" onChange={(v) => set("design.background_color", v)} />
           </div>
-          {c.cover.image && !c.design.custom.enabled && <p className="ed-warn">Hai caricato un biglietto illustrato: sostituisce il bigliettino, quindi forma, colore e ghirlanda del bigliettino non si vedono.</p>}
+          {c.cover.image && cardSel !== "custom" && <p className="ed-warn">Hai caricato un biglietto illustrato: sostituisce il bigliettino, quindi forma, colore e ghirlanda del bigliettino non si vedono.</p>}
         </Section>
 
         <Section title="Copertina e apertura">
           <Text label="Frase sotto i nomi" value={c.cover.invite_line} placeholder={c.lang === "en" ? "are glad to invite you to celebrate their love" : "sono felici di invitarvi a celebrare il loro amore"} onChange={(v) => set("cover.invite_line", v)} />
-          {c.design.custom.enabled && c.design.custom.card
-            ? <p className="adm-muted adm-small">Il biglietto è quello caricato in «Busta e bigliettino su misura» (sezione Stile del biglietto).</p>
+          {cardSel === "custom"
+            ? <p className="adm-muted adm-small">Il biglietto è quello «Su misura» scelto in Stile del biglietto → Bigliettino.</p>
             : <ImageField label="Biglietto illustrato (facoltativo)" hint="Se lo carichi, sostituisce il biglietto in rilievo con i testi." path="cover.image" {...ctx} />}
           <Toggle label="Busta con sigillo all'apertura" checked={c.intro.enabled} onChange={(v) => set("intro.enabled", v)} />
           <Toggle label="Musica di sottofondo (parte al tocco del sigillo)" checked={c.intro.music} onChange={(v) => set("intro.music", v)} disabled={!c.intro.enabled} />
@@ -454,9 +458,9 @@ function CustomDesign({ c, set, upload }) {
   const p = (x) => `design.custom.${x}`;
   return (
     <div className="ed-custom">
-      <Toggle label="Busta e bigliettino su misura (li carichiamo noi)" checked={k.enabled} onChange={(v) => set(p("enabled"), v)} />
+      <Toggle label="Su misura (busta, ceralacca e bigliettino caricati da noi)" checked={k.enabled} onChange={(v) => set(p("enabled"), v)} />
       {!k.enabled
-        ? <p className="adm-muted adm-small">Spento: si usano le buste e i bigliettini pronti qui sotto. Acceso: carichi i lembi, l'interno della busta e il bigliettino disegnati per questi sposi.</p>
+        ? <p className="adm-muted adm-small">Spento: solo buste, ceralacche e bigliettini pronti. Acceso: qui carichi i lembi della busta, e tra le ceralacche e i bigliettini qui sotto compare anche «Su misura».</p>
         : <>
           <details className="ed-guide" open={!state.active}>
             <summary>Come preparare i file</summary>
@@ -489,15 +493,11 @@ function CustomDesign({ c, set, upload }) {
           <CustomImageField label="Busta aperta, senza lembi" path={p("envelope")} board c={c} set={set} upload={upload}
             hint="La busta vista da dentro (fondo ed eventuale fodera), senza i lembi: è quello che si vede dietro ai lembi mentre si aprono. Stessa tavola degli altri file; qui va bene anche il JPG. Se non la carichi, il fondo è in tinta con la pagina." />
 
-          <h3 className="ed-sub">Bigliettino</h3>
-          <CustomImageField label="Fronte del bigliettino" path={p("card")} c={c} set={set} upload={upload}
-            hint="Il bigliettino intero, con i suoi bordi: PNG trasparente se ha una forma sagomata o gli angoli arrotondati. Lato lungo di almeno 1500 px, così i testi restano nitidi. Compare dentro la busta e poi in cima all'invito, largo circa 8 cm sul telefono: tenete i testi grandi. Data, luoghi e orari compaiono comunque scritti sotto, dalle altre sezioni. Se non lo carichi, resta il bigliettino del template." />
-
-          <h3 className="ed-sub">Apertura</h3>
-          <Toggle label="Metti la nostra ceralacca sopra la busta" checked={k.seal} onChange={(v) => set(p("seal"), v)} />
+          <h3 className="ed-sub">Ceralacca</h3>
+          <Toggle label="Metti una ceralacca sopra la busta" checked={k.seal} onChange={(v) => set(p("seal"), v)} />
           <p className="adm-muted adm-small">
             {k.seal
-              ? "Gli ospiti toccano la ceralacca per aprire. Forma, colore e misura si scelgono qui sotto."
+              ? "Gli ospiti toccano la ceralacca per aprire. Si sceglie qui sotto: una forma pronta oppure «Su misura»."
               : "Nessuna ceralacca aggiunta: gli ospiti toccano la busta per aprirla. Usatela così se il sigillo è già disegnato sui lembi."}
             {k.structure === "doors" && !k.seal && " Se il sigillo sta a cavallo delle due ante, all'apertura si divide a metà, come un sigillo che si rompe."}
           </p>
@@ -526,6 +526,26 @@ function CustomSeal({ c, set, upload }) {
         hint="Si vede al centro della busta chiusa; gli ospiti la toccano per aprire. La misura si regola con «Dimensione della ceralacca» qui sotto." />
       <Toggle label="Scrivi le iniziali sopra" checked={!!c.design.seal_custom_initials} onChange={(v) => set("design.seal_custom_initials", v)} />
       <p className="adm-muted adm-small">Acceso solo se la ceralacca è liscia al centro: le iniziali degli sposi si scrivono sopra, nel font e nel colore scelti qui sotto.</p>
+    </div>
+  );
+}
+
+/** Bigliettino su misura: immagine caricata da The Sisi Lab al posto dei bigliettini pronti. */
+function CustomCard({ c, set, upload }) {
+  return (
+    <div className="ed-custom">
+      {!c.design.card_image && <p className="ed-warn">Carica l'immagine: finché manca, gli ospiti vedono il bigliettino ovale.</p>}
+      <details className="ed-guide" open={!c.design.card_image}>
+        <summary>Come preparare il bigliettino</summary>
+        <ol>
+          <li><b>Solo il fronte, intero</b>, con i suoi bordi: scansione o file di stampa esportato, senza fondo e senza ombre.</li>
+          <li><b>PNG con sfondo trasparente</b> se ha una forma sagomata o gli angoli arrotondati; se è un rettangolo pieno va bene anche il JPG.</li>
+          <li><b>Lato lungo di almeno 1500 px</b>, così i testi restano nitidi.</li>
+          <li><b>Testi grandi</b>: sul telefono il bigliettino è largo circa 8 cm. Data, luoghi e orari compaiono comunque scritti sotto, dalle altre sezioni.</li>
+        </ol>
+      </details>
+      <CustomImageField label="Fronte del bigliettino" path="design.card_image" c={c} set={set} upload={upload}
+        hint="Compare dentro la busta mentre si apre e poi in cima all'invito, al posto del bigliettino con i testi." />
     </div>
   );
 }

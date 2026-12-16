@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { RsvpPage } from "../../rsvp/index.js";
 import {
   TEXTS, normalizeConfig, coupleTitle, initialsOf, romeDate, formatDate, rsvpFields, assetUrl,
-  readableAccent, sealScale, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS, lightBackground, customOpening,
+  readableAccent, sealScale, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS, lightBackground, customOpening, customOn,
 } from "./defaults.js";
 import { garlandSvg } from "./garlands.js";
 import { mapMode, wantedMaps, placeCoords, projectPoint, pointsInside, directionLinks, formatKm, roundMinutes } from "./maps.js";
@@ -33,7 +33,7 @@ export function designOf(c) {
   return {
     accent, tinted,
     // "custom" vale solo con l'immagine caricata: senza, resta la tonda (mai una ceralacca vuota)
-    seal: d.seal === "custom" ? (d.seal_image ? "custom" : "round") : SEAL_FILE[d.seal] ? d.seal : "round",
+    seal: d.seal === "custom" ? (d.seal_image && customOn(c) ? "custom" : "round") : SEAL_FILE[d.seal] ? d.seal : "round",
     sealImage: d.seal_image || "",
     sealCustomInitials: !!d.seal_custom_initials,
     sealTextColor: isHex(d.seal_text_color) ? d.seal_text_color : "",
@@ -152,8 +152,8 @@ const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(pre
 /* ---------- biglietto (copertina) ---------- */
 
 export function Card({ c, t, cardTint }) {
-  const cu = customOpening(c);
-  const img = assetUrl((cu.enabled && cu.card) || c.cover.image);
+  const own = customOn(c) && c.design?.card === "custom" ? c.design.card_image : "";   // bigliettino su misura
+  const img = assetUrl(own || c.cover.image);
   const label = `${coupleTitle(c)}${c.date ? ", " + formatDate(c.date, c.lang, { dateStyle: "long" }) : ""}`;
   if (img) return <img className="cl-card cl-card--img" src={img} alt={label} />;
   const time = formatDate(c.date, c.lang, { hour: "2-digit", minute: "2-digit" });
