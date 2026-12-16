@@ -17,7 +17,7 @@ export const DEFAULT_CONFIG = {
     seal_size: 100,                             // dimensione della ceralacca, in % di quella originale (50-100)
     seal_font: "garamond",                      // iniziali sulla ceralacca: garamond | italic | script
     music_icon: "note",                         // icona della musica: note (com'era) | bars | vinyl | wave | rings
-    opening: "flaps", envelope_color: "",       // apertura: flaps (4 lembi) | doors (2 ante) | lace (busta avorio con pizzo)
+    opening: "flaps", envelope_color: "",       // apertura: flaps (4 lembi) | doors (2 ante) | lace (busta avorio con pizzo) | coast (busta azzurra Costiera)
     card: "oval", card_color: "",               // bigliettino: oval | square | floral | lace | lace-arch | none
     garland: "none", garland_color: "",         // decorazione sul bigliettino: vedi garlands.js
     background_color: "",                       // sfondo: la texture della carta resta
@@ -241,7 +241,7 @@ export const sealScale = (v) => { const n = Number(v); return Number.isFinite(n)
 export const SEAL_FONTS = [["garamond", "Garamond"], ["italic", "Corsivo"], ["script", "Calligrafico"]];
 export const MUSIC_ICONS = [["note", "Nota (com'è ora)"], ["bars", "Barre"], ["vinyl", "Vinile"], ["wave", "Onda"], ["rings", "Nota con cerchi"]];
 export const SEALS = [["round", "Tonda"], ["oval", "Ovale"], ["pearl", "Perla"], ["square", "Quadrata"]];
-export const OPENINGS = [["flaps", "Quattro lembi"], ["doors", "Due ante"], ["lace", "Busta con pizzo"]];
+export const OPENINGS = [["flaps", "Quattro lembi"], ["doors", "Due ante"], ["lace", "Busta con pizzo"], ["coast", "Busta Costiera"]];
 export const CARDS = [["oval", "Ovale"], ["square", "Quadrato"], ["floral", "Rilievo floreale"], ["lace", "Pizzo"], ["lace-arch", "Pizzo sagomato"], ["none", "Senza bigliettino"]];
 
 // toni pronti per busta, bigliettino e sfondo (chiari: la carta resta leggibile)

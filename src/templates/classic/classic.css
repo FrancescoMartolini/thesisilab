@@ -223,6 +223,11 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-p.lace.top { filter: drop-shadow(0 3px 6px rgba(60,40,20,.18)); }
 .cl-p.lace.bot { filter: drop-shadow(0 -2px 5px rgba(60,40,20,.12)); }
 .cl-intro--lace .cl-body, .clt-env:has(.cl-p.lace) .cl-body { background: #ece4d9; }
+/* busta azzurra Costiera: lembi a tutta altezza/larghezza (immagini quadrate in proporzione), i laterali sopra */
+.cl-p.coast.l { left: 0; width: 50%; }
+.cl-p.coast.r { left: 50%; width: 50%; }
+.cl-p.coast.l, .cl-p.coast.r { filter: drop-shadow(0 3px 6px rgba(40,60,90,.18)); }
+.cl-intro--coast .cl-body, .clt-env:has(.cl-p.coast) .cl-body { background: #b1c2d2; }
 /* apertura a due ante rettangolari */
 /* immagini delle clienti: ogni anta è alta quanto la busta e larga il 40% (proporzioni originali), con l'incavo per la ceralacca al centro */
 .cl-door { top: 0; height: 100%; width: 40%; background-size: 100% 100%; background-repeat: no-repeat;
@@ -361,3 +366,5 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .clt-seal--initials span { font-size: 22cqw; }
 .clt-seal--initials.cl-seal-font--italic span { font-size: 25cqw; }
 .clt-seal--initials.cl-seal-font--script span { font-size: 32cqw; }
+/* miniatura della busta Costiera: la carta azzurra è più scura delle altre, così il rosa cipria resta alla pari */
+.clt-env:has(.cl-p.coast) > div:not(.clt-seal) { filter: brightness(1.13); }

@@ -36,7 +36,7 @@ export function designOf(c) {
     sealFont: ["garamond", "italic", "script"].includes(d.seal_font) ? d.seal_font : "garamond",
     sealScale: d.seal_size === "" || d.seal_size == null ? 1 : sealScale(d.seal_size),
     musicIcon: ["bars", "vinyl", "wave", "rings"].includes(d.music_icon) ? d.music_icon : "note",
-    opening: ["doors", "lace"].includes(d.opening) ? d.opening : "flaps",
+    opening: ["doors", "lace", "coast"].includes(d.opening) ? d.opening : "flaps",
     card: d.card in CARD_FILE ? d.card : "oval",
     garland: d.garland || "none",
     sealTint: isHex(d.seal_color) ? { color: d.seal_color, op: 1 } : tinted ? { color: accent, op: 1 } : null,
@@ -212,6 +212,9 @@ export function Envelope({ d }) {
     : d.opening === "lace"
       // busta avorio: prima i lembi laterali, poi quello in basso, sopra tutti quello col pizzo
       ? ["l", "r", "bot", "top"].map((k) => [`lace-${k}.webp`, `cl-p lace ${k}`])
+      : d.opening === "coast"
+        // busta azzurra in rilievo (limoni, borgo, barca, conchiglie): i lembi laterali stanno sopra quelli in alto e in basso
+        ? ["top", "bot", "l", "r"].map((k) => [`coast-${k}.webp`, `cl-p coast ${k}`])
       : ["top", "bot", "l", "r"].map((k) => [`${k}.webp`, `cl-p ${k}`]);
   return parts.map(([file, cls]) => { const p = tintProps(file, d.envTint, cls); return <div key={cls} className={p.className} style={p.style} />; });
 }
