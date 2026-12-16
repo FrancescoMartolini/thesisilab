@@ -225,6 +225,11 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-p.l, .cl-p.r { top: 0; height: 100%; filter: drop-shadow(0 4px 8px rgba(60,30,20,.2)); transition: transform 1.5s cubic-bezier(.65,0,.3,1), opacity .6s ease .8s; }
 .cl-p.l { left: 9.46%; width: 40.94%; transform-origin: left center; }
 .cl-p.r { left: 49.6%; width: 41.59%; transform-origin: right center; }
+/* quattro lembi: la busta è solo l'area dei lembi laterali (nelle immagini originali vanno dal 9.46% al 91.19%),
+   allargata a tutta la busta 9:16; i lembi in alto e in basso si tagliano ai lati della stessa misura */
+.cl-p.l { left: 0; width: 50.09%; }
+.cl-p.r { left: 49.11%; width: 50.89%; }
+.cl-p.top:not(.lace):not(.coast), .cl-p.bot:not(.lace):not(.coast) { left: -11.575%; width: 122.35%; clip-path: inset(0 8.81% 0 9.46%); }
 .cl-intro.open .cl-p.top { transform: translateY(-105%); opacity: 0; }
 .cl-intro.open .cl-p.bot { transform: translateY(105%); opacity: 0; }
 .cl-intro.open .cl-p.l { transform: rotateY(-115deg); opacity: 0; }
@@ -239,8 +244,10 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 /* immagini delle clienti: ogni anta è alta quanto la busta e larga il 40% (proporzioni originali), con l'incavo per la ceralacca al centro */
 .cl-door { top: 0; height: 100%; width: 40%; background-size: 100% 100%; background-repeat: no-repeat;
   filter: drop-shadow(0 4px 10px rgba(60,30,20,.22)); transition: transform 1.6s cubic-bezier(.65,0,.3,1) .1s, opacity .7s ease .9s; }
-.cl-door.l { left: 10%; transform-origin: left center; }
-.cl-door.r { right: 10%; transform-origin: right center; }
+/* due ante: a tutta larghezza, senza le strisce ai lati */
+.cl-door { width: 50%; }
+.cl-door.l { left: 0; transform-origin: left center; }
+.cl-door.r { right: 0; transform-origin: right center; }
 .cl-intro.open .cl-door.l { transform: rotateY(-100deg); opacity: 0; }
 .cl-intro.open .cl-door.r { transform: rotateY(100deg); opacity: 0; }
 .cl-seal {
