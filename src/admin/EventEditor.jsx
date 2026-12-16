@@ -221,6 +221,11 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
 
         <Section title="Stile del biglietto" open>
           <CustomDesign {...ctx} />
+          {!c.design.custom.enabled && <>
+          <StyleChoice title="Apertura della busta" options={OPENINGS} value={c.design.opening} onChange={(v) => set("design.opening", v)}
+            thumb={(v) => <EnvelopeThumb config={c} opening={v} />} />
+          <ColorChoice label="Colore della busta" value={c.design.envelope_color} presets={PAPER_PRESETS} onChange={(v) => set("design.envelope_color", v)} />
+          </>}
           {(!c.design.custom.enabled || c.design.custom.seal) && <>
           <StyleChoice title="Ceralacca" options={SEALS} value={c.design.seal} onChange={(v) => set("design.seal", v)}
             thumb={(v) => <SealThumb config={c} shape={v} />} />
@@ -238,9 +243,6 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
           </>}
 
           {!c.design.custom.enabled && <>
-          <StyleChoice title="Apertura della busta" options={OPENINGS} value={c.design.opening} onChange={(v) => set("design.opening", v)}
-            thumb={(v) => <EnvelopeThumb config={c} opening={v} />} />
-          <ColorChoice label="Colore della busta" value={c.design.envelope_color} presets={PAPER_PRESETS} onChange={(v) => set("design.envelope_color", v)} />
 
           <StyleChoice title="Bigliettino" options={CARDS} value={c.design.card} onChange={(v) => set("design.card", v)}
             thumb={(v) => <CardThumb config={c} patch={{ card: v }} />} />
