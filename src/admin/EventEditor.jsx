@@ -224,14 +224,17 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
           {(!c.design.custom.enabled || c.design.custom.seal) && <>
           <StyleChoice title="Ceralacca" options={SEALS} value={c.design.seal} onChange={(v) => set("design.seal", v)}
             thumb={(v) => <SealThumb config={c} shape={v} />} />
-          {c.design.seal !== "pearl"
+          {c.design.seal === "custom" && <CustomSeal {...ctx} />}
+          {c.design.seal === "custom" && !c.design.seal_custom_initials ? null : c.design.seal !== "pearl"
             ? <StyleChoice title="Font delle iniziali" options={SEAL_FONTS} value={c.design.seal_font || "garamond"} onChange={(v) => set("design.seal_font", v)}
                 thumb={(v) => <SealFontThumb config={c} font={v} />} />
             : <p className="adm-muted adm-small">La ceralacca con perla non ha iniziali.</p>}
           <Range label="Dimensione della ceralacca" min={SEAL_SIZE_MIN} max={SEAL_SIZE_MAX} step={5} unit="%"
             value={c.design.seal_size ?? 100} onChange={(v) => set("design.seal_size", v)}
             hint={c.intro.enabled ? "100% è la misura originale. Mentre la regoli, l'anteprima mostra la busta chiusa." : "Si vede solo con «Busta con sigillo all'apertura» attiva (sezione Copertina e apertura)."} />
-          <ColorChoice label="Colore della ceralacca" value={c.design.seal_color} presets={INK_PRESETS} onChange={(v) => set("design.seal_color", v)} />
+          {c.design.seal === "custom"
+            ? c.design.seal_custom_initials && <ColorChoice label="Colore delle iniziali" value={c.design.seal_text_color} presets={[["#f7f1e8", "Avorio"], ["#c9a227", "Oro"], ...INK_PRESETS]} autoLabel="Avorio" onChange={(v) => set("design.seal_text_color", v)} />
+            : <ColorChoice label="Colore della ceralacca" value={c.design.seal_color} presets={INK_PRESETS} onChange={(v) => set("design.seal_color", v)} />}
           </>}
 
           {!c.design.custom.enabled && <>
@@ -498,6 +501,29 @@ function CustomDesign({ c, set, upload }) {
           </p>
           {state.active && <p className="adm-muted adm-small">Busta completa: premi «Rivedi l'apertura» nell'anteprima per provarla.</p>}
         </>}
+    </div>
+  );
+}
+
+/** Ceralacca su misura: immagine caricata da The Sisi Lab al posto delle forme pronte. */
+function CustomSeal({ c, set, upload }) {
+  return (
+    <div className="ed-custom">
+      {!c.design.seal_image && <p className="ed-warn">Carica l'immagine: finché manca, gli ospiti vedono la ceralacca tonda.</p>}
+      <details className="ed-guide" open={!c.design.seal_image}>
+        <summary>Come preparare la ceralacca</summary>
+        <ol>
+          <li><b>Fotografia o scansione dall'alto</b>, con luce morbida e uniforme: niente ombra della ceralacca sul fondo (la aggiunge l'invito).</li>
+          <li><b>Ritagliata a filo, PNG con sfondo trasparente</b> (va bene anche WebP). Il JPG avrebbe un riquadro bianco attorno.</li>
+          <li><b>Almeno 800 × 800 px</b>, centrata in un'immagine quadrata con pochissimo margine: sul telefono è larga circa 4 cm e deve restare nitida.</li>
+          <li><b>Il colore è quello della foto</b>: qui non si ricolora. Per un altro colore, caricate un'altra immagine.</li>
+          <li>Se il monogramma è già impresso nella cera, lasciate spento «Scrivi le iniziali sopra».</li>
+        </ol>
+      </details>
+      <CustomImageField label="Immagine della ceralacca" path="design.seal_image" alpha c={c} set={set} upload={upload}
+        hint="Si vede al centro della busta chiusa; gli ospiti la toccano per aprire. La misura si regola con «Dimensione della ceralacca» qui sotto." />
+      <Toggle label="Scrivi le iniziali sopra" checked={!!c.design.seal_custom_initials} onChange={(v) => set("design.seal_custom_initials", v)} />
+      <p className="adm-muted adm-small">Acceso solo se la ceralacca è liscia al centro: le iniziali degli sposi si scrivono sopra, nel font e nel colore scelti qui sotto.</p>
     </div>
   );
 }

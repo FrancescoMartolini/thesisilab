@@ -14,6 +14,7 @@ const NATIVE_PINK_CARD = new Set(["oval", "square", "floral"]);
 const PINK_SEAL_FILE = { round: "thumb-seal-round.webp", square: "thumb-seal-square.webp" };
 
 function pinkSeal(d, cls) {
+  if (d.seal === "custom") return sealProps(d, cls);   // ceralacca caricata: si mostra com'è
   const p = sealProps({ ...d, sealTint: d.seal === "pearl" ? { color: "#efd3d5", op: 1 } : null }, cls);
   if (PINK_SEAL_FILE[d.seal]) p.style["--img"] = `url("${A(PINK_SEAL_FILE[d.seal])}")`;
   p.style["--cl-wax"] = "#b8878b";
@@ -31,6 +32,7 @@ const withDesign = (config, patch) => {
 
 export function SealThumb({ config, shape }) {
   const d = designOf(withDesign(config, { seal: shape }));
+  if (shape === "custom" && d.seal !== "custom") return <span className="clt-seal clt-seal--empty">Carica</span>;
   const p = pinkSeal(d, `clt-seal clt-seal--${d.seal}`);
   return <span className={p.className} style={p.style} />;
 }
@@ -40,6 +42,7 @@ export function SealFontThumb({ config, font }) {
   const c = withDesign(config, { seal_font: font });
   const d = designOf(c);
   const shape = d.seal === "pearl" ? "round" : d.seal;      // la perla non ha iniziali: mostro la tonda
+  if (shape === "custom" && !d.sealCustomInitials) return <span className="clt-seal clt-seal--empty">Senza iniziali</span>;
   const p = pinkSeal({ ...d, seal: shape }, `clt-seal clt-seal--${shape} clt-seal--initials cl-seal-font--${font}`);
   return <span className={p.className} style={p.style}><span>{initialsOf(c) || "AL"}</span></span>;
 }

@@ -32,7 +32,11 @@ export function designOf(c) {
   const paper = (x) => (isHex(x) ? { color: x, op: 0.85 } : tinted ? { color: `color-mix(in srgb, ${accent} 62%, #8c8c8c)`, op: 0.72 } : null);
   return {
     accent, tinted,
-    seal: SEAL_FILE[d.seal] ? d.seal : "round",
+    // "custom" vale solo con l'immagine caricata: senza, resta la tonda (mai una ceralacca vuota)
+    seal: d.seal === "custom" ? (d.seal_image ? "custom" : "round") : SEAL_FILE[d.seal] ? d.seal : "round",
+    sealImage: d.seal_image || "",
+    sealCustomInitials: !!d.seal_custom_initials,
+    sealTextColor: isHex(d.seal_text_color) ? d.seal_text_color : "",
     sealFont: ["garamond", "italic", "script"].includes(d.seal_font) ? d.seal_font : "garamond",
     sealScale: d.seal_size === "" || d.seal_size == null ? 1 : sealScale(d.seal_size),
     musicIcon: ["bars", "vinyl", "wave", "rings"].includes(d.music_icon) ? d.music_icon : "note",
@@ -75,7 +79,17 @@ export const CARD_FILE = {
 };
 
 /** Ceralacca: className + style (colore, maschera, riflessi). */
+/** La ceralacca scelta ha le iniziali scritte sopra? */
+export const sealHasInitials = (d) => (d.seal === "custom" ? d.sealCustomInitials : SEAL_HAS_INITIALS[d.seal]);
+
 export function sealProps(d, extraClass) {
+  if (d.seal === "custom") {
+    // immagine caricata: si usa così com'è (niente colore sovrapposto), le iniziali solo se richieste
+    return {
+      className: `cl-tint ${extraClass} cl-seal--custom`,
+      style: { "--img": `url("${assetUrl(d.sealImage)}")`, ...(d.sealTextColor ? { "--seal-text": d.sealTextColor } : {}) },
+    };
+  }
   const light = d.sealTint && SEAL_LIGHT[d.seal];
   const p = tintProps(light || SEAL_FILE[d.seal], d.sealTint, `${extraClass} ${light ? "is-light" : ""}`, SEAL_MASK[d.seal]);
   const gloss = light ? SEAL_LIGHT_GLOSS[d.seal] : SEAL_GLOSS[d.seal];
@@ -203,7 +217,7 @@ function Intro({ c, t, onOpen, onDone }) {
       {tap
         ? <button className="cl-tap" type="button" aria-label={t.open_aria} onClick={go} />
         : <button className={seal.className} style={seal.style} type="button" aria-label={t.open_aria} onClick={go}>
-            {SEAL_HAS_INITIALS[d.seal] && <span aria-hidden="true">{initialsOf(c)}</span>}
+            {sealHasInitials(d) && <span aria-hidden="true">{initialsOf(c)}</span>}
           </button>}
       <p className={`cl-hint ${tap ? "cl-hint--tap" : ""}`} aria-hidden="true">{tap ? t.open_tap : t.open}</p>
       <button className="cl-skip" type="button" onClick={finish}>{t.skip}</button>

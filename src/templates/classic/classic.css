@@ -429,3 +429,12 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-intro.open .cl-tap { pointer-events: none; }
 .cl-hint.cl-hint--tap { top: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); left: 50%; right: auto; transform: translateX(-50%);
   width: max-content; max-width: 90%; padding: 6px 16px; border-radius: 999px; background: rgba(247,241,232,.82); pointer-events: none; }
+
+/* ---------- ceralacca su misura (design.seal = "custom", immagine caricata dall'Admin) ----------
+   Riquadro quadrato, immagine intera dentro (contain): va bene tonda, ovale o sagomata. Nessun colore sovrapposto. */
+.cl-seal--custom, .clt-seal--custom { aspect-ratio: 1; background-image: var(--img); }
+.cl-seal--custom ~ .cl-hint { --seal-half: calc(var(--seal-base) * .5); }
+.cl-intro--doors .cl-seal--custom ~ .cl-hint { --seal-half: calc(var(--env-h) * .13 * .5); }
+.cl-seal--custom span, .clt-seal--custom span { color: var(--seal-text, #f7f1e8); text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.clt-seal--empty { display: grid; place-items: center; aspect-ratio: 1; width: 58px; border: 1px dashed rgba(46,46,46,.35); border-radius: 50%;
+  font-size: .7rem; font-style: italic; color: #6b6b6b; text-align: center; filter: none; line-height: 1.1; padding: 4px; }
