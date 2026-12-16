@@ -72,7 +72,9 @@ export const DEFAULT_CONFIG = {
     opening: "flaps", envelope_color: "",       // apertura: flaps (4 lembi) | doors (2 ante) | lace (busta avorio con pizzo) | coast (busta azzurra Costiera)
     card: "oval", card_color: "",               // bigliettino: oval | square | floral | lace | lace-arch | none | custom (immagine caricata)
     card_image: "",                             // bigliettino su misura (/api/assets/<id>), usato con card "custom"
-    garland: "none", garland_color: "",         // decorazione sul bigliettino: vedi garlands.js
+    garland: "none", garland_color: "",         // decorazione sul bigliettino: vedi garlands.js | custom (immagine caricata)
+    garland_image: "",                          // ghirlanda su misura (/api/assets/<id>), usata con garland "custom"
+    garland_recolor: false,                     // ghirlanda su misura: colorarla col colore della ghirlanda (true) o lasciarla com'è
     background_color: "",                       // sfondo: la texture della carta resta
     // flag "Su misura": acceso = busta (custom.*), ceralacca (seal "custom") e bigliettino (card "custom") caricati da The Sisi Lab.
     // Spento = solo le scelte pronte: le immagini caricate restano salvate ma non si usano.
@@ -311,6 +313,7 @@ export const CARDS = [["oval", "Ovale"], ["square", "Quadrato"], ["floral", "Ril
 export const customOn = (c) => !!c?.design?.custom?.enabled;
 /** Forma davvero usata: "custom" solo col flag acceso e l'immagine caricata, altrimenti la forma pronta di riserva. */
 export const effectiveSeal = (c) => (c.design.seal === "custom" && !(customOn(c) && c.design.seal_image) ? "round" : c.design.seal);
+export const effectiveGarland = (c) => (c.design.garland === "custom" && !(customOn(c) && c.design.garland_image) ? "none" : c.design.garland || "none");
 export const effectiveCard = (c) => (c.design.card === "custom" && !(customOn(c) && c.design.card_image) ? "oval" : c.design.card);
 
 // toni pronti per busta, bigliettino e sfondo (chiari: la carta resta leggibile)

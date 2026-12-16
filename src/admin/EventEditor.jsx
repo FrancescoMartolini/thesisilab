@@ -3,7 +3,7 @@ import { api, uploadBlob, ApiError } from "../lib/api.js";
 import {
   normalizeConfig, coupleTitle, assetUrl, newId, ACCENT_PRESETS, DRESS_PRESETS, MAX_DRESS_COLORS, parseHex, readableAccent, mapsLinkStatus,
   SEALS, SEAL_FONTS, SEAL_SIZE_MIN, SEAL_SIZE_MAX, MUSIC_ICONS, OPENINGS, CARDS, PAPER_PRESETS, INK_PRESETS, lightBackground,
-  CUSTOM_STRUCTURES, CUSTOM_ORDERS, CUSTOM_PARTS, customOpening, customOn, effectiveSeal, effectiveCard,
+  CUSTOM_STRUCTURES, CUSTOM_ORDERS, CUSTOM_PARTS, customOpening, customOn, effectiveSeal, effectiveCard, effectiveGarland,
 } from "../templates/classic/defaults.js";
 import { GARLANDS } from "../templates/classic/garlands.js";
 import { MAP_MODES, mapMode, wantedMaps, fitView, parseCoords, coordsFromMapsUrl, coordsText, routeWanted, savedRoute, routeKey, locatedPlaces } from "../templates/classic/maps.js";
@@ -190,6 +190,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
   const flag = customOn(c);
   const sealSel = flag ? c.design.seal : effectiveSeal(c);
   const cardSel = flag ? c.design.card : effectiveCard(c);
+  const garlandSel = flag ? c.design.garland : effectiveGarland(c);
 
   return (
     <div className="ed">
@@ -252,9 +253,11 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
           {cardSel === "custom" ? <CustomCard {...ctx} /> : <>
           {cardSel !== "none" && <ColorChoice label="Colore del bigliettino" value={c.design.card_color} presets={PAPER_PRESETS} onChange={(v) => set("design.card_color", v)} />}
 
-          <StyleChoice title="Ghirlanda sul bigliettino" options={GARLANDS.map((g) => [g.id, g.label])} value={c.design.garland} onChange={(v) => set("design.garland", v)}
+          <StyleChoice title="Ghirlanda sul bigliettino" options={[...GARLANDS.map((g) => [g.id, g.label]), ...(flag ? [["custom", "Su misura"]] : [])]}
+            value={garlandSel} onChange={(v) => set("design.garland", v)}
             thumb={(v) => <CardThumb config={c} patch={{ garland: v }} />} />
-          {c.design.garland !== "none" && <ColorChoice label="Colore della ghirlanda" value={c.design.garland_color} presets={INK_PRESETS} autoLabel="Come la pagina" onChange={(v) => set("design.garland_color", v)} />}
+          {garlandSel === "custom" && <CustomGarland {...ctx} />}
+          {garlandSel !== "none" && (garlandSel !== "custom" || c.design.garland_recolor) && <ColorChoice label="Colore della ghirlanda" value={c.design.garland_color} presets={INK_PRESETS} autoLabel="Come la pagina" onChange={(v) => set("design.garland_color", v)} />}
           </>}
 
           <h3 className="ed-sub">Sfondo</h3>
@@ -546,6 +549,30 @@ function CustomCard({ c, set, upload }) {
       </details>
       <CustomImageField label="Fronte del bigliettino" path="design.card_image" c={c} set={set} upload={upload}
         hint="Compare dentro la busta mentre si apre e poi in cima all'invito, al posto del bigliettino con i testi." />
+    </div>
+  );
+}
+
+/** Ghirlanda su misura: immagine caricata da The Sisi Lab, disegnata sopra il bigliettino scelto. */
+function CustomGarland({ c, set, upload }) {
+  return (
+    <div className="ed-custom">
+      {!c.design.garland_image && <p className="ed-warn">Carica l'immagine: finché manca, il bigliettino resta senza ghirlanda.</p>}
+      <details className="ed-guide" open={!c.design.garland_image}>
+        <summary>Come preparare la ghirlanda</summary>
+        <ol>
+          <li><b>Tavola verticale 2:3</b>, per esempio 1000 × 1500 px: le stesse proporzioni del bigliettino. La ghirlanda si adatta da sola alla cornice di ogni bigliettino.</li>
+          <li><b>PNG con sfondo trasparente</b> (va bene anche WebP): solo la ghirlanda, niente carta sotto.</li>
+          <li><b>Centro libero</b>: lasciate vuota più o meno la fascia tra un terzo e tre quarti dell'altezza, dove vanno nomi, frase e data.</li>
+          <li><b>Se volete ricolorarla dall'Admin</b>, disegnatela in un solo colore pieno: con «Usa il colore della ghirlanda» conta solo la forma, i toni si perdono. Per un acquerello o più colori, lasciatelo spento.</li>
+        </ol>
+      </details>
+      <CustomImageField label="Immagine della ghirlanda" path="design.garland_image" alpha c={c} set={set} upload={upload}
+        hint="Si vede sul bigliettino, dentro la busta e in cima all'invito. Funziona con tutti i bigliettini pronti (non con quello «Su misura», che ha già il suo disegno)." />
+      <Toggle label="Usa il colore della ghirlanda" checked={!!c.design.garland_recolor} onChange={(v) => set("design.garland_recolor", v)} />
+      <p className="adm-muted adm-small">{c.design.garland_recolor
+        ? "La ghirlanda prende il colore scelto qui sotto: conta solo la sua forma."
+        : "Spento: la ghirlanda si vede con i suoi colori, così com'è."}</p>
     </div>
   );
 }

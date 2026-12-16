@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { RsvpPage } from "../../rsvp/index.js";
 import {
   TEXTS, normalizeConfig, coupleTitle, initialsOf, romeDate, formatDate, rsvpFields, assetUrl,
-  readableAccent, sealScale, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS, lightBackground, customOpening, customOn,
+  readableAccent, sealScale, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS, lightBackground, customOpening, customOn, effectiveGarland,
 } from "./defaults.js";
 import { garlandSvg } from "./garlands.js";
 import { mapMode, wantedMaps, placeCoords, projectPoint, pointsInside, directionLinks, formatKm, roundMinutes } from "./maps.js";
@@ -42,7 +42,9 @@ export function designOf(c) {
     musicIcon: ["bars", "vinyl", "wave", "rings"].includes(d.music_icon) ? d.music_icon : "note",
     opening: ["doors", "lace", "coast"].includes(d.opening) ? d.opening : "flaps",
     card: d.card in CARD_FILE ? d.card : "oval",
-    garland: d.garland || "none",
+    garland: effectiveGarland(c),          // "custom" solo col flag "Su misura" acceso e l'immagine caricata
+    garlandImage: d.garland_image || "",
+    garlandRecolor: !!d.garland_recolor,
     sealTint: isHex(d.seal_color) ? { color: d.seal_color, op: 1 } : tinted ? { color: accent, op: 1 } : null,
     envTint: paper(d.envelope_color),
     cardTint: paper(d.card_color),
@@ -159,11 +161,14 @@ export function Card({ c, t, cardTint }) {
   const time = formatDate(c.date, c.lang, { hour: "2-digit", minute: "2-digit" });
   const d = designOf(c);
   const svg = garlandSvg(d.garland);
+  const ownG = d.garland === "custom";   // ghirlanda caricata: immagine (com'è, o colorata con una maschera)
   const tint = cardTint !== undefined ? cardTint : d.cardTint;   // le miniature dell'Admin forzano il rosa
-  const tp = tintProps(CARD_FILE[d.card], CARD_FILE[d.card] ? tint : null, `cl-card cl-card--${d.card} ${svg ? "cl-card--garland" : ""}`);
+  const tp = tintProps(CARD_FILE[d.card], CARD_FILE[d.card] ? tint : null, `cl-card cl-card--${d.card} ${svg || ownG ? "cl-card--garland" : ""}`);
   return (
     <div className={tp.className} role="img" aria-label={label} style={{ ...tp.style, "--cl-garland": d.garlandColor }}>
       {svg && <div className="cl-garland" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />}
+      {ownG && <div className={`cl-garland cl-garland--img ${d.garlandRecolor ? "is-recolor" : ""}`} aria-hidden="true"
+        style={{ "--g-img": `url("${assetUrl(d.garlandImage)}")` }} />}
       <div className="cl-card-in">
         <p className="cl-card-names">
           <span>{c.couple.name1 || "Nome"}</span>
