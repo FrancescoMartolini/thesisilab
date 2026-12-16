@@ -13,10 +13,11 @@ export const MAP_MODES = [
   ["none", "Nessuna mappa (solo i pulsanti)"],
 ];
 
-// dimensioni logiche dell'immagine (scaricata @2x): 3:2 per la mappa unica, 16:9 dentro le card
-export const MAP_SIZE = { combined: [640, 440], separate: [640, 360] };
-const PAD = 84;        // margine attorno ai luoghi, in px logici: il segnaposto sale sopra il punto
-const MAX_ZOOM = 15;   // un luogo solo: quartiere ben leggibile
+// Dimensioni logiche dell'immagine (scaricata @2x), vicine alla larghezza vera su telefono (~340-400 px):
+// così nomi di vie e paesi restano alla loro misura e si leggono. Più grandi verrebbero rimpicciolite e illeggibili.
+export const MAP_SIZE = { combined: [400, 300], separate: [360, 220] };
+const PAD = 64;        // margine attorno ai luoghi, in px logici: il segnaposto e la sua etichetta salgono sopra il punto
+const MAX_ZOOM = 14;   // un luogo solo: si vedono le strade attorno e il nome del paese
 const TILE = 512;
 
 /** "none" | "combined" | "separate". Gli inviti creati prima avevano solo places.map (true/false). */
@@ -80,6 +81,11 @@ export function projectPoint(p, map) {
     left: ((wx(p.lng) - wx(lng)) * s + map.w / 2) / map.w * 100,
     top: ((wy(p.lat) - wy(lat)) * s + map.h / 2) / map.h * 100,
   };
+}
+
+/** true se tutti i punti cadono dentro l'immagine (con un po' di margine): allora i segnaposti sono al posto giusto anche se l'immagine è di una versione precedente. */
+export function pointsInside(points, map) {
+  return points.every((p) => { const { left, top } = projectPoint(p, map); return left >= 4 && left <= 96 && top >= 8 && top <= 97; });
 }
 
 /** Firma di una mappa: se cambia (luoghi spostati, modalità diversa) l'immagine va rigenerata. */

@@ -45,7 +45,7 @@
     "ACCESS_AUD": "",
     // facoltativo, secondo controllo oltre alla policy di Access: "nome1@esempio.it,nome2@esempio.it"
     "ADMIN_EMAILS": "",
-    // stile delle mappe dei luoghi creato in Mapbox Studio: "utente/id-stile". Vuoto = mapbox/light-v11
+    // stile delle mappe dei luoghi creato in Mapbox Studio: "utente/id-stile". Vuoto = mapbox/streets-v12
     // (il token va come secret: npx wrangler secret put MAPBOX_TOKEN — vedi README → "Mappe dei luoghi")
     "MAPBOX_STYLE": ""
   }

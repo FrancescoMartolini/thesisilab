@@ -41,7 +41,7 @@
  *   SESSION_SECRET   stringa casuale lunga per firmare i token di sessione
  *   ALLOWED_ORIGINS  (facoltativa) origini extra ammesse via CORS, separate da virgola
  *   MAPBOX_TOKEN     (facoltativa) token Mapbox per le mappe dei luoghi. Senza, l'invito mostra solo i pulsanti dei navigatori
- *   MAPBOX_STYLE     (var, facoltativa) stile della mappa "utente/id-stile" creato in Mapbox Studio. Vuoto = mapbox/light-v11
+ *   MAPBOX_STYLE     (var, facoltativa) stile della mappa "utente/id-stile" creato in Mapbox Studio. Vuoto = mapbox/streets-v12
  * Cloudflare Access (vars in wrangler.jsonc). Se ACCESS_AUD è impostato, ogni /api/admin/* richiede il JWT di Access:
  *   ACCESS_TEAM_DOMAIN  es. "thesisilab.cloudflareaccess.com"
  *   ACCESS_AUD          "Application Audience (AUD) Tag" dell'applicazione Access
@@ -555,7 +555,7 @@ async function staticMap(env, url) {
   const ok = c.length === 2 && c.every(Number.isFinite) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 85
     && Number.isFinite(zoom) && zoom >= 0 && zoom <= 20 && [w, h].every((n) => Number.isInteger(n) && n >= 100 && n <= 1280);
   if (!ok) return json({ error: "validation" }, 422);
-  const style = MAPBOX_STYLE_RE.test(env.MAPBOX_STYLE || "") ? env.MAPBOX_STYLE : "mapbox/light-v11";
+  const style = MAPBOX_STYLE_RE.test(env.MAPBOX_STYLE || "") ? env.MAPBOX_STYLE : "mapbox/streets-v12";
   // attribution testuale: la scrive l'invito sotto la mappa; il logo Mapbox resta nell'immagine
   const api = `https://api.mapbox.com/styles/v1/${style}/static/${c[0]},${c[1]},${zoom},0/${w}x${h}@2x`
     + `?attribution=false&logo=true&access_token=${encodeURIComponent(env.MAPBOX_TOKEN)}`;

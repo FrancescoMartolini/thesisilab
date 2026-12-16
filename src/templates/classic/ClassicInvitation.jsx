@@ -5,7 +5,7 @@ import {
   readableAccent, sealScale, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS, lightBackground,
 } from "./defaults.js";
 import { garlandSvg } from "./garlands.js";
-import { mapMode, wantedMaps, placeCoords, projectPoint, directionLinks } from "./maps.js";
+import { mapMode, wantedMaps, placeCoords, projectPoint, pointsInside, directionLinks } from "./maps.js";
 import "./classic.css";
 
 /**
@@ -392,23 +392,27 @@ export function Places({ c, t }) {
   const items = c.places.items.filter((p) => p.name || p.address);
   if (!items.length) return null;
   const mode = mapMode(c);
-  const maps = wantedMaps(c).filter((m) => m.fresh);
+  // un'immagine già creata resta visibile finché i luoghi ci stanno dentro (anche se va rigenerata): l'invito online non perde la mappa
+  const maps = wantedMaps(c).filter((m) => m.image?.url && pointsInside(m.points, m.image));
   const combined = mode === "combined" ? maps[0] : null;
+  const located = c.places.items.filter((p) => (p.name || p.address) && placeCoords(p));   // stesso ordine dei punti della mappa
   const numbered = !!combined && combined.points.length > 1;   // più luoghi sulla stessa mappa: 1, 2, 3…
-  const pinOf = (p) => combined?.points.findIndex((x) => { const at = placeCoords(p); return at && x.lat === at.lat && x.lng === at.lng; }) ?? -1;
+  const tag = (p) => p.label || p.name || p.address;
   return (
     <section className="cl-section" aria-labelledby="cl-places">
       <h2 id="cl-places" className="cl-title">{c.places.title || t.places}</h2>
-      {combined && <PlacesMap map={combined.image} points={combined.points} labels={numbered ? combined.points.map((_, i) => String(i + 1)) : [initialsOf(c)]}
+      {combined && <PlacesMap map={combined.image} points={combined.points}
+        pins={numbered ? located.map((_, i) => String(i + 1)) : [initialsOf(c)]}
+        tags={numbered ? located.map(tag) : [located[0]?.name || tag(located[0] || {})]}
         alt={`${t.map_title}: ${items.map((p) => p.name || p.address).join(", ")}`} />}
       <div className="cl-places">
         {c.places.items.map((p, i) => {
           if (!p.name && !p.address) return null;
           const own = mode === "separate" ? maps.find((m) => m.path === `places.items.${i}.map_image`) : null;
-          const n = numbered ? pinOf(p) : -1;
+          const n = numbered ? located.indexOf(p) : -1;
           return (
             <article key={i} className="cl-place">
-              {own && <PlacesMap map={own.image} points={own.points} labels={[initialsOf(c)]} alt={`${t.map_title}: ${p.name || p.address}`} small />}
+              {own && <PlacesMap map={own.image} points={own.points} pins={[initialsOf(c)]} tags={[p.name || p.address]} alt={`${t.map_title}: ${p.name || p.address}`} small />}
               {p.label && <h3>{n >= 0 && <span className="cl-pin-no" aria-hidden="true">{n + 1}</span>}{p.label}</h3>}
               {p.time && <p className="cl-place-time">{p.time}</p>}
               <p><strong>{p.name}</strong>{p.address && <><br />{p.address}</>}</p>
@@ -421,20 +425,26 @@ export function Places({ c, t }) {
   );
 }
 
-/** Immagine della mappa (generata una volta dall'Admin) con i segnaposti disegnati sopra. Nessun iframe: non blocca lo scroll. */
-function PlacesMap({ map, points, labels, alt, small }) {
+/**
+ * Immagine della mappa (generata una volta dall'Admin) con segnaposti ed etichette disegnati sopra.
+ * Nessun iframe: non blocca lo scroll. L'etichetta va a sinistra del segnaposto se il luogo è vicino al bordo destro.
+ */
+function PlacesMap({ map, points, pins, tags, alt, small }) {
   return (
     <figure className={`cl-map${small ? " cl-map--small" : ""}`}>
       <div className="cl-map-frame" style={{ aspectRatio: `${map.w} / ${map.h}` }}>
         <img src={assetUrl(map.url)} alt={alt} loading="lazy" decoding="async" width={map.w} height={map.h} />
         {points.map((pt, i) => {
           const { left, top } = projectPoint(pt, map);
-          const label = labels[i] ?? labels[0] ?? "";
+          const label = pins[i] ?? pins[0] ?? "";
           return (
-            <svg key={i} className="cl-pin" viewBox="0 0 40 52" aria-hidden="true" style={{ left: `${left}%`, top: `${top}%` }}>
-              <path d="M20 51C20 51 3 31.5 3 19.5a17 17 0 0 1 34 0C37 31.5 20 51 20 51Z" />
-              <text x="20" y="25" className={/^\d+$/.test(label) ? "is-num" : ""}>{label}</text>
-            </svg>
+            <div key={i} className={`cl-pin-at${left > 58 ? " is-left" : ""}`} style={{ left: `${left}%`, top: `${top}%` }} aria-hidden="true">
+              <svg className="cl-pin" viewBox="0 0 40 52">
+                <path d="M20 51C20 51 3 31.5 3 19.5a17 17 0 0 1 34 0C37 31.5 20 51 20 51Z" />
+                <text x="20" y="25" className={/^\d+$/.test(label) ? "is-num" : ""}>{label}</text>
+              </svg>
+              {tags?.[i] && <span className="cl-pin-tag">{tags[i]}</span>}
+            </div>
           );
         })}
       </div>
