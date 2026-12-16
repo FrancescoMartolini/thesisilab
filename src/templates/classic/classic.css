@@ -57,7 +57,7 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-card--floral { aspect-ratio: 970 / 1211; }
 .cl-card--lace { aspect-ratio: 1013 / 1460; }
 .cl-card--lace-arch { aspect-ratio: 889 / 1499; }
-.cl-icard .cl-card--lace-arch { width: min(76vw, 400px, calc(74dvh * .593)); }
+.cl-icard .cl-card--lace-arch { width: min(76vw, 400px, calc(74dvh * .593), calc(var(--env-w) * .9)); }
 .cl-hero .cl-card--lace-arch { width: min(78vw, 400px); }
 .cl-card--floral .cl-card-in { inset: 23% 22% 19%; --k: .95; }
 .cl-card--lace .cl-card-in { inset: 15% 16% 15%; }
@@ -200,12 +200,22 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 }
 .cl-intro.done { opacity: 0; pointer-events: none; }
 /* tutte le buste sono in 9:16: intere al centro dello schermo, appoggiate sulla carta (le immagini dei lembi si adattano) */
-.cl-intro { --env-w: min(calc(min(100vw, 560px) * .94), calc(94dvh * 9 / 16)); --env-h: calc(var(--env-w) * 16 / 9); }
+/* la busta sta nello spazio sopra «Salta l'introduzione» (che non la copre mai): larga al massimo il 92% dello schermo,
+   alta al massimo lo spazio libero; --env-cy è il suo centro, che usano anche ceralacca, scritta e bigliettino */
+.cl-intro {
+  --skip-h: calc(76px + env(safe-area-inset-bottom, 0px));
+  --env-w: min(calc(min(100vw, 560px) * .92), calc((100dvh - var(--skip-h) - 20px) * 9 / 16));
+  --env-h: calc(var(--env-w) * 16 / 9);
+  --env-cy: calc((100dvh - var(--skip-h) + 8px) / 2);
+  /* ceralacca proporzionata alla busta (mai più di un terzo della sua larghezza) */
+  --seal-base: min(clamp(120px, 44vw, 176px), calc(var(--env-w) * .32));
+  --seal-base-sm: min(clamp(96px, 34vw, 140px), calc(var(--env-w) * .25));
+}
 .cl-stage { position: relative; width: min(100vw, 560px); height: 100dvh; overflow: hidden; }
-.cl-env { position: absolute; left: 50%; top: 50%; width: var(--env-w); height: var(--env-h); margin: calc(var(--env-h) / -2) 0 0 calc(var(--env-w) / -2); perspective: 1400px; }
+.cl-env { position: absolute; left: 50%; top: var(--env-cy); width: var(--env-w); height: var(--env-h); margin: calc(var(--env-h) / -2) 0 0 calc(var(--env-w) / -2); perspective: 1400px; }
 .cl-env > div { position: absolute; }
-.cl-icard { left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.95); transition: transform 1.8s cubic-bezier(.2,.7,.2,1) .9s; }
-.cl-icard .cl-card { width: min(84vw, 440px, calc(74dvh * .6667)); }
+.cl-icard { left: 50%; top: var(--env-cy); transform: translate(-50%, -50%) scale(.95); transition: transform 1.8s cubic-bezier(.2,.7,.2,1) .9s; }
+.cl-icard .cl-card { width: min(84vw, 440px, calc(74dvh * .6667), calc(var(--env-w) * .9)); }
 .cl-intro.open .cl-icard { transform: translate(-50%, -50%) scale(1.1); }
 .cl-body { inset: 0; background: var(--cl-pink2); border-radius: 3px; box-shadow: 0 18px 40px rgba(60,40,30,.24), 0 3px 8px rgba(60,40,30,.14); transition: opacity .7s ease .5s; }
 .cl-intro.open .cl-body { opacity: 0; }
@@ -234,7 +244,7 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-intro.open .cl-door.l { transform: rotateY(-100deg); opacity: 0; }
 .cl-intro.open .cl-door.r { transform: rotateY(100deg); opacity: 0; }
 .cl-seal {
-  position: absolute; left: 50%; top: 50%; z-index: 3; --seal-w: clamp(120px, 44vw, 176px); width: calc(var(--seal-w) * var(--seal-scale, 1)); aspect-ratio: 400 / 416; padding: 0; border: 0;
+  position: absolute; left: 50%; top: var(--env-cy); z-index: 3; --seal-w: var(--seal-base); width: calc(var(--seal-w) * var(--seal-scale, 1)); aspect-ratio: 400 / 416; padding: 0; border: 0;
   background-color: transparent; background-position: center; background-size: contain; background-repeat: no-repeat; transform: translate(-50%, -50%); cursor: pointer;
   --tint-size: contain;
   filter: drop-shadow(0 4px 6px rgba(40,0,10,.4)); transition: opacity .4s ease, transform .5s ease;
@@ -246,7 +256,7 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-seal--oval, .clt-seal--oval { aspect-ratio: 433 / 539; --tint-blend: multiply; }
 /* ceralacca con perla (chiara): la perla resta bianca grazie alla maschera seal-pearl-mask.webp */
 .cl-seal--pearl, .clt-seal--pearl { aspect-ratio: 693 / 860; --tint-blend: multiply; }
-.cl-seal--pearl { --seal-w: clamp(96px, 34vw, 140px); }
+.cl-seal--pearl { --seal-w: var(--seal-base-sm); }
 /* riflessi della cera sopra il colore: restano lucidi qualunque tinta si scelga */
 .cl-seal--oval::before, .clt-seal--oval::before, .cl-seal--pearl::before, .clt-seal--pearl::before {
   content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
@@ -259,7 +269,7 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
   background: var(--seal-gloss) center / contain no-repeat; mix-blend-mode: screen;
 }
 .cl-seal--oval span { z-index: 3; }
-.cl-seal--oval { --seal-w: clamp(96px, 34vw, 140px); }
+.cl-seal--oval { --seal-w: var(--seal-base-sm); }
 .cl-seal--oval span { color: var(--cl-wax-oval, #b8878b); }
 .cl-seal--oval.is-tinted span { color: var(--cl-wax); }
 /* con le ante la ceralacca sta nell'incavo: misura proporzionata all'altezza della busta */
@@ -275,14 +285,14 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-seal-font--script span { font-family: "Pinyon Script", "Snell Roundhand", cursive; font-weight: 400; font-size: 32cqw; letter-spacing: -.04em; transform: translateY(3%); }
 .cl-seal:hover { transform: translate(-50%, -50%) scale(1.06); }
 .cl-seal:focus-visible { outline: 2px solid var(--cl-accent); outline-offset: 6px; border-radius: 50%; }
-.cl-hint { position: absolute; left: 0; right: 0; top: calc(50% + var(--seal-half) * var(--seal-scale, 1) + 14px); z-index: 3; margin: 0; text-align: center; font-style: italic; font-family: "EB Garamond", Georgia, serif; transition: opacity .3s; }
+.cl-hint { position: absolute; left: 0; right: 0; top: calc(var(--env-cy) + var(--seal-half) * var(--seal-scale, 1) + 14px); z-index: 3; margin: 0; text-align: center; font-style: italic; font-family: "EB Garamond", Georgia, serif; transition: opacity .3s; }
 .cl-intro.open .cl-seal { opacity: 0; transform: translate(-50%, -50%) scale(.6); pointer-events: none; }
 .cl-intro.open .cl-hint { opacity: 0; }
 /* la scritta sta appena sotto la ceralacca: metà altezza di ogni forma (larghezza × proporzioni / 2) */
-.cl-hint { --seal-half: calc(clamp(120px, 44vw, 176px) * .52); }
-.cl-seal--square ~ .cl-hint { --seal-half: calc(clamp(120px, 44vw, 176px) * .5); }
-.cl-seal--oval ~ .cl-hint { --seal-half: calc(clamp(96px, 34vw, 140px) * .6224); }
-.cl-seal--pearl ~ .cl-hint { --seal-half: calc(clamp(96px, 34vw, 140px) * .6205); }
+.cl-hint { --seal-half: calc(var(--seal-base) * .52); }
+.cl-seal--square ~ .cl-hint { --seal-half: calc(var(--seal-base) * .5); }
+.cl-seal--oval ~ .cl-hint { --seal-half: calc(var(--seal-base-sm) * .6224); }
+.cl-seal--pearl ~ .cl-hint { --seal-half: calc(var(--seal-base-sm) * .6205); }
 .cl-intro--doors .cl-seal ~ .cl-hint { --seal-half: calc(var(--env-h) * .13 * .52); }
 .cl-intro--doors .cl-seal--square ~ .cl-hint { --seal-half: calc(var(--env-h) * .13 * .5); }
 .cl-intro--doors .cl-seal--oval ~ .cl-hint, .cl-intro--doors .cl-seal--pearl ~ .cl-hint { --seal-half: calc(var(--env-h) * .11 * .622); }
