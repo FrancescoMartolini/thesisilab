@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { RsvpPage } from "../../rsvp/index.js";
 import {
   TEXTS, normalizeConfig, coupleTitle, initialsOf, romeDate, formatDate, rsvpFields, assetUrl,
-  readableAccent, sealScale, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS, lightBackground,
+  readableAccent, sealScale, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS, lightBackground, customOpening,
 } from "./defaults.js";
 import { garlandSvg } from "./garlands.js";
 import { mapMode, wantedMaps, placeCoords, projectPoint, pointsInside, directionLinks, formatKm, roundMinutes } from "./maps.js";
@@ -44,6 +44,7 @@ export function designOf(c) {
     cardTint: paper(d.card_color),
     garlandColor: isHex(d.garland_color) ? d.garland_color : accent,
     bg: lightBackground(d.background_color).color,
+    custom: customOpening(c),   // .active = busta e lembi caricati da The Sisi Lab al posto dell'apertura scelta sopra
   };
 }
 
@@ -137,7 +138,8 @@ const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(pre
 /* ---------- biglietto (copertina) ---------- */
 
 export function Card({ c, t, cardTint }) {
-  const img = assetUrl(c.cover.image);
+  const cu = customOpening(c);
+  const img = assetUrl((cu.enabled && cu.card) || c.cover.image);
   const label = `${coupleTitle(c)}${c.date ? ", " + formatDate(c.date, c.lang, { dateStyle: "long" }) : ""}`;
   if (img) return <img className="cl-card cl-card--img" src={img} alt={label} />;
   const time = formatDate(c.date, c.lang, { hour: "2-digit", minute: "2-digit" });
@@ -186,20 +188,24 @@ function Intro({ c, t, onOpen, onDone }) {
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const d = designOf(c);
+  const cu = d.custom.active ? d.custom : null;
   const seal = sealProps(d, `cl-seal cl-seal--${d.seal} cl-seal-font--${d.sealFont}`);
   const body = tintProps("", d.envTint, "cl-body");
+  const tap = cu && !cu.seal;     // busta su misura con il sigillo già disegnato: si tocca la busta
+  const kind = cu ? `custom cl-intro--cu-${cu.structure} cl-intro--cu-${cu.order}` : d.opening;
+  const go = () => { onOpen(); setOpen(true); };
   return (
-    <div className={`cl-intro cl-intro--${d.opening} ${open ? "open" : ""} ${done ? "done" : ""}`} style={{ "--seal-scale": d.sealScale }}>
+    <div className={`cl-intro cl-intro--${kind} ${open ? "open" : ""} ${done ? "done" : ""}`} style={{ "--seal-scale": d.sealScale }}>
       <div className="cl-stage" aria-hidden="true"><div className="cl-env">
         <div className="cl-icard"><Card c={c} t={t} /></div>
-        <div {...body} />
-        <Envelope d={d} />
+        {cu ? <CustomEnvelope cu={cu} /> : <><div {...body} /><Envelope d={d} /></>}
       </div></div>
-      <button className={seal.className} style={seal.style} type="button" aria-label={t.open_aria}
-        onClick={() => { onOpen(); setOpen(true); }}>
-        {SEAL_HAS_INITIALS[d.seal] && <span aria-hidden="true">{initialsOf(c)}</span>}
-      </button>
-      <p className="cl-hint" aria-hidden="true">{t.open}</p>
+      {tap
+        ? <button className="cl-tap" type="button" aria-label={t.open_aria} onClick={go} />
+        : <button className={seal.className} style={seal.style} type="button" aria-label={t.open_aria} onClick={go}>
+            {SEAL_HAS_INITIALS[d.seal] && <span aria-hidden="true">{initialsOf(c)}</span>}
+          </button>}
+      <p className={`cl-hint ${tap ? "cl-hint--tap" : ""}`} aria-hidden="true">{tap ? t.open_tap : t.open}</p>
       <button className="cl-skip" type="button" onClick={finish}>{t.skip}</button>
     </div>
   );
@@ -217,6 +223,20 @@ export function Envelope({ d }) {
         ? ["top", "bot", "l", "r"].map((k) => ["coast-env.webp", `cl-p coast ${k}`])
       : ["top", "bot", "l", "r"].map((k) => [`${k}.webp`, `cl-p ${k}`]);
   return parts.map(([file, cls]) => { const p = tintProps(file, d.envTint, cls); return <div key={cls} className={p.className} style={p.style} />; });
+}
+
+/**
+ * Busta su misura: le immagini caricate dall'Admin, tutte sulla stessa tavola (stesse misure, sfondo trasparente),
+ * sovrapposte a tutto schermo. Ogni lembo ruota attorno al bordo della busta a cui è attaccato.
+ * Ordine nel DOM = ordine di sovrapposizione: l'interno sotto, poi il bigliettino (in .cl-icard), poi i lembi.
+ */
+export function CustomEnvelope({ cu }) {
+  const bg = (u) => (u ? { backgroundImage: `url("${assetUrl(u)}")` } : undefined);
+  const order = cu.structure === "doors" ? ["l", "r"] : cu.order === "top" ? ["l", "r", "bot", "top"] : ["top", "bot", "l", "r"];
+  return <>
+    <div className={`cl-cu-body ${cu.envelope ? "" : "is-empty"}`} style={bg(cu.envelope)} />
+    {order.map((k) => <div key={k} className={`cl-cu cl-cu--${k}`} style={bg(cu.layers[k])} />)}
+  </>;
 }
 
 /* ---------- musica di sottofondo (parte solo dopo il tocco del sigillo) ---------- */

@@ -268,3 +268,13 @@ body { margin: 0; background: #f7f1e8; }
 .adm-hosting .ed-toggle span small { font-style: normal; }
 .adm-hosting .adm-domain { margin-top: 6px; }
 .adm-package { display: inline-flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* busta e bigliettino su misura */
+.ed-custom { display: grid; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: #fcfaf7; }
+.ed-guide { border-left: 3px solid var(--a); padding: 6px 12px; background: #fff; }
+.ed-guide summary { cursor: pointer; font-style: italic; min-height: 32px; display: flex; align-items: center; }
+.ed-guide ol { margin: 6px 0 4px; padding-left: 20px; display: grid; gap: 6px; font-size: .92rem; line-height: 1.4; }
+.ed-custom-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+/* i lembi hanno parti trasparenti: scacchiera sotto, per vedere cosa è vuoto */
+.ed-cu-image img { width: 90px; max-height: 160px; aspect-ratio: 9 / 16; object-fit: contain;
+  background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 12px 12px; }

@@ -394,3 +394,38 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-intro.open .cl-p.coast.top { transform: translateY(-55%); opacity: 0; }
 .cl-intro.open .cl-p.coast.bot { transform: translateY(55%); opacity: 0; }
 .clt-env:has(.cl-p.coast) > div:not(.clt-seal) { filter: brightness(1.13); }
+
+/* ---------- busta su misura (design.custom: immagini caricate dall'Admin) ----------
+   Tutte le immagini sono sulla stessa tavola della busta: stessa misura e stesso "cover", quindi restano allineate
+   su ogni schermo. Sotto l'interno della busta, poi il bigliettino, sopra i lembi; ogni lembo ruota sul suo bordo. */
+.cl-intro--custom .cl-cu-body, .cl-intro--custom .cl-cu {
+  inset: 0; background-position: center; background-size: cover; background-repeat: no-repeat;
+}
+.cl-intro--custom .cl-cu-body { z-index: 0; background-color: var(--cl-pink2); transition: opacity .9s ease 1.7s; }
+.cl-intro--custom .cl-icard { z-index: 1; }
+.cl-intro--custom .cl-cu { z-index: 2; backface-visibility: visible; will-change: transform;
+  filter: drop-shadow(0 3px 7px rgba(60,30,20,.22));
+  transition: transform 1.4s cubic-bezier(.6,0,.3,1) var(--d, 0s), opacity .6s ease calc(var(--d, 0s) + .7s); }
+.cl-cu--top { transform-origin: top center; }
+.cl-cu--bot { transform-origin: bottom center; }
+.cl-cu--l { transform-origin: left center; }
+.cl-cu--r { transform-origin: right center; }
+.cl-intro--custom.open .cl-cu { opacity: 0; }
+.cl-intro--custom.open .cl-cu--top { transform: rotateX(160deg); }
+.cl-intro--custom.open .cl-cu--bot { transform: rotateX(-160deg); }
+.cl-intro--custom.open .cl-cu--l { transform: rotateY(-120deg); }
+.cl-intro--custom.open .cl-cu--r { transform: rotateY(120deg); }
+.cl-intro--custom.open .cl-cu-body { opacity: 0; }
+/* ordine di apertura: chi sta sopra si apre per primo */
+.cl-intro--cu-sides .cl-cu--top, .cl-intro--cu-sides .cl-cu--bot { --d: .5s; }
+.cl-intro--cu-top .cl-cu--bot { --d: .35s; }
+.cl-intro--cu-top .cl-cu--l, .cl-intro--cu-top .cl-cu--r { --d: .7s; }
+.cl-intro--cu-doors .cl-cu { --d: .1s; }
+.cl-intro--cu-doors.open .cl-cu--l { transform: rotateY(-100deg); }
+.cl-intro--cu-doors.open .cl-cu--r { transform: rotateY(100deg); }
+/* senza la nostra ceralacca: tutta la busta è il pulsante, la scritta sta in basso */
+.cl-tap { position: absolute; inset: 0; z-index: 3; border: 0; padding: 0; background: transparent; cursor: pointer; }
+.cl-tap:focus-visible { outline: 2px solid var(--cl-accent); outline-offset: -6px; }
+.cl-intro.open .cl-tap { pointer-events: none; }
+.cl-hint.cl-hint--tap { top: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); left: 50%; right: auto; transform: translateX(-50%);
+  width: max-content; max-width: 90%; padding: 6px 16px; border-radius: 999px; background: rgba(247,241,232,.82); pointer-events: none; }

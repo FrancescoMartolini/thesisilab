@@ -3,6 +3,7 @@ import { api, uploadBlob, ApiError } from "../lib/api.js";
 import {
   normalizeConfig, coupleTitle, assetUrl, newId, ACCENT_PRESETS, DRESS_PRESETS, MAX_DRESS_COLORS, parseHex, readableAccent, mapsLinkStatus,
   SEALS, SEAL_FONTS, SEAL_SIZE_MIN, SEAL_SIZE_MAX, MUSIC_ICONS, OPENINGS, CARDS, PAPER_PRESETS, INK_PRESETS, lightBackground,
+  CUSTOM_STRUCTURES, CUSTOM_ORDERS, CUSTOM_PARTS, customOpening,
 } from "../templates/classic/defaults.js";
 import { GARLANDS } from "../templates/classic/garlands.js";
 import { MAP_MODES, mapMode, wantedMaps, fitView, parseCoords, coordsFromMapsUrl, coordsText, routeWanted, savedRoute, routeKey, locatedPlaces } from "../templates/classic/maps.js";
@@ -219,6 +220,8 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
         </Section>
 
         <Section title="Stile del biglietto" open>
+          <CustomDesign {...ctx} />
+          {(!c.design.custom.enabled || c.design.custom.seal) && <>
           <StyleChoice title="Ceralacca" options={SEALS} value={c.design.seal} onChange={(v) => set("design.seal", v)}
             thumb={(v) => <SealThumb config={c} shape={v} />} />
           {c.design.seal !== "pearl"
@@ -229,7 +232,9 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
             value={c.design.seal_size ?? 100} onChange={(v) => set("design.seal_size", v)}
             hint={c.intro.enabled ? "100% è la misura originale. Mentre la regoli, l'anteprima mostra la busta chiusa." : "Si vede solo con «Busta con sigillo all'apertura» attiva (sezione Copertina e apertura)."} />
           <ColorChoice label="Colore della ceralacca" value={c.design.seal_color} presets={INK_PRESETS} onChange={(v) => set("design.seal_color", v)} />
+          </>}
 
+          {!c.design.custom.enabled && <>
           <StyleChoice title="Apertura della busta" options={OPENINGS} value={c.design.opening} onChange={(v) => set("design.opening", v)}
             thumb={(v) => <EnvelopeThumb config={c} opening={v} />} />
           <ColorChoice label="Colore della busta" value={c.design.envelope_color} presets={PAPER_PRESETS} onChange={(v) => set("design.envelope_color", v)} />
@@ -241,6 +246,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
           <StyleChoice title="Ghirlanda sul bigliettino" options={GARLANDS.map((g) => [g.id, g.label])} value={c.design.garland} onChange={(v) => set("design.garland", v)}
             thumb={(v) => <CardThumb config={c} patch={{ garland: v }} />} />
           {c.design.garland !== "none" && <ColorChoice label="Colore della ghirlanda" value={c.design.garland_color} presets={INK_PRESETS} autoLabel="Come la pagina" onChange={(v) => set("design.garland_color", v)} />}
+          </>}
 
           <h3 className="ed-sub">Sfondo</h3>
           <div className="ed-bgrow">
@@ -248,12 +254,14 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
             <ColorChoice label="Colore dello sfondo (la texture della carta resta)" value={c.design.background_color} presets={PAPER_PRESETS} autoLabel="Carta avorio"
               fix={lightBackground} fixNote="Colore troppo scuro per leggere i testi: l'abbiamo schiarito" onChange={(v) => set("design.background_color", v)} />
           </div>
-          {c.cover.image && <p className="ed-warn">Hai caricato un biglietto illustrato: sostituisce il bigliettino, quindi forma, colore e ghirlanda del bigliettino non si vedono.</p>}
+          {c.cover.image && !c.design.custom.enabled && <p className="ed-warn">Hai caricato un biglietto illustrato: sostituisce il bigliettino, quindi forma, colore e ghirlanda del bigliettino non si vedono.</p>}
         </Section>
 
         <Section title="Copertina e apertura">
           <Text label="Frase sotto i nomi" value={c.cover.invite_line} placeholder={c.lang === "en" ? "are glad to invite you to celebrate their love" : "sono felici di invitarvi a celebrare il loro amore"} onChange={(v) => set("cover.invite_line", v)} />
-          <ImageField label="Biglietto illustrato (facoltativo)" hint="Se lo carichi, sostituisce il biglietto in rilievo con i testi." path="cover.image" {...ctx} />
+          {c.design.custom.enabled && c.design.custom.card
+            ? <p className="adm-muted adm-small">Il biglietto è quello caricato in «Busta e bigliettino su misura» (sezione Stile del biglietto).</p>
+            : <ImageField label="Biglietto illustrato (facoltativo)" hint="Se lo carichi, sostituisce il biglietto in rilievo con i testi." path="cover.image" {...ctx} />}
           <Toggle label="Busta con sigillo all'apertura" checked={c.intro.enabled} onChange={(v) => set("intro.enabled", v)} />
           <Toggle label="Musica di sottofondo (parte al tocco del sigillo)" checked={c.intro.music} onChange={(v) => set("intro.music", v)} disabled={!c.intro.enabled} />
           {c.intro.enabled && c.intro.music && <>
@@ -413,6 +421,136 @@ function Preview({ config, template, open, onClose }) {
       </div>
       <div className="ed-phone"><iframe ref={ref} title="Anteprima dell'invito" src={`${base}/admin/preview`} /></div>
     </aside>
+  );
+}
+
+/* ---------- busta e bigliettino su misura ---------- */
+
+const CUSTOM_HINTS = {
+  flaps: {
+    top: "Solo il lembo in alto, lasciato nella sua posizione sulla tavola (il resto trasparente). Si apre ruotando sul bordo superiore della busta.",
+    bot: "Solo il lembo in basso, nella sua posizione sulla tavola. Si apre ruotando sul bordo inferiore della busta.",
+    l: "Solo il lembo sinistro, nella sua posizione sulla tavola. Si apre ruotando sul bordo sinistro della busta.",
+    r: "Solo il lembo destro, nella sua posizione sulla tavola. Si apre ruotando sul bordo destro della busta.",
+  },
+  doors: {
+    l: "Solo l'anta sinistra, nella sua posizione sulla tavola (la metà destra resta trasparente). Si apre ruotando sul bordo sinistro della busta.",
+    r: "Solo l'anta destra, nella sua posizione sulla tavola (la metà sinistra resta trasparente). Si apre ruotando sul bordo destro della busta.",
+  },
+};
+
+/**
+ * Flag "su misura": spento = aperture e bigliettini del template (sezione qui sotto).
+ * Acceso = The Sisi Lab carica i lembi (4 o 2), l'interno della busta e il bigliettino.
+ */
+function CustomDesign({ c, set, upload }) {
+  const k = c.design.custom;
+  const state = customOpening(c);
+  const p = (x) => `design.custom.${x}`;
+  return (
+    <div className="ed-custom">
+      <Toggle label="Busta e bigliettino su misura (li carichiamo noi)" checked={k.enabled} onChange={(v) => set(p("enabled"), v)} />
+      {!k.enabled
+        ? <p className="adm-muted adm-small">Spento: si usano le buste e i bigliettini pronti qui sotto. Acceso: carichi i lembi, l'interno della busta e il bigliettino disegnati per questi sposi.</p>
+        : <>
+          <details className="ed-guide" open={!state.active}>
+            <summary>Come preparare i file</summary>
+            <ol>
+              <li><b>Una sola tavola verticale 9:16</b>, per esempio 1080 × 1920 px: è la forma dello schermo del telefono. La busta chiusa deve riempire tutta la tavola.</li>
+              <li><b>Ogni pezzo su un livello a sé</b> ed esportato dalla stessa tavola, con le stesse misure: un file per ogni lembo, uno per l'interno della busta.</li>
+              <li><b>Non ritagliate e non spostate i lembi</b>: ognuno resta nella sua posizione e tutto il resto della tavola è trasparente. Così i pezzi si ricompongono da soli.</li>
+              <li><b>Lembi in PNG con sfondo trasparente</b> (va bene anche WebP). Il JPG non ha trasparenza e coprirebbe la busta di bianco.</li>
+              <li><b>Niente ombre disegnate</b> sotto i lembi: le aggiunge l'invito mentre si aprono.</li>
+              <li><b>Dettagli lontani dai bordi</b> (sigillo, iniziali, decorazioni): su alcuni telefoni i lati della tavola vengono tagliati di qualche millimetro.</li>
+            </ol>
+          </details>
+
+          <StyleChoice title="Struttura della busta" options={CUSTOM_STRUCTURES} value={k.structure} onChange={(v) => set(p("structure"), v)}
+            thumb={(v) => <StructureThumb kind={v} />} />
+          {k.structure === "flaps" &&
+            <Select label="Quale lembo sta sopra (si apre per primo, come nella busta vera)" value={k.order} onChange={(v) => set(p("order"), v)} options={CUSTOM_ORDERS} />}
+
+          <h3 className="ed-sub">{k.structure === "flaps" ? "I quattro lembi" : "I due lembi"}</h3>
+          {state.missing.length > 0 &&
+            <p className="ed-warn">Mancano: {state.missing.join(", ")}. Finché non ci sono tutti, gli ospiti vedono l'apertura del template.</p>}
+          <div className="ed-custom-grid">
+            {CUSTOM_PARTS[k.structure].map(([id, label]) => (
+              <CustomImageField key={k.structure + id} label={`${label} *`} hint={CUSTOM_HINTS[k.structure][id]}
+                path={p(`${k.structure}.${id}`)} alpha board c={c} set={set} upload={upload} />
+            ))}
+          </div>
+
+          <h3 className="ed-sub">Interno della busta</h3>
+          <CustomImageField label="Busta aperta, senza lembi" path={p("envelope")} board c={c} set={set} upload={upload}
+            hint="La busta vista da dentro (fondo ed eventuale fodera), senza i lembi: è quello che si vede dietro ai lembi mentre si aprono. Stessa tavola degli altri file; qui va bene anche il JPG. Se non la carichi, il fondo è in tinta con la pagina." />
+
+          <h3 className="ed-sub">Bigliettino</h3>
+          <CustomImageField label="Fronte del bigliettino" path={p("card")} c={c} set={set} upload={upload}
+            hint="Il bigliettino intero, con i suoi bordi: PNG trasparente se ha una forma sagomata o gli angoli arrotondati. Lato lungo di almeno 1500 px, così i testi restano nitidi. Compare dentro la busta e poi in cima all'invito, largo circa 8 cm sul telefono: tenete i testi grandi. Data, luoghi e orari compaiono comunque scritti sotto, dalle altre sezioni. Se non lo carichi, resta il bigliettino del template." />
+
+          <h3 className="ed-sub">Apertura</h3>
+          <Toggle label="Metti la nostra ceralacca sopra la busta" checked={k.seal} onChange={(v) => set(p("seal"), v)} />
+          <p className="adm-muted adm-small">
+            {k.seal
+              ? "Gli ospiti toccano la ceralacca per aprire. Forma, colore e misura si scelgono qui sotto."
+              : "Nessuna ceralacca aggiunta: gli ospiti toccano la busta per aprirla. Usatela così se il sigillo è già disegnato sui lembi."}
+            {k.structure === "doors" && !k.seal && " Se il sigillo sta a cavallo delle due ante, all'apertura si divide a metà, come un sigillo che si rompe."}
+          </p>
+          {state.active && <p className="adm-muted adm-small">Busta completa: premi «Rivedi l'apertura» nell'anteprima per provarla.</p>}
+        </>}
+    </div>
+  );
+}
+
+/** Schema della struttura: 4 lembi a triangolo o 2 ante. */
+function StructureThumb({ kind }) {
+  return (
+    <svg width="58" height="100" viewBox="0 0 58 100" aria-hidden="true" style={{ display: "block" }}>
+      <rect x="1" y="1" width="56" height="98" rx="2" fill="#f3e6e4" stroke="#b8878b" />
+      {kind === "flaps"
+        ? <path d="M1 1 L29 50 L57 1 M1 99 L29 50 L57 99" fill="none" stroke="#b8878b" strokeWidth="1.2" />
+        : <path d="M29 1 V99" stroke="#b8878b" strokeWidth="1.2" />}
+      <circle cx="29" cy="50" r="7" fill="#8B001A" opacity=".8" />
+    </svg>
+  );
+}
+
+/** Proporzioni del file (senza caricarlo): serve solo per avvisare se la tavola non è 9:16. */
+async function sizeOf(file) {
+  try { const b = await createImageBitmap(file); const r = { w: b.width, h: b.height }; b.close?.(); return r; } catch { return null; }
+}
+
+function CustomImageField({ label, hint, path, c, set, upload, alpha = false, board = false }) {
+  const id = useId();
+  const value = path.split(".").reduce((o, k) => o?.[k], c);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const pick = async (f) => {
+    setNote("");
+    if (alpha && (/jpe?g$/i.test(f.type) || /\.jpe?g$/i.test(f.name))) {
+      setNote("Serve un PNG (o WebP) con sfondo trasparente: il JPG non ha trasparenza e coprirebbe la busta di bianco.");
+      return;
+    }
+    if (board) {
+      const s = await sizeOf(f);
+      if (s && Math.abs(s.w / s.h - 9 / 16) > 0.03)
+        setNote(`Questa tavola è ${s.w} × ${s.h}, non 9:16. Funziona lo stesso se tutti i file della busta hanno queste stesse misure; altrimenti i pezzi non combaciano.`);
+    }
+    setBusy(true); await upload(path, f); setBusy(false);
+  };
+  return (
+    <div className="ed-field ed-image ed-cu-image">
+      <label htmlFor={id}>{label}</label>
+      {value && <img src={assetUrl(value)} alt="" />}
+      <div className="ed-row">
+        <input id={id} type="file" accept={alpha ? "image/png,image/webp" : "image/jpeg,image/png,image/webp"} disabled={busy}
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) pick(f); }} />
+        {value && <button type="button" className="adm-ghost" onClick={() => set(path, "")}>Rimuovi</button>}
+      </div>
+      {busy && <small className="adm-muted">Caricamento…</small>}
+      {note && <small className="ed-warn">{note}</small>}
+      {hint && <small className="adm-muted">{hint}</small>}
+    </div>
   );
 }
 

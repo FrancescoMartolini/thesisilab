@@ -1,4 +1,53 @@
 import { API_BASE } from "../../lib/api.js";
+
+/**
+ * Busta su misura (design.custom). Ogni immagine è un /api/assets/<id> caricato dall'Admin.
+ *   structure: "flaps" (4 lembi) | "doors" (2 lembi)
+ *   order (solo 4 lembi): "sides" = i laterali stanno sopra e si aprono per primi | "top" = il lembo in alto sta sopra e si apre per primo
+ *   seal: true = la nostra ceralacca sopra la busta | false = niente ceralacca, si tocca la busta (se il sigillo è già nel disegno)
+ *   flaps / doors: un'immagine per lembo, tutte sulla stessa tavola della busta (sfondo trasparente)
+ *   envelope: l'interno della busta, che si vede mentre i lembi si aprono
+ *   card: il bigliettino
+ */
+export const CUSTOM_DEFAULT = Object.freeze({
+  enabled: false, structure: "flaps", order: "sides", seal: true,
+  flaps: { top: "", bot: "", l: "", r: "" }, doors: { l: "", r: "" }, envelope: "", card: "",
+});
+export const CUSTOM_STRUCTURES = [["flaps", "Quattro lembi"], ["doors", "Due lembi"]];
+export const CUSTOM_ORDERS = [["sides", "Prima i laterali (stanno sopra)"], ["top", "Prima il lembo in alto (sta sopra)"]];
+export const CUSTOM_PARTS = {
+  flaps: [["top", "Lembo in alto"], ["bot", "Lembo in basso"], ["l", "Lembo sinistro"], ["r", "Lembo destro"]],
+  doors: [["l", "Lembo sinistro"], ["r", "Lembo destro"]],
+};
+
+/** Completa i dati della busta su misura (inviti vecchi o salvati a metà). */
+export function normalizeCustom(v) {
+  const x = v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  const str = (s) => (typeof s === "string" ? s : "");
+  const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, str(o?.[k])]));
+  return {
+    enabled: !!x.enabled,
+    structure: x.structure === "doors" ? "doors" : "flaps",
+    order: x.order === "top" ? "top" : "sides",
+    seal: x.seal !== false,
+    flaps: pick(x.flaps, ["top", "bot", "l", "r"]),
+    doors: pick(x.doors, ["l", "r"]),
+    envelope: str(x.envelope),
+    card: str(x.card),
+  };
+}
+
+/**
+ * Stato della busta su misura: attiva solo se il flag è acceso e TUTTI i lembi della struttura sono caricati
+ * (altrimenti l'invito usa l'apertura del template, così non esce mai una busta a metà).
+ */
+export function customOpening(c) {
+  const k = normalizeCustom(c?.design?.custom);
+  const parts = CUSTOM_PARTS[k.structure];
+  const layers = k[k.structure];
+  const missing = parts.filter(([id]) => !layers[id]).map(([, label]) => label);
+  return { ...k, parts, layers, missing, active: k.enabled && missing.length === 0 };
+}
 /**
  * Contenuti del template "classic" (l'RSVP standard The Sisi Lab).
  * È lo stesso oggetto che l'Admin salva nel database (events.config) e che l'invito legge.
@@ -21,6 +70,8 @@ export const DEFAULT_CONFIG = {
     card: "oval", card_color: "",               // bigliettino: oval | square | floral | lace | lace-arch | none
     garland: "none", garland_color: "",         // decorazione sul bigliettino: vedi garlands.js
     background_color: "",                       // sfondo: la texture della carta resta
+    // busta e bigliettino su misura, caricati da The Sisi Lab (spento = si usano le aperture e i bigliettini qui sopra)
+    custom: CUSTOM_DEFAULT,
   },
   cover: { image: "", invite_line: "" },   // image vuota = biglietto in rilievo con i testi qui sotto
   countdown: { enabled: true },
@@ -51,6 +102,7 @@ export const TEXTS = {
     invite_line: "sono felici di invitarvi a celebrare il loro amore",
     cta: "Conferma la tua presenza",
     open: "Tocca il sigillo per aprire",
+    open_tap: "Tocca la busta per aprire",
     open_aria: "Apri l'invito",
     skip: "Salta l'introduzione",
     countdown: ["giorni", "ore", "minuti", "secondi"],
@@ -76,6 +128,7 @@ export const TEXTS = {
     invite_line: "are glad to invite you to celebrate their love",
     cta: "Confirm your attendance",
     open: "Tap the seal to open",
+    open_tap: "Tap the envelope to open",
     open_aria: "Open the invitation",
     skip: "Skip intro",
     countdown: ["days", "hours", "minutes", "seconds"],
@@ -108,6 +161,7 @@ export function normalizeConfig(c = {}) {
     const v = c[k];
     out[k] = isObj(def) ? { ...def, ...(isObj(v) ? v : {}) } : v ?? def;
   }
+  out.design.custom = normalizeCustom(out.design.custom);
   return out;
 }
 
