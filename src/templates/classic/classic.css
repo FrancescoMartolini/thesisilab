@@ -368,3 +368,21 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .clt-seal--initials.cl-seal-font--script span { font-size: 32cqw; }
 /* miniatura della busta Costiera: la carta azzurra è più scura delle altre, così il rosa cipria resta alla pari */
 .clt-env:has(.cl-p.coast) > div:not(.clt-seal) { filter: brightness(1.13); }
+
+/* busta Costiera intera: invece di riempire lo schermo (e tagliare i lati) è appoggiata al centro sulla carta,
+   quadrata come le immagini originali, così si vedono tutti i rilievi senza deformarli */
+.cl-intro--coast { --env: min(calc(min(100vw, 560px) * .92), 78dvh); }
+.cl-intro--coast .cl-env { --s: var(--env); }
+.cl-intro--coast .cl-body { border-radius: 4px; box-shadow: 0 18px 40px rgba(40,60,90,.28), 0 3px 8px rgba(40,60,90,.16); }
+/* all'apertura i lembi in alto e in basso escono dalla busta e svaniscono (lo schermo è più grande della busta) */
+.cl-p.coast.top, .cl-p.coast.bot { transition: transform 1.2s cubic-bezier(.6,0,.3,1) .55s, opacity .7s ease 1s; }
+.cl-intro.open .cl-p.coast.top, .cl-intro.open .cl-p.coast.bot { opacity: 0; }
+/* ceralacca e scritta proporzionate alla busta */
+.cl-intro--coast .cl-seal { --seal-w: calc(var(--env) * .3); }
+.cl-intro--coast .cl-seal--oval, .cl-intro--coast .cl-seal--pearl { --seal-w: calc(var(--env) * .24); }
+.cl-intro--coast .cl-seal ~ .cl-hint { --seal-half: calc(var(--env) * .3 * .52); }
+.cl-intro--coast .cl-seal--square ~ .cl-hint { --seal-half: calc(var(--env) * .3 * .5); }
+.cl-intro--coast .cl-seal--oval ~ .cl-hint, .cl-intro--coast .cl-seal--pearl ~ .cl-hint { --seal-half: calc(var(--env) * .24 * .622); }
+/* il bigliettino è più alto della busta appoggiata: resta nascosto e più piccolo finché la busta non si apre, poi esce e si ingrandisce */
+.cl-intro--coast .cl-icard { opacity: 0; transform: translate(-50%, -50%) scale(.7); transition: transform 1.8s cubic-bezier(.2,.7,.2,1) .7s, opacity .8s ease .6s; }
+.cl-intro--coast.open .cl-icard { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
