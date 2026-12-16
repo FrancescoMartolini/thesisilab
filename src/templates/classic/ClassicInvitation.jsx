@@ -213,8 +213,8 @@ export function Envelope({ d }) {
       // busta avorio: prima i lembi laterali, poi quello in basso, sopra tutti quello col pizzo
       ? ["l", "r", "bot", "top"].map((k) => [`lace-${k}.webp`, `cl-p lace ${k}`])
       : d.opening === "coast"
-        // busta azzurra in rilievo (limoni, borgo, barca, conchiglie): i lembi laterali stanno sopra quelli in alto e in basso
-        ? ["top", "bot", "l", "r"].map((k) => [`coast-${k}.webp`, `cl-p coast ${k}`])
+        // busta azzurra in rilievo (limoni, borgo, barca, conchiglie): una sola immagine, ritagliata nei 4 lembi in classic.css
+        ? ["top", "bot", "l", "r"].map((k) => ["coast-env.webp", `cl-p coast ${k}`])
       : ["top", "bot", "l", "r"].map((k) => [`${k}.webp`, `cl-p ${k}`]);
   return parts.map(([file, cls]) => { const p = tintProps(file, d.envTint, cls); return <div key={cls} className={p.className} style={p.style} />; });
 }

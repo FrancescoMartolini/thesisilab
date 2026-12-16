@@ -223,11 +223,6 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-p.lace.top { filter: drop-shadow(0 3px 6px rgba(60,40,20,.18)); }
 .cl-p.lace.bot { filter: drop-shadow(0 -2px 5px rgba(60,40,20,.12)); }
 .cl-intro--lace .cl-body, .clt-env:has(.cl-p.lace) .cl-body { background: #ece4d9; }
-/* busta azzurra Costiera: lembi a tutta altezza/larghezza (immagini quadrate in proporzione), i laterali sopra */
-.cl-p.coast.l { left: 0; width: 50%; }
-.cl-p.coast.r { left: 50%; width: 50%; }
-.cl-p.coast.l, .cl-p.coast.r { filter: drop-shadow(0 3px 6px rgba(40,60,90,.18)); }
-.cl-intro--coast .cl-body, .clt-env:has(.cl-p.coast) .cl-body { background: #b1c2d2; }
 /* apertura a due ante rettangolari */
 /* immagini delle clienti: ogni anta è alta quanto la busta e larga il 40% (proporzioni originali), con l'incavo per la ceralacca al centro */
 .cl-door { top: 0; height: 100%; width: 40%; background-size: 100% 100%; background-repeat: no-repeat;
@@ -366,23 +361,30 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .clt-seal--initials span { font-size: 22cqw; }
 .clt-seal--initials.cl-seal-font--italic span { font-size: 25cqw; }
 .clt-seal--initials.cl-seal-font--script span { font-size: 32cqw; }
-/* miniatura della busta Costiera: la carta azzurra è più scura delle altre, così il rosa cipria resta alla pari */
-.clt-env:has(.cl-p.coast) > div:not(.clt-seal) { filter: brightness(1.13); }
 
-/* busta Costiera intera: invece di riempire lo schermo (e tagliare i lati) è appoggiata al centro sulla carta,
-   quadrata come le immagini originali, così si vedono tutti i rilievi senza deformarli */
-.cl-intro--coast { --env: min(calc(min(100vw, 560px) * .92), 78dvh); }
-.cl-intro--coast .cl-env { --s: var(--env); }
-.cl-intro--coast .cl-body { border-radius: 4px; box-shadow: 0 18px 40px rgba(40,60,90,.28), 0 3px 8px rgba(40,60,90,.16); }
-/* all'apertura i lembi in alto e in basso escono dalla busta e svaniscono (lo schermo è più grande della busta) */
+
+/* busta Costiera: una sola immagine della busta chiusa (coast-env.webp, 988×1349), tagliata nei quattro lembi lungo i bordi veri.
+   I lembi laterali stanno sopra; la punta arrotondata del lembo destro copre quella del sinistro. */
+.cl-intro--coast { --env-w: min(calc(min(100vw, 560px) * .9), calc(80dvh * .7324)); }
+.cl-intro--coast .cl-env { width: var(--env-w); height: calc(var(--env-w) / .7324); margin: calc(var(--env-w) / -.7324 / 2) 0 0 calc(var(--env-w) / -2); }
+.cl-intro--coast .cl-body { background: #b1c2d2; border-radius: 3px; box-shadow: 0 18px 40px rgba(40,60,90,.28), 0 3px 8px rgba(40,60,90,.16); }
+.cl-p.coast { left: 0; top: 0; right: auto; bottom: auto; width: 100%; height: 100%; filter: none; }
+.cl-p.coast.top { clip-path: polygon(0 0, 100% 0, 50.2% 48.6%); }
+.cl-p.coast.bot { clip-path: polygon(0 100%, 48.9% 50.4%, 100% 100%); }
+.cl-p.coast.l { clip-path: polygon(0 0, 1.48% 0, 50.17% 47.51%, 51.6% 49.5%, 48.92% 51.29%, 0 99.04%); }
+.cl-p.coast.r { clip-path: polygon(98.86% 0, 100% 0, 100% 100%, 99.4% 100%, 48.92% 51.29%, 48.6% 50.5%, 48.4% 49.45%, 48.8% 48.5%, 50.17% 47.51%); }
 .cl-p.coast.top, .cl-p.coast.bot { transition: transform 1.2s cubic-bezier(.6,0,.3,1) .55s, opacity .7s ease 1s; }
-.cl-intro.open .cl-p.coast.top, .cl-intro.open .cl-p.coast.bot { opacity: 0; }
+.cl-intro.open .cl-p.coast.top { transform: translateY(-55%); opacity: 0; }
+.cl-intro.open .cl-p.coast.bot { transform: translateY(55%); opacity: 0; }
 /* ceralacca e scritta proporzionate alla busta */
-.cl-intro--coast .cl-seal { --seal-w: calc(var(--env) * .3); }
-.cl-intro--coast .cl-seal--oval, .cl-intro--coast .cl-seal--pearl { --seal-w: calc(var(--env) * .24); }
-.cl-intro--coast .cl-seal ~ .cl-hint { --seal-half: calc(var(--env) * .3 * .52); }
-.cl-intro--coast .cl-seal--square ~ .cl-hint { --seal-half: calc(var(--env) * .3 * .5); }
-.cl-intro--coast .cl-seal--oval ~ .cl-hint, .cl-intro--coast .cl-seal--pearl ~ .cl-hint { --seal-half: calc(var(--env) * .24 * .622); }
-/* il bigliettino è più alto della busta appoggiata: resta nascosto e più piccolo finché la busta non si apre, poi esce e si ingrandisce */
+.cl-intro--coast .cl-seal { --seal-w: calc(var(--env-w) * .3); }
+.cl-intro--coast .cl-seal--oval, .cl-intro--coast .cl-seal--pearl { --seal-w: calc(var(--env-w) * .24); }
+.cl-intro--coast .cl-seal ~ .cl-hint { --seal-half: calc(var(--env-w) * .3 * .52); }
+.cl-intro--coast .cl-seal--square ~ .cl-hint { --seal-half: calc(var(--env-w) * .3 * .5); }
+.cl-intro--coast .cl-seal--oval ~ .cl-hint, .cl-intro--coast .cl-seal--pearl ~ .cl-hint { --seal-half: calc(var(--env-w) * .24 * .622); }
+/* il bigliettino è più grande della busta: resta nascosto e più piccolo finché la busta non si apre, poi esce e si ingrandisce */
 .cl-intro--coast .cl-icard { opacity: 0; transform: translate(-50%, -50%) scale(.7); transition: transform 1.8s cubic-bezier(.2,.7,.2,1) .7s, opacity .8s ease .6s; }
 .cl-intro--coast.open .cl-icard { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+/* miniatura: busta verticale nelle sue proporzioni, schiarita per restare alla pari col rosa cipria delle altre */
+.clt-env:has(.cl-p.coast) { background: #f3ece4; }
+.clt-env .cl-p.coast, .clt-env:has(.cl-p.coast) .cl-body { left: 13.4%; width: 73.2%; right: auto; filter: brightness(1.13); }
