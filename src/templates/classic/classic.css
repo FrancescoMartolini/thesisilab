@@ -192,30 +192,31 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-intro.open .cl-door.l { transform: rotateY(-100deg); opacity: 0; }
 .cl-intro.open .cl-door.r { transform: rotateY(100deg); opacity: 0; }
 .cl-seal {
-  position: absolute; left: 50%; top: 50%; z-index: 3; width: clamp(120px, 44vw, 176px); aspect-ratio: 400 / 416; padding: 0; border: 0;
+  position: absolute; left: 50%; top: 50%; z-index: 3; --seal-w: clamp(120px, 44vw, 176px); width: calc(var(--seal-w) * var(--seal-scale, 1)); aspect-ratio: 400 / 416; padding: 0; border: 0;
   background-color: transparent; background-position: center; background-size: contain; background-repeat: no-repeat; transform: translate(-50%, -50%); cursor: pointer;
   --tint-size: contain;
   filter: drop-shadow(0 4px 6px rgba(40,0,10,.4)); transition: opacity .4s ease, transform .5s ease;
   display: grid; place-items: center; container-type: inline-size;
 }
 .cl-seal--square { aspect-ratio: 1; }
+/* dimensione scelta nell'Admin (50-100%): ogni forma e apertura definisce --seal-w, la larghezza è --seal-w × --seal-scale */
 /* ceralacca ovale (chiara): il colore si moltiplica sulla cera, così resta pieno */
 .cl-seal--oval, .clt-seal--oval { aspect-ratio: 433 / 539; --tint-blend: multiply; }
 /* ceralacca con perla (chiara): la perla resta bianca grazie alla maschera seal-pearl-mask.webp */
 .cl-seal--pearl, .clt-seal--pearl { aspect-ratio: 693 / 860; --tint-blend: multiply; }
-.cl-seal--pearl { width: clamp(96px, 34vw, 140px); }
+.cl-seal--pearl { --seal-w: clamp(96px, 34vw, 140px); }
 /* riflessi della cera sopra il colore: restano lucidi qualunque tinta si scelga */
 .cl-seal--oval::before, .clt-seal--oval::before, .cl-seal--pearl::before, .clt-seal--pearl::before {
   content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
   background: var(--seal-gloss) center / contain no-repeat; mix-blend-mode: screen;
 }
 .cl-seal--oval span { z-index: 3; }
-.cl-seal--oval { width: clamp(96px, 34vw, 140px); }
+.cl-seal--oval { --seal-w: clamp(96px, 34vw, 140px); }
 .cl-seal--oval span { color: var(--cl-wax-oval, #b8878b); }
 .cl-seal--oval.is-tinted span { color: var(--cl-wax); }
 /* con le ante la ceralacca sta nell'incavo: misura proporzionata all'altezza della busta */
-.cl-intro--doors .cl-seal { width: calc(max(100dvh, min(100vw, 560px)) * .13); }
-.cl-intro--doors .cl-seal--oval, .cl-intro--doors .cl-seal--pearl { width: calc(max(100dvh, min(100vw, 560px)) * .11); }
+.cl-intro--doors .cl-seal { --seal-w: calc(max(100dvh, min(100vw, 560px)) * .13); }
+.cl-intro--doors .cl-seal--oval, .cl-intro--doors .cl-seal--pearl { --seal-w: calc(max(100dvh, min(100vw, 560px)) * .11); }
 .cl-seal span, .clt-seal span {
   position: relative; z-index: 3;
   font-family: "EB Garamond", Georgia, serif; font-weight: 500; font-size: 22cqw; letter-spacing: .01em; line-height: 1; color: var(--cl-wax);
@@ -226,9 +227,17 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-seal-font--script span { font-family: "Pinyon Script", "Snell Roundhand", cursive; font-weight: 400; font-size: 32cqw; letter-spacing: -.04em; transform: translateY(3%); }
 .cl-seal:hover { transform: translate(-50%, -50%) scale(1.06); }
 .cl-seal:focus-visible { outline: 2px solid var(--cl-accent); outline-offset: 6px; border-radius: 50%; }
-.cl-hint { position: absolute; left: 0; right: 0; top: calc(50% + clamp(74px, 24vw, 108px)); z-index: 3; margin: 0; text-align: center; font-style: italic; font-family: "EB Garamond", Georgia, serif; transition: opacity .3s; }
+.cl-hint { position: absolute; left: 0; right: 0; top: calc(50% + var(--seal-half) * var(--seal-scale, 1) + 14px); z-index: 3; margin: 0; text-align: center; font-style: italic; font-family: "EB Garamond", Georgia, serif; transition: opacity .3s; }
 .cl-intro.open .cl-seal { opacity: 0; transform: translate(-50%, -50%) scale(.6); pointer-events: none; }
 .cl-intro.open .cl-hint { opacity: 0; }
+/* la scritta sta appena sotto la ceralacca: metà altezza di ogni forma (larghezza × proporzioni / 2) */
+.cl-hint { --seal-half: calc(clamp(120px, 44vw, 176px) * .52); }
+.cl-seal--square ~ .cl-hint { --seal-half: calc(clamp(120px, 44vw, 176px) * .5); }
+.cl-seal--oval ~ .cl-hint { --seal-half: calc(clamp(96px, 34vw, 140px) * .6224); }
+.cl-seal--pearl ~ .cl-hint { --seal-half: calc(clamp(96px, 34vw, 140px) * .6205); }
+.cl-intro--doors .cl-seal ~ .cl-hint { --seal-half: calc(max(100dvh, min(100vw, 560px)) * .13 * .52); }
+.cl-intro--doors .cl-seal--square ~ .cl-hint { --seal-half: calc(max(100dvh, min(100vw, 560px)) * .13 * .5); }
+.cl-intro--doors .cl-seal--oval ~ .cl-hint, .cl-intro--doors .cl-seal--pearl ~ .cl-hint { --seal-half: calc(max(100dvh, min(100vw, 560px)) * .11 * .622); }
 .cl-skip {
   position: absolute; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 3;
   font: inherit; font-family: "EB Garamond", Georgia, serif; background: transparent; color: #2E2E2E; border: 1px solid #2E2E2E;

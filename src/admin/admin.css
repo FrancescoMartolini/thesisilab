@@ -252,3 +252,9 @@ body { margin: 0; background: #f7f1e8; }
 .adm-login { box-shadow: 0 12px 40px rgba(60, 30, 20, .1); }
 .adm-login-mark { width: 92px; height: 92px; justify-self: center; margin-bottom: -4px; }
 .adm-login h1 { text-align: center; }
+
+/* slider (es. dimensione della ceralacca) */
+.ed-range label { display: flex; justify-content: space-between; align-items: baseline; }
+.ed-range output { font-variant-numeric: tabular-nums; color: var(--adm-accent, #8B001A); font-style: normal; }
+.ed-range input[type="range"] { width: 100%; height: 32px; padding: 0; border: 0; background: transparent; accent-color: var(--adm-accent, #8B001A); cursor: pointer; }
+.ed-range-ends { display: flex; justify-content: space-between; margin-top: -4px; }

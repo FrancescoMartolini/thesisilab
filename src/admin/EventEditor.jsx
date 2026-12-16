@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, uploadBlob, ApiError } from "../lib/api.js";
 import {
   normalizeConfig, coupleTitle, assetUrl, newId, ACCENT_PRESETS, DRESS_PRESETS, MAX_DRESS_COLORS, parseHex, readableAccent, mapsLinkStatus,
-  SEALS, SEAL_FONTS, MUSIC_ICONS, OPENINGS, CARDS, PAPER_PRESETS, INK_PRESETS, lightBackground,
+  SEALS, SEAL_FONTS, SEAL_SIZE_MIN, SEAL_SIZE_MAX, MUSIC_ICONS, OPENINGS, CARDS, PAPER_PRESETS, INK_PRESETS, lightBackground,
 } from "../templates/classic/defaults.js";
 import { GARLANDS } from "../templates/classic/garlands.js";
 import { SealThumb, SealFontThumb, EnvelopeThumb, CardThumb, BackgroundThumb, MusicIconThumb } from "../templates/classic/Thumbs.jsx";
@@ -133,6 +133,9 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
             ? <StyleChoice title="Font delle iniziali" options={SEAL_FONTS} value={c.design.seal_font || "garamond"} onChange={(v) => set("design.seal_font", v)}
                 thumb={(v) => <SealFontThumb config={c} font={v} />} />
             : <p className="adm-muted adm-small">La ceralacca con perla non ha iniziali.</p>}
+          <Range label="Dimensione della ceralacca" min={SEAL_SIZE_MIN} max={SEAL_SIZE_MAX} step={5} unit="%"
+            value={c.design.seal_size ?? 100} onChange={(v) => set("design.seal_size", v)}
+            hint={c.intro.enabled ? "100% è la misura originale. Mentre la regoli, l'anteprima mostra la busta chiusa." : "Si vede solo con «Busta con sigillo all'apertura» attiva (sezione Copertina e apertura)."} />
           <ColorChoice label="Colore della ceralacca" value={c.design.seal_color} presets={INK_PRESETS} onChange={(v) => set("design.seal_color", v)} />
 
           <StyleChoice title="Apertura della busta" options={OPENINGS} value={c.design.opening} onChange={(v) => set("design.opening", v)}
@@ -276,6 +279,13 @@ function Preview({ config, template, open, onClose }) {
     addEventListener("message", h);
     return () => removeEventListener("message", h);
   }, []);
+  // quando cambia la dimensione della ceralacca, l'anteprima torna alla busta chiusa per farla vedere
+  const sealSize = config.design?.seal_size;
+  const firstSize = useRef(true);
+  useEffect(() => {
+    if (firstSize.current) { firstSize.current = false; return; }
+    if (config.intro.enabled) setReplay((n) => n + 1);
+  }, [sealSize]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!ready) return;
     const id = setTimeout(() => ref.current?.contentWindow?.postMessage({ type: "sisilab-preview", template, config, replay }, location.origin), 150);
@@ -492,6 +502,18 @@ function Select({ label, value, onChange, options }) {
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
+    </div>
+  );
+}
+
+function Range({ label, hint, value, onChange, min, max, step = 1, unit = "" }) {
+  const id = useId();
+  return (
+    <div className="ed-field ed-range">
+      <label htmlFor={id}>{label} <output htmlFor={id}>{value}{unit}</output></label>
+      <input id={id} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <span className="ed-range-ends adm-muted adm-small" aria-hidden="true"><span>{min}{unit}</span><span>{max}{unit}</span></span>
+      {hint && <small className="adm-muted">{hint}</small>}
     </div>
   );
 }

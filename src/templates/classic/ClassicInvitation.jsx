@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { RsvpPage } from "../../rsvp/index.js";
 import {
   TEXTS, normalizeConfig, coupleTitle, initialsOf, romeDate, formatDate, rsvpFields, assetUrl, mapsLink,
-  readableAccent, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS, lightBackground,
+  readableAccent, sealScale, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS, lightBackground,
 } from "./defaults.js";
 import { garlandSvg } from "./garlands.js";
 import "./classic.css";
@@ -31,6 +31,7 @@ export function designOf(c) {
     accent, tinted,
     seal: SEAL_FILE[d.seal] ? d.seal : "round",
     sealFont: ["garamond", "italic", "script"].includes(d.seal_font) ? d.seal_font : "garamond",
+    sealScale: d.seal_size === "" || d.seal_size == null ? 1 : sealScale(d.seal_size),
     musicIcon: ["bars", "vinyl", "wave", "rings"].includes(d.music_icon) ? d.music_icon : "note",
     opening: ["doors", "lace"].includes(d.opening) ? d.opening : "flaps",
     card: d.card in CARD_FILE ? d.card : "oval",
@@ -179,7 +180,7 @@ function Intro({ c, t, onOpen, onDone }) {
   const seal = sealProps(d, `cl-seal cl-seal--${d.seal} cl-seal-font--${d.sealFont}`);
   const body = tintProps("", d.envTint, "cl-body");
   return (
-    <div className={`cl-intro cl-intro--${d.opening} ${open ? "open" : ""} ${done ? "done" : ""}`}>
+    <div className={`cl-intro cl-intro--${d.opening} ${open ? "open" : ""} ${done ? "done" : ""}`} style={{ "--seal-scale": d.sealScale }}>
       <div className="cl-stage" aria-hidden="true"><div className="cl-env">
         <div className="cl-icard"><Card c={c} t={t} /></div>
         <div {...body} />

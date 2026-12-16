@@ -13,6 +13,7 @@ export const DEFAULT_CONFIG = {
   // stile del biglietto: forme e colori (colore "" = automatico: segue il colore della pagina)
   design: {
     seal: "round", seal_color: "",              // ceralacca: round | oval | pearl | square
+    seal_size: 100,                             // dimensione della ceralacca, in % di quella originale (50-100)
     seal_font: "garamond",                      // iniziali sulla ceralacca: garamond | italic | script
     music_icon: "note",                         // icona della musica: note (com'era) | bars | vinyl | wave | rings
     opening: "flaps", envelope_color: "",       // apertura: flaps (4 lembi) | doors (2 ante) | lace (busta avorio con pizzo)
@@ -227,6 +228,8 @@ export function mapsLinkStatus(u) {
 /* ---------- stile del biglietto ---------- */
 
 // font delle iniziali sulla ceralacca (già caricati in index.html: nessun download in più)
+export const SEAL_SIZE_MIN = 50, SEAL_SIZE_MAX = 100;
+export const sealScale = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.min(SEAL_SIZE_MAX, Math.max(SEAL_SIZE_MIN, n)) / 100 : 1; };
 export const SEAL_FONTS = [["garamond", "Garamond"], ["italic", "Corsivo"], ["script", "Calligrafico"]];
 export const MUSIC_ICONS = [["note", "Nota (com'è ora)"], ["bars", "Barre"], ["vinyl", "Vinile"], ["wave", "Onda"], ["rings", "Nota con cerchi"]];
 export const SEALS = [["round", "Tonda"], ["oval", "Ovale"], ["pearl", "Perla"], ["square", "Quadrata"]];
