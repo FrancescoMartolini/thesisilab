@@ -9,7 +9,7 @@ import { SITE } from "../config/site.js";
 
 const EventEditor = lazy(() => import("./EventEditor.jsx"));
 
-const LABELS = { ...MESSAGES.it.labels, message: "Messaggio", privacy: "Consenso privacy", diet: "Esigenze alimentari" };
+const LABELS = { ...MESSAGES.it.labels, message: "Messaggio", privacy: "Consenso privacy", allergens: "Allergeni", diet: "Esigenze alimentari" };
 const baseLabel = (k) => LABELS[k] || k.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 const fmtVal = (v) => (v === true ? "Sì" : v === false ? "No" : Array.isArray(v) ? v.join(", ") : v ?? "");
 const fmtDate = (s) => (s ? new Date(s.replace(" ", "T") + "Z").toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : "");

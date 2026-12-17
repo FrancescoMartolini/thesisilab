@@ -2,13 +2,13 @@
  * Schema dei campi del form RSVP.
  * Ogni invito può usare DEFAULT_FIELDS così com'è, oppure toglierne, riordinarli o aggiungerne di nuovi.
  *
- * Tipi: text | email | number | textarea | choice (bottoni) | select | consent (checkbox) | checkbox
+ * Tipi: text | email | number | textarea | choice (bottoni) | multi (più bottoni, valore = array) | select | consent (checkbox) | checkbox
  * Proprietà:
  *   name        chiave del dato (finisce come colonna nel CSV)
  *   type        vedi sopra
  *   label       testo; se assente si usa messages.labels[name]
  *   required    obbligatorio
- *   options     per choice/select: ["yes","no"] oppure [{ value, label }]
+ *   options     per choice/multi/select: ["yes","no"] oppure [{ value, label }]
  *   min, max    per number
  *   default     valore iniziale
  *   showIf      { attending: "yes" } oppure (values) => boolean
@@ -17,11 +17,19 @@
  * I campi name, email, attending e guests sono "speciali": il backend li salva in colonne dedicate.
  * Tutti gli altri vengono salvati così come sono e compaiono nell'Admin e nel CSV.
  */
+// I 14 allergeni da dichiarare per legge (Reg. UE 1169/2011, allegato II).
+// Il valore salvato è il nome italiano, così Admin e CSV restano leggibili qualunque sia la lingua dell'invito.
+export const ALLERGENS = [
+  "Glutine", "Crostacei", "Uova", "Pesce", "Arachidi", "Soia", "Latte e lattosio",
+  "Frutta a guscio", "Sedano", "Senape", "Sesamo", "Solfiti", "Lupini", "Molluschi",
+];
+
 export const DEFAULT_FIELDS = [
   { name: "name", type: "text", required: true, autoComplete: "name" },
   { name: "email", type: "email", required: true, autoComplete: "email" },
   { name: "attending", type: "choice", required: true, options: ["yes", "no"] },
   { name: "guests", type: "number", required: true, min: 1, max: 6, default: 1, showIf: { attending: "yes" } },
+  { name: "allergens", type: "multi", options: ALLERGENS, showIf: { attending: "yes" } },
   { name: "diet", type: "text", showIf: { attending: "yes" } },
   { name: "message", type: "textarea" },
   { name: "privacy", type: "consent", required: true },
@@ -38,6 +46,7 @@ export function initialValues(fields) {
   const v = {};
   for (const f of fields) {
     if (f.default !== undefined) v[f.name] = f.default;
+    else if (f.type === "multi") v[f.name] = [];
     else if (f.type === "consent" || f.type === "checkbox") v[f.name] = false;
     else v[f.name] = "";
   }
@@ -53,11 +62,11 @@ export function validate(fields, values, messages) {
   const E = messages.errors, errors = {};
   for (const f of fields) {
     const v = values[f.name];
-    const empty = v === undefined || v === null || (typeof v === "string" && !v.trim());
+    const empty = v === undefined || v === null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && !v.length);
     if (f.type === "consent") {
       if (f.required && !v) errors[f.name] = E.consent;
     } else if (f.required && empty) {
-      errors[f.name] = f.type === "choice" || f.type === "select" ? E.choice : E.required;
+      errors[f.name] = f.type === "choice" || f.type === "multi" || f.type === "select" ? E.choice : E.required;
     } else if (!empty && f.type === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v).trim())) {
       errors[f.name] = E.email;
     } else if (!empty && f.type === "number") {

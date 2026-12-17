@@ -339,7 +339,8 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
             <Text label="Rispondere entro" type="date" hint="Vuoto = sempre aperto" value={deadline} onChange={(v) => { setDeadline(v); setDirty(true); }} />
             <Text label="Persone max per risposta" type="number" min={1} max={20} value={c.rsvp.guests_max} onChange={(v) => set("rsvp.guests_max", Number(v) || 1)} />
           </div>
-          <Toggle label="Chiedi allergie o esigenze alimentari" checked={c.rsvp.diet} onChange={(v) => set("rsvp.diet", v)} />
+          <Toggle label="Chiedi gli allergeni (i 14 della normativa UE, da toccare)" checked={c.rsvp.allergens} onChange={(v) => set("rsvp.allergens", v)} />
+          <Toggle label="Chiedi altre intolleranze o esigenze alimentari (testo libero)" checked={c.rsvp.diet} onChange={(v) => set("rsvp.diet", v)} />
           <Toggle label="Spazio per un messaggio agli sposi" checked={c.rsvp.message} onChange={(v) => set("rsvp.message", v)} />
           <Text label="Link all'informativa privacy" value={c.rsvp.privacy_url} placeholder="https://…" onChange={(v) => set("rsvp.privacy_url", v)} />
           <h3 className="ed-sub">Domande in più</h3>

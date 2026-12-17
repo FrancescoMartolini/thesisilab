@@ -65,7 +65,7 @@ const MAX_CONFIG = 64 * 1024;
 const MAX_ASSET = 1.5 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/webp", "image/jpeg", "image/png"]);
 // intestazioni leggibili nel CSV per i campi standard; i campi personalizzati usano il loro nome
-const CSV_LABELS = { diet: "Esigenze alimentari", message: "Messaggio", privacy: "Consenso privacy" };
+const CSV_LABELS = { allergens: "Allergeni", diet: "Esigenze alimentari", message: "Messaggio", privacy: "Consenso privacy" };
 const enc = new TextEncoder();
 
 export default {

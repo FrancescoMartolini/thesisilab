@@ -35,7 +35,7 @@ export default function useRsvpForm({ event, fields, messages, idPrefix = "rsvp"
       document.getElementById(`${idPrefix}-${keys[0]}`)?.focus();
       return false;
     }
-    // invia solo i campi visibili (se "non partecipo", niente ospiti/dieta)
+    // invia solo i campi visibili (se "non partecipo", niente ospiti/allergeni/dieta)
     const payload = {};
     for (const f of visible) {
       const v = values[f.name];

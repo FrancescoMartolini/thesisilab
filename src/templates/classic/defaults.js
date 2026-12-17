@@ -1,5 +1,6 @@
 import { API_BASE } from "../../lib/api.js";
 import { garlandId } from "./garlands.js";
+import { ALLERGENS } from "../../rsvp/schema.js";
 
 /**
  * Busta su misura (design.custom). Ogni immagine è un /api/assets/<id> caricato dall'Admin.
@@ -100,7 +101,7 @@ export const DEFAULT_CONFIG = {
   venue_image: { enabled: false, image: "", alt: "" },
   dress: { enabled: false, title: "", text: "", colors: [], image: "" },   // colors: max 8 codici "#rrggbb"
   info: { enabled: false, title: "", items: [] },   // [{ title, text }] es. hotel, navetta, lista nozze
-  rsvp: { guests_max: 6, diet: true, message: true, privacy_url: "", questions: [] },
+  rsvp: { guests_max: 6, allergens: true, diet: true, message: true, privacy_url: "", questions: [] },
   // questions: [{ id: "q_ab12", label: "Userai la navetta?", type: "yesno" | "choice" | "text", options: ["..."], only_if_attending: true }]
   closing: { text: "" },
   // dati riservati: visibili solo nell'Admin di The Sisi Lab, mai nella pagina pubblica (il Worker li toglie)
@@ -209,6 +210,7 @@ export function rsvpFields(c, t) {
     { name: "guests", type: "number", required: true, min: 1, max: Math.max(1, Math.min(20, Number(r.guests_max) || 1)), default: 1, showIf: { attending: "yes" } },
   ];
   if (Number(r.guests_max) <= 1) f[3] = { ...f[3], showIf: () => false };
+  if (r.allergens) f.push({ name: "allergens", type: "multi", options: ALLERGENS, showIf: { attending: "yes" } });
   if (r.diet) f.push({ name: "diet", type: "text", showIf: { attending: "yes" } });
   for (const q of r.questions || []) {
     if (!q?.id || !q.label) continue;

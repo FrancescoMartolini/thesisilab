@@ -23,7 +23,7 @@ import { mergeMessages } from "./messages.js";
  * Agganci per CSS/animazioni:
  *   form[data-status="idle|sending|sent|error|closed|not_configured"]
  *   .rsvp-field[data-field="<nome>"][data-invalid]
- *   .rsvp-field--<tipo>, .rsvp-choice, .rsvp-submit, .rsvp-status, .rsvp-success
+ *   .rsvp-field--<tipo>, .rsvp-choice, .rsvp-chips, .rsvp-chip, .rsvp-submit, .rsvp-status, .rsvp-success
  */
 export default function RsvpForm({
   event, fields = DEFAULT_FIELDS, lang = "it", messages: overrides, className = "",
@@ -82,7 +82,8 @@ export function Field({ field: f, values, errors, setValue, messages, idPrefix }
   const wrap = (content, asFieldset) => {
     const props = { className: `rsvp-field rsvp-field--${f.type}`, "data-field": f.name, "data-invalid": err ? "" : undefined };
     const error = <span className="rsvp-error" id={errId}>{err || ""}</span>;
-    const hint = f.hint && <span className="rsvp-hint">{f.hint}</span>;
+    const hintText = f.hint ?? messages.hints?.[f.name];
+    const hint = hintText && <span className="rsvp-hint">{hintText}</span>;
     return asFieldset
       ? <fieldset {...props}><legend className="rsvp-label">{label}</legend>{hint}{content}{error}</fieldset>
       : <div {...props}>{content}{hint}{error}</div>;
@@ -100,6 +101,21 @@ export function Field({ field: f, values, errors, setValue, messages, idPrefix }
             </label>
           ))}
         </div>, true);
+    case "multi": {
+      const list = Array.isArray(v) ? v : [];
+      const toggle = (val) => setValue(f.name, list.includes(val) ? list.filter((x) => x !== val) : [...list, val]);
+      return wrap(
+        <div className="rsvp-chips">
+          {optionsOf(f, messages).map((o, i) => (
+            <label key={o.value} className="rsvp-chip">
+              <input type="checkbox" name={f.name} id={i === 0 ? id : `${id}-${i}`} value={o.value}
+                aria-invalid={common["aria-invalid"]} aria-describedby={common["aria-describedby"]}
+                checked={list.includes(o.value)} onChange={() => toggle(o.value)} />
+              <span>{o.label}</span>
+            </label>
+          ))}
+        </div>, true);
+    }
     case "select":
       return wrap(<>
         <label className="rsvp-label" htmlFor={id}>{label}</label>

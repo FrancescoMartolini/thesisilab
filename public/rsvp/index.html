@@ -83,6 +83,16 @@ button{font:inherit;font-variant:small-caps;letter-spacing:.06em;min-height:52px
 .status{margin:0;padding:16px;border:1px solid var(--cherry);text-align:center;display:none;font-style:italic}
 .status.show{display:block}
 .hidden{display:none}
+fieldset.allergens{border:0;margin:0;padding:0;min-width:0}
+fieldset.allergens legend{padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips label{margin:0;position:relative;display:flex;font-style:normal}
+.chips input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chips span{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 16px;border:1px solid rgba(139,0,26,.3);border-radius:999px;background:rgba(255,255,255,.35);font-size:.95rem;line-height:1.15;cursor:pointer}
+.chips input:checked+span{background:var(--cherry);border-color:var(--cherry);color:#f7f1e8}
+.chips input:checked+span::before{content:"✓";font-size:.85em}
+.chips input:focus-visible+span{outline:2px solid var(--cherry);outline-offset:3px}
+.note{display:block;font-size:.85rem;font-style:italic;opacity:.75}
 footer{padding:26px 24px 34px;text-align:center;font-size:.85rem;font-style:italic;color:var(--ink)}
 /* intro busta */
 .intro{position:fixed;inset:0;z-index:50;background:var(--img-paper) 0 0/450px auto repeat;color:#2E2E2E;display:grid;place-items:center;overflow:hidden;transition:opacity .9s ease}
@@ -188,7 +198,11 @@ footer{padding:26px 24px 34px;text-align:center;font-size:.85rem;font-style:ital
         <span class="err" data-for="attending"></span>
       </fieldset>
       <div id="guests-wrap"><label for="guests">Number of guests</label><input id="guests" name="guests" type="number" min="1" max="6" value="1"><span class="err" data-for="guests"></span></div>
-      <div id="diet-wrap"><label for="diet">Allergies or dietary requirements</label><input id="diet" name="diet" type="text"></div>
+      <fieldset class="allergens" id="allergens-wrap"><legend>Food allergies</legend>
+        <span class="note">Tap any that apply to you or the people coming with you. If none do, leave them all blank.</span>
+        <div class="chips" id="allergens"></div>
+      </fieldset>
+      <div id="diet-wrap"><label for="diet">Other intolerances or dietary requirements</label><input id="diet" name="diet" type="text" aria-describedby="diet-note"><span class="note" id="diet-note">E.g. vegetarian, vegan, coeliac. If there are several of you, tell us who.</span></div>
       <div><label for="msg">A message for the couple (optional)</label><textarea id="msg" name="msg"></textarea></div>
       <label class="check"><input type="checkbox" id="privacy" name="privacy"><span>I consent to the processing of my data for the management of the event. <em>[Privacy policy link to be added]</em></span></label>
       <span class="err" data-for="privacy"></span>
@@ -266,10 +280,18 @@ else {
 
 $("back").addEventListener("click", e => { if (history.length > 1 && document.referrer.startsWith(location.origin)) { e.preventDefault(); history.back(); } });
 const form = $("rsvp-form");
+// i 14 allergeni UE: il valore inviato è il nome italiano (come nel componente React), l'etichetta è in inglese
+[["Glutine","Gluten"],["Crostacei","Crustaceans"],["Uova","Eggs"],["Pesce","Fish"],["Arachidi","Peanuts"],["Soia","Soy"],["Latte e lattosio","Milk & lactose"],
+ ["Frutta a guscio","Tree nuts"],["Sedano","Celery"],["Senape","Mustard"],["Sesamo","Sesame"],["Solfiti","Sulphites"],["Lupini","Lupin"],["Molluschi","Molluscs"]]
+.forEach(([v, l]) => {
+  const lab = document.createElement("label"), inp = document.createElement("input"), sp = document.createElement("span");
+  inp.type = "checkbox"; inp.name = "allergens"; inp.value = v; sp.textContent = l;
+  lab.append(inp, sp); $("allergens").append(lab);
+});
 const attending = () => (form.querySelector('input[name=attending]:checked')||{}).value;
 form.addEventListener("change", () => {
   const no = attending() === "no";
-  $("guests-wrap").classList.toggle("hidden", no); $("diet-wrap").classList.toggle("hidden", no);
+  $("guests-wrap").classList.toggle("hidden", no); $("diet-wrap").classList.toggle("hidden", no); $("allergens-wrap").classList.toggle("hidden", no);
 });
 const setErr = (k, t) => form.querySelector(`[data-for=${k}]`).textContent = t || "";
 
@@ -290,7 +312,7 @@ form.addEventListener("submit", async e => {
   }
   try {
     const res = await fetch(CONFIG.endpoint, { method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"},
-      body: JSON.stringify({ name:form.name.value, email:form.email.value, attending:attending(), guests:form.guests.value, diet:form.diet.value, message:form.msg.value }) });
+      body: JSON.stringify({ name:form.name.value, email:form.email.value, attending:attending(), guests:form.guests.value, allergens:attending()==="yes" ? [...form.querySelectorAll('input[name="allergens"]:checked')].map(i => i.value) : [], diet:form.diet.value, message:form.msg.value }) });
     if (!res.ok) throw new Error(res.status);
     st.textContent = "Thank you, your reply has been sent."; form.reset();
   } catch { st.textContent = "We could not send your reply. Please try again shortly."; }

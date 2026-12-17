@@ -7,11 +7,16 @@ export const MESSAGES = {
       email: "Email",
       attending: "Ci sarai?",
       guests: "Numero di persone (te compreso)",
-      diet: "Allergie o esigenze alimentari",
+      allergens: "Allergie alimentari",
+      diet: "Altre intolleranze o esigenze alimentari",
       message: "Un messaggio per gli sposi (facoltativo)",
       privacy: "Acconsento al trattamento dei miei dati per l'organizzazione dell'evento.",
     },
     options: { attending: { yes: "Ci sarò con gioia", no: "Purtroppo non potrò" } },
+    hints: {
+      allergens: "Tocca quelli che riguardano te o chi viene con te. Se non ce ne sono, lascia tutto vuoto.",
+      diet: "Es. vegetariano, vegano, celiachia. Se siete in più persone, indica per chi.",
+    },
     errors: {
       required: "Campo obbligatorio.",
       email: "Inserisci un indirizzo email valido.",
@@ -36,11 +41,23 @@ export const MESSAGES = {
       email: "Email",
       attending: "Will you be joining us?",
       guests: "Number of guests (including you)",
-      diet: "Allergies or dietary requirements",
+      allergens: "Food allergies",
+      diet: "Other intolerances or dietary requirements",
       message: "A message for the couple (optional)",
       privacy: "I consent to the processing of my data for the management of the event.",
     },
-    options: { attending: { yes: "Joyfully accepts", no: "Regretfully declines" } },
+    options: {
+      attending: { yes: "Joyfully accepts", no: "Regretfully declines" },
+      allergens: {
+        "Glutine": "Gluten", "Crostacei": "Crustaceans", "Uova": "Eggs", "Pesce": "Fish", "Arachidi": "Peanuts",
+        "Soia": "Soy", "Latte e lattosio": "Milk & lactose", "Frutta a guscio": "Tree nuts", "Sedano": "Celery",
+        "Senape": "Mustard", "Sesamo": "Sesame", "Solfiti": "Sulphites", "Lupini": "Lupin", "Molluschi": "Molluscs",
+      },
+    },
+    hints: {
+      allergens: "Tap any that apply to you or the people coming with you. If none do, leave them all blank.",
+      diet: "E.g. vegetarian, vegan, coeliac. If there are several of you, tell us who.",
+    },
     errors: {
       required: "This field is required.",
       email: "Please enter a valid email address.",
@@ -63,7 +80,7 @@ export const MESSAGES = {
 export function mergeMessages(lang = "it", overrides = {}) {
   const base = MESSAGES[lang] || MESSAGES.it;
   const out = { ...base, ...overrides };
-  for (const k of ["labels", "options", "errors"]) out[k] = { ...base[k], ...(overrides[k] || {}) };
+  for (const k of ["labels", "options", "errors", "hints"]) out[k] = { ...base[k], ...(overrides[k] || {}) };
   return out;
 }
 
