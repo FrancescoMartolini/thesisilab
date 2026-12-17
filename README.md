@@ -187,6 +187,16 @@ Passaggi (una volta sola, dopo la "Prima configurazione" qui sotto):
 
 Senza `ACCESS_AUD` (es. sviluppo locale) `/admin` chiede la password master `ADMIN_PASSWORD`. In produzione va sempre compilato.
 
+### Richieste di modifica dall'Admin
+Nella barra dell'Admin c'è il pulsante **✎ Suggerisci una modifica**: si sceglie il tipo (nuova funzione, modifica, problema), si scrive un titolo e una descrizione, e la richiesta diventa una **issue su GitHub** con etichette `admin` + `enhancement`/`modifica`/`bug`, l'email di chi l'ha mandata (da Cloudflare Access) e la pagina da cui è partita. Chi la manda non ha bisogno di un account GitHub.
+
+Configurazione (una volta sola):
+1. Su GitHub → Settings → Developer settings → **Fine-grained tokens** → *Generate new token*: solo il repository `thesisilab`, permesso **Issues: Read and write** (nient'altro). Scegli una scadenza e segnala in calendario quando rinnovarlo.
+2. `npx wrangler secret put GITHUB_TOKEN` e incolla il token.
+3. Il repository è in `wrangler.jsonc` → `vars.GITHUB_REPO` (già `FrancescoMartolini/thesisilab`).
+
+Se le etichette `admin` e `modifica` non esistono nel repository, la issue viene creata lo stesso senza etichette: per averle, creale una volta in *Issues → Labels*. Senza token il pulsante offre un link per aprire la issue su github.com con i campi già compilati (lì serve un account GitHub).
+
 ### Prima configurazione Cloudflare (una volta sola)
 ```bash
 npx wrangler login
@@ -194,6 +204,7 @@ npx wrangler d1 create thesisilab-rsvp      # copia il database_id in wrangler.j
 npm run db:migrate:remote
 npx wrangler secret put ADMIN_PASSWORD      # password master The Sisi Lab
 npx wrangler secret put SESSION_SECRET      # stringa casuale lunga
+npx wrangler secret put GITHUB_TOKEN        # facoltativo: pulsante «Suggerisci una modifica» (vedi sopra)
 npm run deploy
 ```
 Il backend vive su Cloudflare (`worker/index.js`): GitHub Pages ospita solo file statici, quindi inviti e Admin vanno pubblicati con `npm run deploy` (build con JS/CSS in `/_app/`, per non sovrapporsi agli `/assets/` del sito su Pages). Se vuoi lasciare il sito su GitHub Pages, imposta `VITE_API_BASE` con l'indirizzo del Worker e aggiungi il dominio di Pages a `ALLOWED_ORIGINS` in `wrangler.jsonc`.

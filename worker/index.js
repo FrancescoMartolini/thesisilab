@@ -21,6 +21,7 @@
  *   GET    /api/admin/map?center=lng,lat&zoom=z&w=640&h=440   immagine della mappa (Mapbox Static, senza segnaposti)
  *   GET    /api/admin/geocode?q=indirizzo        { lat, lng, label } dal nome/indirizzo di un luogo
  *   GET    /api/admin/route?points=lng,lat;lng,lat   percorso in auto tra i luoghi: { coords, legs: [{ distance, duration }] }
+ *   POST   /api/admin/issues                    { type: feature|change|bug, title, description, page? } -> issue su GitHub { number, url }
  * Area riservata di un evento (thesisilab.com/risposte/<codice>) per la wedding planner — password, niente Cloudflare Access
  *   POST   /api/risposte/login                     { event, password } -> { token }
  *   GET    /api/risposte/events/:slug              evento (per le etichette delle domande)
@@ -42,6 +43,8 @@
  *   SESSION_SECRET   stringa casuale lunga per firmare i token di sessione
  *   ALLOWED_ORIGINS  (facoltativa) origini extra ammesse via CORS, separate da virgola
  *   MAPBOX_TOKEN     (facoltativa) token Mapbox per le mappe dei luoghi. Senza, l'invito mostra solo i pulsanti dei navigatori
+ *   GITHUB_TOKEN     (facoltativa) token GitHub con permesso Issues: lettura e scrittura, per il pulsante «Suggerisci una modifica»
+ *   GITHUB_REPO      (var) repository delle issue, "proprietario/nome"
  *   MAPBOX_STYLE     (var, facoltativa) stile della mappa "utente/id-stile" creato in Mapbox Studio. Vuoto = mapbox/streets-v12
  * Cloudflare Access (vars in wrangler.jsonc). Se ACCESS_AUD è impostato, ogni /api/admin/* richiede il JWT di Access:
  *   ACCESS_TEAM_DOMAIN  es. "thesisilab.cloudflareaccess.com"
@@ -151,6 +154,7 @@ async function route(req, env, url) {
     if (p[1] === "login" && m === "POST") return access ? json({ error: "use_access" }, 403) : masterLogin(req, env);
     // 2. token di sessione con scope "*" (i token dell'area riservata qui non valgono)
     if ((await auth(req, env)) !== "*") return json({ error: "unauthorized" }, 401);
+    if (p[1] === "issues" && p.length === 2 && m === "POST") return createIssue(req, env, accessEmail);
     if (p[1] === "map" && p.length === 2 && m === "GET") return staticMap(env, url);
     if (p[1] === "geocode" && p.length === 2 && m === "GET") return geocode(env, url);
     if (p[1] === "route" && p.length === 2 && m === "GET") return directions(env, url);
@@ -542,6 +546,66 @@ async function uploadAsset(req, env, slug) {
   const id = b64u(crypto.getRandomValues(new Uint8Array(15)));
   await env.DB.prepare("INSERT INTO assets (id, event, mime, bytes) VALUES (?, ?, ?, ?)").bind(id, slug, mime, bytes).run();
   return json({ id, url: `/api/assets/${id}` }, 201);
+}
+
+/* ---------------- richieste di modifica → issue su GitHub ---------------- */
+// Il token resta qui (secret GITHUB_TOKEN): chi usa l'Admin non ha bisogno di un account GitHub.
+
+const ISSUE_TYPES = {
+  feature: { prefix: "Nuova funzione", label: "enhancement" },
+  change: { prefix: "Modifica", label: "modifica" },
+  bug: { prefix: "Problema", label: "bug" },
+};
+const GITHUB_REPO_RE = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
+
+async function createIssue(req, env, accessEmail) {
+  const repo = GITHUB_REPO_RE.test(env.GITHUB_REPO || "") ? env.GITHUB_REPO : "";
+  if (!env.GITHUB_TOKEN || !repo) return json({ error: "github_not_configured" }, 501);
+  const body = await readJson(req, 16 * 1024);
+  if (!body) return json({ error: "invalid_json" }, 400);
+  const type = ISSUE_TYPES[body.type] ? body.type : "change";
+  const title = str(body.title, 120);
+  const description = str(body.description, 8000);
+  const page = str(body.page, 300);
+  const errors = {};
+  if (!title) errors.title = "required";
+  if (!description) errors.description = "required";
+  if (Object.keys(errors).length) return json({ error: "validation", fields: errors }, 422);
+
+  const t = ISSUE_TYPES[type];
+  const who = accessEmail && accessEmail !== "access" ? accessEmail : "Admin (password master)";
+  const text = [
+    description,
+    "",
+    "---",
+    `**Tipo:** ${t.prefix}`,
+    `**Inviata da:** ${who}`,
+    page ? `**Pagina:** \`${page.replace(/`/g, "")}\`` : "",
+    `**Data:** ${new Date().toLocaleString("it-IT", { timeZone: "Europe/Rome" })}`,
+    "",
+    "_Aperta dal pulsante «Suggerisci una modifica» dell'Admin._",
+  ].filter((x) => x !== "").join("\n");
+
+  const send = (labels) => fetch(`https://api.github.com/repos/${repo}/issues`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${env.GITHUB_TOKEN}`,
+      accept: "application/vnd.github+json",
+      "x-github-api-version": "2022-11-28",
+      "content-type": "application/json",
+      "user-agent": "thesisilab-admin",
+    },
+    body: JSON.stringify({ title: `[${t.prefix}] ${title}`, body: text, ...(labels ? { labels } : {}) }),
+  });
+  let res = await send(["admin", t.label]);
+  // etichette non create o token senza permesso di crearle: riprova senza
+  if (res.status === 422 || res.status === 403) res = await send(null);
+  if (!res.ok) {
+    console.error("GitHub issue", res.status, await res.text().catch(() => ""));
+    return json({ error: "github_error" }, 502);
+  }
+  const issue = await res.json();
+  return json({ number: issue.number, url: issue.html_url }, 201);
 }
 
 /* ---------------- mappe dei luoghi (Mapbox) ---------------- */

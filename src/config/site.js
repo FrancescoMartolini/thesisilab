@@ -15,6 +15,8 @@ export const SITE = {
   logo: null,                         // es. "assets/logo.svg" (in /public). null = logo tipografico
   // monogramma del logo: sfondo a motivo delle aree Admin e Wedding Planner (SVG o PNG trasparente in /public)
   monogram: "assets/brand/monogram.svg",   // monogramma ufficiale TSL (vettoriale)
+  // repository delle richieste dal pulsante «Suggerisci una modifica» dell'Admin (link di riserva se sul Worker manca GITHUB_TOKEN)
+  githubRepo: "FrancescoMartolini/thesisilab",
   palette: { rosa: "#D9BAD5", ciliegia: "#8B001A", antracite: "#2E2E2E", beige: "#EDE1D6", avorio: "#F7F1E8" },
   // Navigazione sul cartoncino (solo fullWebsite): "carousel" = giostra illustrata, "menu" = elenco delle voci
   navigation: "carousel",
