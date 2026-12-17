@@ -278,3 +278,19 @@ body { margin: 0; background: #f7f1e8; }
 /* i lembi hanno parti trasparenti: scacchiera sotto, per vedere cosa è vuoto */
 .ed-cu-image img { width: 90px; max-height: 160px; aspect-ratio: 9 / 16; object-fit: contain;
   background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
+
+/* «Suggerisci una modifica» → issue su GitHub */
+.adm-suggest { display: inline-flex; align-items: center; gap: 6px; }
+.adm-suggest > span[aria-hidden] { font-size: 1.1rem; line-height: 1; }
+@media (max-width: 560px) { .adm-suggest-text { display: none; } .adm-suggest { min-width: 44px; justify-content: center; padding: 8px; } }
+.iss-types { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+.iss-types legend { padding: 0; margin-bottom: 6px; font-style: italic; }
+.adm-dialog .iss-type { display: flex; gap: 10px; align-items: center; font-style: normal; padding: 10px 12px; min-height: 48px;
+  border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.adm-dialog .iss-type.is-on { border-color: var(--a); background: #fbf6f0; }
+.iss-type input { accent-color: var(--a); width: 18px; height: 18px; margin: 0; flex: none; }
+.iss-type span { display: grid; }
+.iss-type small { opacity: .7; }
+.adm-dialog form[method="dialog"] { display: grid; gap: 12px; padding: 22px; }
+.adm-dialog:has(.iss-types), .adm-dialog:has(form[method="dialog"]) { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.adm-dialog .adm-error a { color: inherit; font-weight: 600; }

@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react
 import { api, ApiError } from "../lib/api.js";
 import NewEvent from "./NewEvent.jsx";
 import DeleteDialog from "./DeleteDialog.jsx";
+import IssueDialog from "./IssueDialog.jsx";
 import { MESSAGES } from "../rsvp/messages.js";
 import "./admin.css";
 import { SITE } from "../config/site.js";
@@ -38,6 +39,7 @@ export default function AdminApp({ mode = "studio", initialEvent = "", initialVi
   const [denied, setDenied] = useState(false);
   const [slug, setSlug] = useState(initialEvent);
   const [view, setView] = useState(initialView);
+  const [issueOpen, setIssueOpen] = useState(false);
   useEffect(() => { document.title = mode === "studio" ? "Admin — The Sisi Lab" : "Risposte RSVP — The Sisi Lab"; }, [mode]);
 
   const save = useCallback((s) => { sessionStorage.setItem(M.key, JSON.stringify(s)); setSession(s); }, [M.key]);
@@ -100,10 +102,16 @@ export default function AdminApp({ mode = "studio", initialEvent = "", initialVi
         <span className="adm-brand">The Sisi Lab · <em>{master ? "Admin" : "RSVP"}</em></span>
         <span className="adm-who">
           {session.email && <span className="adm-muted adm-small">{session.email}</span>}
+          {master && (
+            <button className="adm-ghost adm-suggest" onClick={() => setIssueOpen(true)} title="Suggerisci una modifica" aria-label="Suggerisci una modifica">
+              <span aria-hidden="true">✎</span><span className="adm-suggest-text">Suggerisci una modifica</span>
+            </button>
+          )}
           <button className="adm-ghost" onClick={logout}>Esci</button>
         </span>
       </header>
       {body}
+      {issueOpen && <IssueDialog {...props} githubRepo={SITE.githubRepo} onClose={() => setIssueOpen(false)} />}
     </div>
   );
 }

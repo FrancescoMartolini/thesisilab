@@ -47,6 +47,9 @@
     "ADMIN_EMAILS": "",
     // stile delle mappe dei luoghi creato in Mapbox Studio: "utente/id-stile". Vuoto = mapbox/streets-v12
     // (il token va come secret: npx wrangler secret put MAPBOX_TOKEN — vedi README → "Mappe dei luoghi")
-    "MAPBOX_STYLE": ""
+    "MAPBOX_STYLE": "",
+    // pulsante «Suggerisci una modifica» dell'Admin: le richieste diventano issue di questo repository
+    // (il token va come secret: npx wrangler secret put GITHUB_TOKEN — vedi README → "Richieste di modifica dall'Admin")
+    "GITHUB_REPO": "FrancescoMartolini/thesisilab"
   }
 }
