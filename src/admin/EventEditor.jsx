@@ -5,7 +5,7 @@ import {
   SEALS, SEAL_FONTS, SEAL_SIZE_MIN, SEAL_SIZE_MAX, MUSIC_ICONS, OPENINGS, CARDS, PAPER_PRESETS, INK_PRESETS, lightBackground,
   CUSTOM_STRUCTURES, CUSTOM_ORDERS, CUSTOM_PARTS, customOpening, customOn, effectiveSeal, effectiveCard, effectiveGarland,
 } from "../templates/classic/defaults.js";
-import { GARLANDS } from "../templates/classic/garlands.js";
+import { GARLANDS, garlandId } from "../templates/classic/garlands.js";
 import { MAP_MODES, mapMode, wantedMaps, fitView, parseCoords, coordsFromMapsUrl, coordsText, routeWanted, savedRoute, routeKey, locatedPlaces } from "../templates/classic/maps.js";
 import { SealThumb, SealFontThumb, EnvelopeThumb, CardThumb, BackgroundThumb, MusicIconThumb } from "../templates/classic/Thumbs.jsx";
 import { prepareImage } from "./image.js";
@@ -190,7 +190,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
   const flag = customOn(c);
   const sealSel = flag ? c.design.seal : effectiveSeal(c);
   const cardSel = flag ? c.design.card : effectiveCard(c);
-  const garlandSel = flag ? c.design.garland : effectiveGarland(c);
+  const garlandSel = flag ? garlandId(c.design.garland) : effectiveGarland(c);
 
   return (
     <div className="ed">

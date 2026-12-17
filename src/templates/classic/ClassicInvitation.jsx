@@ -4,7 +4,7 @@ import {
   TEXTS, normalizeConfig, coupleTitle, initialsOf, romeDate, formatDate, rsvpFields, assetUrl,
   readableAccent, sealScale, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS, lightBackground, customOpening, customOn, effectiveGarland,
 } from "./defaults.js";
-import { garlandSvg } from "./garlands.js";
+import { garlandFile } from "./garlands.js";
 import { mapMode, wantedMaps, placeCoords, projectPoint, pointsInside, directionLinks, formatKm, roundMinutes } from "./maps.js";
 import "./classic.css";
 
@@ -163,13 +163,13 @@ export function Card({ c, t, cardTint }) {
   if (img) return <img className="cl-card cl-card--img" src={img} alt={label} />;
   const time = formatDate(c.date, c.lang, { hour: "2-digit", minute: "2-digit" });
   const d = designOf(c);
-  const svg = garlandSvg(d.garland);
+  const gFile = garlandFile(d.garland);   // ghirlanda della collezione: maschera col colore della ghirlanda
   const ownG = d.garland === "custom";   // ghirlanda caricata: immagine (com'è, o colorata con una maschera)
   const tint = cardTint !== undefined ? cardTint : d.cardTint;   // le miniature dell'Admin forzano il rosa
-  const tp = tintProps(CARD_FILE[d.card], CARD_FILE[d.card] ? tint : null, `cl-card cl-card--${d.card} ${svg || ownG ? "cl-card--garland" : ""}`);
+  const tp = tintProps(CARD_FILE[d.card], CARD_FILE[d.card] ? tint : null, `cl-card cl-card--${d.card} ${gFile || ownG ? "cl-card--garland" : ""}`);
   return (
     <div className={tp.className} role="img" aria-label={label} style={{ ...tp.style, "--cl-garland": d.garlandColor }}>
-      {svg && <div className="cl-garland" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />}
+      {gFile && <div className="cl-garland cl-garland--img is-recolor" aria-hidden="true" style={{ "--g-img": `url("${A(gFile)}")` }} />}
       {ownG && <div className={`cl-garland cl-garland--img ${d.garlandRecolor ? "is-recolor" : ""}`} aria-hidden="true"
         style={{ "--g-img": `url("${assetUrl(d.garlandImage)}")` }} />}
       <div className="cl-card-in">

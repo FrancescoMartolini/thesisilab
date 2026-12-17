@@ -73,8 +73,7 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-card--none { filter: none; }
 .cl-card--none .cl-card-in { inset: 12% 8% 14%; }
 /* ghirlanda: disegno a inchiostro sul bigliettino, il testo si stringe al centro */
-.cl-garland { position: absolute; z-index: 2; inset: 13% 15% 14%; color: var(--cl-garland); pointer-events: none; --cl-garland-center: #f6efec; }
-.cl-garland svg { display: block; width: 100%; height: 100%; }
+.cl-garland { position: absolute; z-index: 2; inset: 13% 15% 14%; color: var(--cl-garland); pointer-events: none; }
 .cl-card--square .cl-garland { inset: 9% 10%; }
 .cl-card--none .cl-garland { inset: 2% 3%; }
 .cl-card--garland .cl-card-in { --k: .8; inset: 30% 21% 30%; }

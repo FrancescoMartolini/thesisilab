@@ -1,4 +1,5 @@
 import { API_BASE } from "../../lib/api.js";
+import { garlandId } from "./garlands.js";
 
 /**
  * Busta su misura (design.custom). Ogni immagine è un /api/assets/<id> caricato dall'Admin.
@@ -315,7 +316,7 @@ export const CARDS = [["oval", "Ovale"], ["square", "Quadrato"], ["floral", "Ril
 export const customOn = (c) => !!c?.design?.custom?.enabled;
 /** Forma davvero usata: "custom" solo col flag acceso e l'immagine caricata, altrimenti la forma pronta di riserva. */
 export const effectiveSeal = (c) => (c.design.seal === "custom" && !(customOn(c) && c.design.seal_image) ? "round" : c.design.seal);
-export const effectiveGarland = (c) => (c.design.garland === "custom" && !(customOn(c) && c.design.garland_image) ? "none" : c.design.garland || "none");
+export const effectiveGarland = (c) => (c.design.garland === "custom" && !(customOn(c) && c.design.garland_image) ? "none" : garlandId(c.design.garland));
 export const effectiveCard = (c) => (c.design.card === "custom" && !(customOn(c) && c.design.card_image) ? "oval" : c.design.card);
 
 // toni pronti per busta, bigliettino e sfondo (chiari: la carta resta leggibile)
