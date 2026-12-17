@@ -475,7 +475,7 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-sg-pocket b { position: absolute; inset: 0; }
 .cl-sg-pocket .l b { clip-path: polygon(0 0, 51% 55%, 0 100%); }
 .cl-sg-pocket .r b { clip-path: polygon(100% 0, 49% 55%, 100% 100%); }
-.cl-sg-pocket .b b { clip-path: polygon(0 100%, 50% 44%, 100% 100%); filter: brightness(1.03); }
+.cl-sg-pocket .b b { clip-path: polygon(0 100%, 50% 44%, 100% 100%); filter: brightness(1.02); }
 /* lembo: due facce, fuori la carta, dentro la fodera; ruota sul bordo in alto e passa dietro al bigliettino a metà giro */
 .cl-sg-flap {
   /* niente filter/opacity qui finché ruota: appiattirebbero il 3D e la fodera non si vedrebbe */
@@ -484,11 +484,15 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 }
 .cl-sg-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; clip-path: polygon(0 0, 100% 0, 50% 60%); }
 /* niente filter sulle facce del lembo: in Chrome impedisce di nascondere la faccia girata (si vedrebbe l'esterno al posto della fodera).
-   L'ombra del lembo chiuso è disegnata sulla tasca, sotto la punta */
-.cl-sg-pocket::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity .3s;
-  background: linear-gradient(to bottom, rgba(60,30,20,.14), transparent 8px) no-repeat;
-  clip-path: polygon(0 0, 100% 0, 50% 64%); -webkit-mask: linear-gradient(#000, #000); }
+   Il lembo chiuso si distingue così: carta un filo più chiara (color-mix, non filter) e un'ombra morbida disegnata
+   sulla tasca, appena più grande del lembo, che ne segna i due bordi inclinati */
+.cl-sg-face:not(.cl-sg-face--in) { background-color: color-mix(in srgb, var(--sg-paper) 86%, #fff); }
+.cl-sg-pocket::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; transition: opacity .3s;
+  background: rgba(60, 30, 20, .2); filter: blur(3px);
+  clip-path: polygon(0 0, 100% 0, 100% 1.5%, 50% 63.5%, 0 1.5%); }
 .cl-intro.open .cl-sg-pocket::before { opacity: 0; }
+/* lembi laterali un filo più scuri di quello in basso, come la carta piegata */
+.cl-sg-pocket .l b, .cl-sg-pocket .r b { filter: brightness(.96); }
 .cl-sg-face--in { transform: rotateY(180deg);
   background-color: var(--cl-pink); background-blend-mode: normal;
   background-image: repeating-linear-gradient(45deg, color-mix(in srgb, var(--cl-accent) 14%, transparent) 0 1px, transparent 1px 9px),
