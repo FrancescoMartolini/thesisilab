@@ -2,7 +2,7 @@ import { API_BASE } from "../../lib/api.js";
 
 /**
  * Busta su misura (design.custom). Ogni immagine è un /api/assets/<id> caricato dall'Admin.
- *   structure: "flaps" (4 lembi) | "doors" (2 lembi)
+ *   structure: "flaps" (4 lembi) | "doors" (2 lembi) | "single" (1 lembo: busta orizzontale classica, il bigliettino esce ruotando)
  *   order (solo 4 lembi): "sides" = i laterali stanno sopra e si aprono per primi | "top" = il lembo in alto sta sopra e si apre per primo
  *   seal: true = la nostra ceralacca sopra la busta | false = niente ceralacca, si tocca la busta (se il sigillo è già nel disegno)
  *   flaps / doors: un'immagine per lembo, tutte sulla stessa tavola della busta (sfondo trasparente)
@@ -11,13 +11,14 @@ import { API_BASE } from "../../lib/api.js";
  */
 export const CUSTOM_DEFAULT = Object.freeze({
   enabled: false, structure: "flaps", order: "sides", seal: true,
-  flaps: { top: "", bot: "", l: "", r: "" }, doors: { l: "", r: "" }, envelope: "", card: "",
+  flaps: { top: "", bot: "", l: "", r: "" }, doors: { l: "", r: "" }, single: { flap: "", pocket: "", flap_in: "" }, envelope: "", card: "",
 });
-export const CUSTOM_STRUCTURES = [["flaps", "Quattro lembi"], ["doors", "Due lembi"]];
+export const CUSTOM_STRUCTURES = [["flaps", "Quattro lembi"], ["doors", "Due lembi"], ["single", "Un lembo"]];
 export const CUSTOM_ORDERS = [["sides", "Prima i laterali (stanno sopra)"], ["top", "Prima il lembo in alto (sta sopra)"]];
 export const CUSTOM_PARTS = {
   flaps: [["top", "Lembo in alto"], ["bot", "Lembo in basso"], ["l", "Lembo sinistro"], ["r", "Lembo destro"]],
   doors: [["l", "Lembo sinistro"], ["r", "Lembo destro"]],
+  single: [["flap", "Lembo"], ["pocket", "Tasca (la busta davanti al bigliettino)"]],   // flap_in (interno del lembo) è facoltativo
 };
 
 /** Completa i dati della busta su misura (inviti vecchi o salvati a metà). */
@@ -27,11 +28,12 @@ export function normalizeCustom(v) {
   const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, str(o?.[k])]));
   return {
     enabled: !!x.enabled,
-    structure: x.structure === "doors" ? "doors" : "flaps",
+    structure: ["doors", "single"].includes(x.structure) ? x.structure : "flaps",
     order: x.order === "top" ? "top" : "sides",
     seal: x.seal !== false,
     flaps: pick(x.flaps, ["top", "bot", "l", "r"]),
     doors: pick(x.doors, ["l", "r"]),
+    single: pick(x.single, ["flap", "pocket", "flap_in"]),
     envelope: str(x.envelope),
     card: str(x.card),
   };
@@ -306,7 +308,7 @@ export const sealScale = (v) => { const n = Number(v); return Number.isFinite(n)
 export const SEAL_FONTS = [["garamond", "Garamond"], ["italic", "Corsivo"], ["script", "Calligrafico"]];
 export const MUSIC_ICONS = [["note", "Nota (com'è ora)"], ["bars", "Barre"], ["vinyl", "Vinile"], ["wave", "Onda"], ["rings", "Nota con cerchi"]];
 export const SEALS = [["round", "Tonda"], ["oval", "Ovale"], ["pearl", "Perla"], ["square", "Quadrata"], ["custom", "Su misura"]];
-export const OPENINGS = [["flaps", "Quattro lembi"], ["doors", "Due ante"], ["lace", "Busta con pizzo"], ["coast", "Busta Costiera"]];
+export const OPENINGS = [["flaps", "Quattro lembi"], ["doors", "Due ante"], ["lace", "Busta con pizzo"], ["coast", "Busta Costiera"], ["single", "Un lembo"]];
 export const CARDS = [["oval", "Ovale"], ["square", "Quadrato"], ["floral", "Rilievo floreale"], ["lace", "Pizzo"], ["lace-arch", "Pizzo sagomato"], ["none", "Senza bigliettino"], ["custom", "Su misura"]];
 
 /** Il flag "Su misura" è acceso? Solo allora valgono busta, ceralacca e bigliettino caricati. */

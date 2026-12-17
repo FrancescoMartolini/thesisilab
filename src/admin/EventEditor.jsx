@@ -449,7 +449,14 @@ const CUSTOM_HINTS = {
     l: "Solo l'anta sinistra, nella sua posizione sulla tavola (la metà destra resta trasparente). Si apre ruotando sul bordo sinistro della busta.",
     r: "Solo l'anta destra, nella sua posizione sulla tavola (la metà sinistra resta trasparente). Si apre ruotando sul bordo destro della busta.",
   },
+  single: {
+    flap: "Solo il lembo, chiuso, con la punta verso il basso e nella sua posizione sulla tavola (il resto trasparente). Si alza ruotando sul bordo in alto della busta. La punta va a circa il 60% dell'altezza: lì si appoggia la ceralacca.",
+    pocket: "La busta vista da dietro senza il lembo: i due lembi laterali e quello in basso già incollati, con l'apertura in alto trasparente. Sta davanti al bigliettino, che si vede entrare e uscire da qui.",
+  },
 };
+
+/** Proporzioni della tavola: 9:16 per 4 e 2 lembi (tutto schermo), 162:114 (busta C6 orizzontale) per un lembo. */
+const BOARD = { flaps: [9 / 16, "9:16"], doors: [9 / 16, "9:16"], single: [162 / 114, "162:114"] };
 
 /**
  * Flag "su misura": spento = aperture e bigliettini del template (sezione qui sotto).
@@ -467,14 +474,21 @@ function CustomDesign({ c, set, upload }) {
         : <>
           <details className="ed-guide" open={!state.active}>
             <summary>Come preparare i file</summary>
-            <ol>
+            {k.structure === "single" ? <ol>
+              <li><b>Una sola tavola orizzontale 162:114</b> (le proporzioni di una busta C6), per esempio 1620 × 1140 px. La busta chiusa riempie tutta la tavola: sullo schermo sta al centro, appoggiata sulla carta.</li>
+              <li><b>Tre pezzi, ognuno su un livello a sé</b> ed esportati dalla stessa tavola: il lembo, la tasca (la busta senza il lembo) e l'interno della busta. Facoltativo un quarto: l'interno del lembo.</li>
+              <li><b>Non ritagliate e non spostate i pezzi</b>: ognuno resta nella sua posizione e tutto il resto della tavola è trasparente.</li>
+              <li><b>Lembo e tasca in PNG con sfondo trasparente</b> (va bene anche WebP): nella tasca l'apertura in alto deve restare trasparente, altrimenti il bigliettino non si vede uscire.</li>
+              <li><b>Niente ombre disegnate</b>: le aggiunge l'invito.</li>
+              <li><b>Il bigliettino non si carica qui</b>: è quello scelto in «Bigliettino» qui sotto, coricato dentro la busta. Esce, si raddrizza e diventa la copertina dell'invito.</li>
+            </ol> : <ol>
               <li><b>Una sola tavola verticale 9:16</b>, per esempio 1080 × 1920 px: è la forma dello schermo del telefono. La busta chiusa deve riempire tutta la tavola.</li>
               <li><b>Ogni pezzo su un livello a sé</b> ed esportato dalla stessa tavola, con le stesse misure: un file per ogni lembo, uno per l'interno della busta.</li>
               <li><b>Non ritagliate e non spostate i lembi</b>: ognuno resta nella sua posizione e tutto il resto della tavola è trasparente. Così i pezzi si ricompongono da soli.</li>
               <li><b>Lembi in PNG con sfondo trasparente</b> (va bene anche WebP). Il JPG non ha trasparenza e coprirebbe la busta di bianco.</li>
               <li><b>Niente ombre disegnate</b> sotto i lembi: le aggiunge l'invito mentre si aprono.</li>
               <li><b>Dettagli lontani dai bordi</b> (sigillo, iniziali, decorazioni): su alcuni telefoni i lati della tavola vengono tagliati di qualche millimetro.</li>
-            </ol>
+            </ol>}
           </details>
 
           <StyleChoice title="Struttura della busta" options={CUSTOM_STRUCTURES} value={k.structure} onChange={(v) => set(p("structure"), v)}
@@ -482,19 +496,24 @@ function CustomDesign({ c, set, upload }) {
           {k.structure === "flaps" &&
             <Select label="Quale lembo sta sopra (si apre per primo, come nella busta vera)" value={k.order} onChange={(v) => set(p("order"), v)} options={CUSTOM_ORDERS} />}
 
-          <h3 className="ed-sub">{k.structure === "flaps" ? "I quattro lembi" : "I due lembi"}</h3>
+          <h3 className="ed-sub">{{ flaps: "I quattro lembi", doors: "I due lembi", single: "Il lembo e la tasca" }[k.structure]}</h3>
           {state.missing.length > 0 &&
             <p className="ed-warn">Mancano: {state.missing.join(", ")}. Finché non ci sono tutti, gli ospiti vedono l'apertura del template.</p>}
           <div className="ed-custom-grid">
             {CUSTOM_PARTS[k.structure].map(([id, label]) => (
               <CustomImageField key={k.structure + id} label={`${label} *`} hint={CUSTOM_HINTS[k.structure][id]}
-                path={p(`${k.structure}.${id}`)} alpha board c={c} set={set} upload={upload} />
+                path={p(`${k.structure}.${id}`)} alpha board={BOARD[k.structure]} c={c} set={set} upload={upload} />
             ))}
+            {k.structure === "single" &&
+              <CustomImageField label="Interno del lembo (facoltativo)" path={p("single.flap_in")} alpha board={BOARD.single} c={c} set={set} upload={upload}
+                hint="Quello che si vede del lembo quando si alza (fodera, carta interna). Disegnatelo nella stessa posizione del lembo chiuso, con la punta in basso: l'invito lo capovolge da solo. Se manca, si vede il lembo un po' più scuro." />}
           </div>
 
           <h3 className="ed-sub">Interno della busta</h3>
-          <CustomImageField label="Busta aperta, senza lembi" path={p("envelope")} board c={c} set={set} upload={upload}
-            hint="La busta vista da dentro (fondo ed eventuale fodera), senza i lembi: è quello che si vede dietro ai lembi mentre si aprono. Stessa tavola degli altri file; qui va bene anche il JPG. Se non la carichi, il fondo è in tinta con la pagina." />
+          <CustomImageField label={k.structure === "single" ? "Fondo della busta" : "Busta aperta, senza lembi"} path={p("envelope")} board={BOARD[k.structure]} c={c} set={set} upload={upload}
+            hint={k.structure === "single"
+              ? "La parete interna della busta, dietro al bigliettino (fodera o carta liscia): si vede dall'apertura quando il lembo si alza. Stessa tavola degli altri file; qui va bene anche il JPG. Se non la carichi, il fondo è in tinta con la busta."
+              : "La busta vista da dentro (fondo ed eventuale fodera), senza i lembi: è quello che si vede dietro ai lembi mentre si aprono. Stessa tavola degli altri file; qui va bene anche il JPG. Se non la carichi, il fondo è in tinta con la pagina."} />
 
           <h3 className="ed-sub">Ceralacca</h3>
           <Toggle label="Metti una ceralacca sopra la busta" checked={k.seal} onChange={(v) => set(p("seal"), v)} />
@@ -582,10 +601,17 @@ function StructureThumb({ kind }) {
   return (
     <svg width="58" height="100" viewBox="0 0 58 100" aria-hidden="true" style={{ display: "block" }}>
       <rect x="1" y="1" width="56" height="98" rx="2" fill="#f3e6e4" stroke="#b8878b" />
-      {kind === "flaps"
-        ? <path d="M1 1 L29 50 L57 1 M1 99 L29 50 L57 99" fill="none" stroke="#b8878b" strokeWidth="1.2" />
-        : <path d="M29 1 V99" stroke="#b8878b" strokeWidth="1.2" />}
-      <circle cx="29" cy="50" r="7" fill="#8B001A" opacity=".8" />
+      {kind === "single" ? <>
+        <rect x="1" y="1" width="56" height="98" fill="#f7f1e8" stroke="none" />
+        <rect x="3" y="30" width="52" height="37" rx="1.5" fill="#f3e6e4" stroke="#b8878b" />
+        <path d="M3 30 L29 52 L55 30 M3 67 L29 47 L55 67" fill="none" stroke="#b8878b" strokeWidth="1.2" />
+        <circle cx="29" cy="52" r="5" fill="#8B001A" opacity=".8" />
+      </> : <>
+        {kind === "flaps"
+          ? <path d="M1 1 L29 50 L57 1 M1 99 L29 50 L57 99" fill="none" stroke="#b8878b" strokeWidth="1.2" />
+          : <path d="M29 1 V99" stroke="#b8878b" strokeWidth="1.2" />}
+        <circle cx="29" cy="50" r="7" fill="#8B001A" opacity=".8" />
+      </>}
     </svg>
   );
 }
@@ -607,9 +633,10 @@ function CustomImageField({ label, hint, path, c, set, upload, alpha = false, bo
       return;
     }
     if (board) {
+      const [ratio, name] = Array.isArray(board) ? board : [9 / 16, "9:16"];
       const s = await sizeOf(f);
-      if (s && Math.abs(s.w / s.h - 9 / 16) > 0.03)
-        setNote(`Questa tavola è ${s.w} × ${s.h}, non 9:16. Funziona lo stesso se tutti i file della busta hanno queste stesse misure; altrimenti i pezzi non combaciano.`);
+      if (s && Math.abs(s.w / s.h - ratio) > 0.03 * Math.max(1, ratio))
+        setNote(`Questa tavola è ${s.w} × ${s.h}, non ${name}. Funziona lo stesso se tutti i file della busta hanno queste stesse misure; altrimenti i pezzi non combaciano.`);
     }
     setBusy(true); await upload(path, f); setBusy(false);
   };

@@ -1,4 +1,4 @@
-import { Card, Envelope, tintProps, designOf, sealProps, MusicIcon } from "./ClassicInvitation.jsx";
+import { Card, Envelope, SingleEnvelope, tintProps, designOf, sealProps, MusicIcon } from "./ClassicInvitation.jsx";
 import { normalizeConfig, lightBackground, isHex, initialsOf } from "./defaults.js";
 
 /**
@@ -51,6 +51,12 @@ export function EnvelopeThumb({ config, opening }) {
   const d = { ...designOf(withDesign(config, { opening })), envTint: NATIVE_PINK_OPENING.has(opening) ? null : PINK };
   const body = tintProps("", d.envTint, "cl-body");
   const seal = pinkSeal(d, `clt-seal clt-seal--${d.seal} clt-seal--mini`);
+  if (opening === "single") return (
+    <span className="clt-env clt-env--single">
+      <SingleEnvelope d={{ ...d, envTint: null }} />
+      <span className={seal.className} style={seal.style} />
+    </span>
+  );
   return (
     <span className="clt-env">
       <div {...body} />

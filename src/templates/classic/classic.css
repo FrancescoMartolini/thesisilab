@@ -446,3 +446,98 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-garland--img { background: var(--g-img) center / contain no-repeat; }
 .cl-garland--img.is-recolor { background: var(--cl-garland);
   -webkit-mask: var(--g-img) center / contain no-repeat; mask: var(--g-img) center / contain no-repeat; }
+
+/* ---------- busta a un lembo (design.opening = "single", o su misura structure "single") ----------
+   Busta orizzontale classica (proporzioni C6, 162 × 114) al centro dello schermo, vista dal retro.
+   Strati in .cl-sg: fondo → bigliettino coricato → tasca → lembo. Il lembo ruota sul bordo in alto e passa dietro
+   al bigliettino a metà rotazione; il bigliettino sale fuori dalla tasca, si raddrizza e arriva al centro, grande. */
+.cl-intro--single {
+  --sg-w: min(calc(var(--env-w) * .9), 520px);
+  --sg-h: calc(var(--sg-w) * .7037);
+  --sg-tip: .6;                                   /* punta del lembo: 60% dell'altezza della busta (lì sta la ceralacca) */
+  /* bigliettino: larghezza finale come nelle altre aperture; dentro la busta è 1.75 volte più piccolo e coricato */
+  --sg-card: min(84vw, 440px, calc(74dvh * .6667), calc(var(--env-w) * .9));
+  --sg-land: calc(-10cqh - 58px);   /* riserva: al tocco l'invito misura il bigliettino della copertina (--sg-land, --sg-scale) */
+}
+.cl-intro--single .cl-env { perspective: none; }
+.cl-sg {
+  position: absolute; left: 50%; top: 50%; width: var(--sg-w); height: var(--sg-h); margin: calc(var(--sg-h) / -2) 0 0 calc(var(--sg-w) / -2);
+  perspective: 1200px;
+  --sg-paper: var(--cl-pink2);
+}
+.cl-sg > * { position: absolute; inset: 0; }
+.cl-sg-back, .cl-sg-pocket b, .cl-sg-face {
+  background-color: var(--sg-paper); background-image: var(--cl-img-paper); background-size: 450px auto; background-blend-mode: multiply;
+}
+.cl-sg-back { z-index: 0; filter: brightness(.88); box-shadow: 0 18px 40px rgba(60,30,20,.22); border-radius: 3px; }
+.cl-sg-pocket { z-index: 2; pointer-events: none; }
+.cl-sg-pocket i { position: absolute; inset: 0; filter: drop-shadow(0 -1px 2px rgba(60,30,20,.2)); }
+.cl-sg-pocket b { position: absolute; inset: 0; }
+.cl-sg-pocket .l b { clip-path: polygon(0 0, 51% 55%, 0 100%); }
+.cl-sg-pocket .r b { clip-path: polygon(100% 0, 49% 55%, 100% 100%); }
+.cl-sg-pocket .b b { clip-path: polygon(0 100%, 50% 44%, 100% 100%); filter: brightness(1.03); }
+/* lembo: due facce, fuori la carta, dentro la fodera; ruota sul bordo in alto e passa dietro al bigliettino a metà giro */
+.cl-sg-flap {
+  /* niente filter/opacity qui finché ruota: appiattirebbero il 3D e la fodera non si vedrebbe */
+  z-index: 3; transform-origin: top center; transform-style: preserve-3d;
+  transition: transform 1s cubic-bezier(.5,0,.3,1) .15s, z-index 0s linear .62s;
+}
+.cl-sg-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; clip-path: polygon(0 0, 100% 0, 50% 60%); }
+/* niente filter sulle facce del lembo: in Chrome impedisce di nascondere la faccia girata (si vedrebbe l'esterno al posto della fodera).
+   L'ombra del lembo chiuso è disegnata sulla tasca, sotto la punta */
+.cl-sg-pocket::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity .3s;
+  background: linear-gradient(to bottom, rgba(60,30,20,.14), transparent 8px) no-repeat;
+  clip-path: polygon(0 0, 100% 0, 50% 64%); -webkit-mask: linear-gradient(#000, #000); }
+.cl-intro.open .cl-sg-pocket::before { opacity: 0; }
+.cl-sg-face--in { transform: rotateY(180deg);
+  background-color: var(--cl-pink); background-blend-mode: normal;
+  background-image: repeating-linear-gradient(45deg, color-mix(in srgb, var(--cl-accent) 14%, transparent) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--cl-accent) 14%, transparent) 0 1px, transparent 1px 9px); }
+.cl-intro.open .cl-sg-flap { transform: rotateX(180deg); z-index: 0; }
+/* bigliettino: coricato al centro della busta, un po' in basso; poi esce, si raddrizza e cresce */
+.cl-sg-card { z-index: 1; inset: auto; left: 50%; top: 50%; width: calc(var(--sg-card) / 1.75);
+  transform: translate(-50%, -50%) translateY(calc(var(--sg-h) * .04)) rotate(-90deg); }
+.cl-sg-card .cl-card { width: 100%; filter: drop-shadow(0 4px 8px rgba(60,30,20,.2)); }
+.cl-intro.open .cl-sg-card { animation: cl-sg-card 2.5s cubic-bezier(.45,0,.25,1) 1s forwards; }
+@keyframes cl-sg-card {
+  0%   { z-index: 1; transform: translate(-50%, -50%) translateY(calc(var(--sg-h) * .04)) rotate(-90deg) scale(1); }
+  38%  { z-index: 1; transform: translate(-50%, -50%) translateY(calc(var(--sg-h) * -.78)) rotate(-90deg) scale(1); }
+  39%  { z-index: 4; }
+  /* arriva dove sta nella copertina (.cl-sheet--rise .cl-hero: 80dvh, bigliettino sopra pulsante e calendario) */
+  100% { z-index: 4; transform: translate(-50%, -50%) translateY(var(--sg-land)) rotate(0deg) scale(var(--sg-scale, 1.75)); }
+}
+/* la busta scivola giù e sparisce mentre il bigliettino arriva al centro */
+.cl-intro--single .cl-sg-back, .cl-intro--single .cl-sg-pocket { --sg-exit: transform 1s cubic-bezier(.5,0,.7,1) 2.2s, opacity .8s ease 2.4s; }
+.cl-intro--single .cl-sg-back, .cl-intro--single .cl-sg-pocket { transition: var(--sg-exit); }
+.cl-intro--single.open .cl-sg-back, .cl-intro--single.open .cl-sg-pocket { transform: translateY(60%); opacity: 0; }
+/* il lembo sparisce dissolvendo le sue facce: un'opacità (anche solo in transizione) sul lembo appiattirebbe la rotazione 3D */
+.cl-intro--single .cl-sg-face { transition: opacity .6s ease 2.3s; }
+.cl-intro--single.open .cl-sg-face { opacity: 0; }
+/* ceralacca sulla punta del lembo, scritta sotto la busta */
+.cl-intro--single .cl-seal { top: calc(50% + var(--sg-h) * (var(--sg-tip) - .5)); --seal-w: calc(var(--sg-w) * .2); }
+.cl-intro--single .cl-seal--oval, .cl-intro--single .cl-seal--pearl { --seal-w: calc(var(--sg-w) * .16); }
+.cl-intro--single .cl-hint:not(.cl-hint--tap) { top: calc(50% + var(--sg-h) / 2 + 22px); }
+/* su misura: le immagini caricate (stessa tavola 162:114) al posto della carta disegnata */
+.cl-sg--custom > div, .cl-sg--custom .cl-sg-face { background-color: transparent; background-blend-mode: normal;
+  background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
+.cl-sg--custom .cl-sg-back { filter: none; box-shadow: none; }
+.cl-sg--custom .cl-sg-back.is-empty { background-color: var(--cl-pink2); filter: brightness(.88); }
+.cl-sg--custom .cl-sg-pocket { filter: drop-shadow(0 -1px 2px rgba(60,30,20,.2)); }
+.cl-sg--custom .cl-sg-face { clip-path: none; }
+.cl-sg--custom .cl-sg-pocket::before { display: none; }
+.cl-sg--custom .cl-sg-face--in { transform: rotateY(180deg); }   /* il file è disegnato col lembo chiuso: aperto appare capovolto, come nella busta vera */
+.cl-sg--custom .cl-sg-face--in.is-same::after { content: ""; position: absolute; inset: 0; background: rgba(40,20,10,.1);
+  -webkit-mask: var(--sg-flap) center / 100% 100% no-repeat; mask: var(--sg-flap) center / 100% 100% no-repeat; }
+/* poi il resto dell'invito sale da sotto */
+.cl-sheet--rise .cl-hero { min-height: 80dvh; }
+.cl-sheet--rise-wait > :not(.cl-hero) { opacity: 0; transform: translateY(40vh); }
+.cl-sheet--rise-go > :not(.cl-hero) { animation: cl-rise 1.2s cubic-bezier(.2,.7,.2,1) .35s both; }
+@keyframes cl-rise { from { opacity: 0; transform: translateY(40vh); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .cl-sheet--rise-wait > :not(.cl-hero), .cl-sheet--rise-go > :not(.cl-hero) { opacity: 1; transform: none; animation: none; }
+}
+/* miniatura nell'Admin */
+.clt-env--single { background: transparent; overflow: visible; }
+.clt-env--single .cl-sg { --sg-w: 56px; --sg-h: calc(56px * .7037); --sg-paper: #e6cecd; perspective: none; }
+.clt-env--single .cl-sg-back { box-shadow: 0 2px 4px rgba(60,30,20,.2); }
+.clt-env--single .clt-seal { top: calc(50% + 56px * .7037 * .1); width: 22%; }

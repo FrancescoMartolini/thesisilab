@@ -40,7 +40,7 @@ export function designOf(c) {
     sealFont: ["garamond", "italic", "script"].includes(d.seal_font) ? d.seal_font : "garamond",
     sealScale: d.seal_size === "" || d.seal_size == null ? 1 : sealScale(d.seal_size),
     musicIcon: ["bars", "vinyl", "wave", "rings"].includes(d.music_icon) ? d.music_icon : "note",
-    opening: ["doors", "lace", "coast"].includes(d.opening) ? d.opening : "flaps",
+    opening: ["doors", "lace", "coast", "single"].includes(d.opening) ? d.opening : "flaps",
     card: d.card in CARD_FILE ? d.card : "oval",
     garland: effectiveGarland(c),          // "custom" solo col flag "Su misura" acceso e l'immagine caricata
     garlandImage: d.garland_image || "",
@@ -105,6 +105,9 @@ export default function ClassicInvitation({ slug, config, preview = false, previ
   const t = TEXTS[c.lang] || TEXTS.it;
   const [introOpen, setIntroOpen] = useState(!c.intro.enabled || (preview && !previewIntro) || reducedMotion());
   const musicIcon = designOf(c).musicIcon;
+  // busta a un lembo: finita l'apertura, il resto dell'invito sale da sotto ("wait" = nascosto in basso, "go" = sale)
+  const single = isSingle(designOf(c));
+  const [rise, setRise] = useState(() => (single && !introOpen ? "wait" : ""));
   const music = useMusic(c.intro.music && !preview, musicIcon !== "note");
 
   useEffect(() => {
@@ -123,7 +126,7 @@ export default function ClassicInvitation({ slug, config, preview = false, previ
 
   return (
     <div className={`cl ${d.tinted ? "cl--tinted" : ""} ${d.bg ? "cl--bg" : ""} ${preview ? "cl--preview" : ""}`} style={style}>
-      {!introOpen && <Intro c={c} t={t} onOpen={() => music.start()} onDone={() => setIntroOpen(true)} />}
+      {!introOpen && <Intro c={c} t={t} onOpen={() => music.start()} onFinish={() => rise && setRise("go")} onDone={() => setIntroOpen(true)} />}
       {introOpen && c.intro.music && (music.available || (preview && musicIcon !== "note")) && (musicIcon === "note"
         ? <MusicButton music={music} t={t} />
         : <MusicIcon kind={musicIcon} music={preview ? FAKE_MUSIC : music} t={t} initials={initialsOf(c)} />)}
@@ -131,7 +134,7 @@ export default function ClassicInvitation({ slug, config, preview = false, previ
       <RsvpPage
         event={preview ? undefined : slug}
         lang={c.lang}
-        className="cl-sheet"
+        className={`cl-sheet ${rise ? `cl-sheet--rise cl-sheet--rise-${rise}` : ""}`}
         hero={<Cover c={c} t={t} />}
         before={<>
           {c.countdown.enabled && <Countdown c={c} t={t} />}
@@ -196,10 +199,13 @@ export function Cover({ c, t }) {
 
 /* ---------- intro: busta che si apre al tocco del sigillo ---------- */
 
-function Intro({ c, t, onOpen, onDone }) {
+/** Apertura a un lembo (pronta o su misura)? */
+const isSingle = (d) => (d.custom.active ? d.custom.structure === "single" : d.opening === "single");
+
+function Intro({ c, t, onOpen, onFinish, onDone }) {
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
-  const finish = () => { setDone(true); setTimeout(onDone, 900); };
+  const finish = () => { if (done) return; setDone(true); onFinish?.(); setTimeout(onDone, 900); };
   useEffect(() => {
     if (!open) return;
     const id = setTimeout(finish, 3800);
@@ -211,13 +217,30 @@ function Intro({ c, t, onOpen, onDone }) {
   const seal = sealProps(d, `cl-seal cl-seal--${d.seal} cl-seal-font--${d.sealFont}`);
   const body = tintProps("", d.envTint, "cl-body");
   const tap = cu && !cu.seal;     // busta su misura con il sigillo già disegnato: si tocca la busta
-  const kind = cu ? `custom cl-intro--cu-${cu.structure} cl-intro--cu-${cu.order}` : d.opening;
-  const go = () => { onOpen(); setOpen(true); };
+  const single = isSingle(d);
+  const kind = (cu ? `custom cl-intro--cu-${cu.structure} cl-intro--cu-${cu.order}` : d.opening) + (single ? " cl-intro--single" : "");
+  const ref = useRef(null);
+  const go = () => {
+    // a un lembo il bigliettino deve atterrare proprio su quello della copertina (che sta sotto, già pronto)
+    const root = ref.current;
+    const hero = root?.parentElement?.querySelector(".cl-hero .cl-card");
+    const card = root?.querySelector(".cl-sg-card");
+    if (single && hero && card?.offsetWidth) {
+      const h = hero.getBoundingClientRect(), r = root.getBoundingClientRect();
+      root.style.setProperty("--sg-scale", (h.width / card.offsetWidth).toFixed(4));
+      root.style.setProperty("--sg-land", `${Math.round(h.top + h.height / 2 - (r.top + r.height / 2))}px`);
+    }
+    onOpen(); setOpen(true);
+  };
   return (
-    <div className={`cl-intro cl-intro--${kind} ${open ? "open" : ""} ${done ? "done" : ""}`} style={{ "--seal-scale": d.sealScale }}>
+    <div ref={ref} className={`cl-intro cl-intro--${kind} ${open ? "open" : ""} ${done ? "done" : ""}`} style={{ "--seal-scale": d.sealScale }}>
       <div className="cl-stage" aria-hidden="true"><div className="cl-env">
-        <div className="cl-icard"><Card c={c} t={t} /></div>
-        {cu ? <CustomEnvelope cu={cu} /> : <><div {...body} /><Envelope d={d} /></>}
+        {single
+          ? <SingleEnvelope d={d} cu={cu} card={<Card c={c} t={t} />} />
+          : <>
+            <div className="cl-icard"><Card c={c} t={t} /></div>
+            {cu ? <CustomEnvelope cu={cu} /> : <><div {...body} /><Envelope d={d} /></>}
+          </>}
       </div></div>
       {tap
         ? <button className="cl-tap" type="button" aria-label={t.open_aria} onClick={go} />
@@ -256,6 +279,41 @@ export function CustomEnvelope({ cu }) {
     <div className={`cl-cu-body ${cu.envelope ? "" : "is-empty"}`} style={bg(cu.envelope)} />
     {order.map((k) => <div key={k} className={`cl-cu cl-cu--${k}`} style={bg(cu.layers[k])} />)}
   </>;
+}
+
+/**
+ * Busta a un lembo: busta orizzontale classica vista dal retro, col bigliettino coricato dentro.
+ * Strati: fondo (interno) → bigliettino → tasca (davanti al bigliettino) → lembo.
+ * Al tocco il lembo si alza ruotando sul bordo in alto (davanti si vede la fodera), il bigliettino sale fuori
+ * dalla tasca, ruota in verticale e arriva al centro, grande; la busta scivola via.
+ * Pronta: carta disegnata in CSS (colore della busta o tinta della pagina). Su misura: immagini caricate, stessa tavola.
+ */
+export function SingleEnvelope({ d, cu, card }) {
+  const img = (u) => (u ? { backgroundImage: `url("${assetUrl(u)}")` } : undefined);
+  if (cu) {
+    const L = cu.layers;
+    return (
+      <div className="cl-sg cl-sg--custom">
+        <div className={`cl-sg-back ${cu.envelope ? "" : "is-empty"}`} style={img(cu.envelope)} />
+        {card && <div className="cl-sg-card">{card}</div>}
+        <div className="cl-sg-pocket" style={img(L.pocket)} />
+        <div className="cl-sg-flap">
+          <div className="cl-sg-face" style={img(L.flap)} />
+          <div className={`cl-sg-face cl-sg-face--in ${L.flap_in ? "" : "is-same"}`}
+            style={{ ...img(L.flap_in || L.flap), "--sg-flap": `url("${assetUrl(L.flap)}")` }} />
+        </div>
+      </div>
+    );
+  }
+  const style = d.envTint ? { "--sg-paper": `color-mix(in srgb, ${d.envTint.color} 50%, #f6efe8)` } : undefined;
+  return (
+    <div className="cl-sg" style={style}>
+      <div className="cl-sg-back" />
+      {card && <div className="cl-sg-card">{card}</div>}
+      <div className="cl-sg-pocket"><i className="l"><b /></i><i className="r"><b /></i><i className="b"><b /></i></div>
+      <div className="cl-sg-flap"><div className="cl-sg-face" /><div className="cl-sg-face cl-sg-face--in" /></div>
+    </div>
+  );
 }
 
 /* ---------- musica di sottofondo (parte solo dopo il tocco del sigillo) ---------- */
