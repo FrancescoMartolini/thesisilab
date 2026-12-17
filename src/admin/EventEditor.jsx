@@ -190,7 +190,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
   const flag = customOn(c);
   const sealSel = flag ? c.design.seal : effectiveSeal(c);
   const cardSel = flag ? c.design.card : effectiveCard(c);
-  const garlandSel = flag ? garlandId(c.design.garland) : effectiveGarland(c);
+  const garlandSel = flag ? garlandId(c.design.garland) : effectiveGarland(c);   // la ghirlanda si sceglie solo con "Senza bigliettino"
 
   return (
     <div className="ed">
@@ -253,11 +253,13 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
           {cardSel === "custom" ? <CustomCard {...ctx} /> : <>
           {cardSel !== "none" && <ColorChoice label="Colore del bigliettino" value={c.design.card_color} presets={PAPER_PRESETS} onChange={(v) => set("design.card_color", v)} />}
 
+          {cardSel === "none" && <>
           <StyleChoice title="Ghirlanda sul bigliettino" options={[...GARLANDS.map((g) => [g.id, g.label]), ...(flag ? [["custom", "Su misura"]] : [])]}
             value={garlandSel} onChange={(v) => set("design.garland", v)}
             thumb={(v) => <CardThumb config={c} patch={{ garland: v }} />} />
           {garlandSel === "custom" && <CustomGarland {...ctx} />}
           {garlandSel !== "none" && (garlandSel !== "custom" || c.design.garland_recolor) && <ColorChoice label="Colore della ghirlanda" value={c.design.garland_color} presets={INK_PRESETS} autoLabel="Come la pagina" onChange={(v) => set("design.garland_color", v)} />}
+          </>}
           </>}
 
           <h3 className="ed-sub">Sfondo</h3>
