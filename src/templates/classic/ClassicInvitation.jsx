@@ -40,7 +40,7 @@ export function designOf(c) {
     sealFont: ["garamond", "italic", "script"].includes(d.seal_font) ? d.seal_font : "garamond",
     sealScale: d.seal_size === "" || d.seal_size == null ? 1 : sealScale(d.seal_size),
     musicIcon: ["bars", "vinyl", "wave", "rings"].includes(d.music_icon) ? d.music_icon : "note",
-    opening: ["doors", "lace", "coast", "single"].includes(d.opening) ? d.opening : "flaps",
+    opening: ["doors", "lace", "coast", "coast-doors", "lace-doors", "single"].includes(d.opening) ? d.opening : "flaps",
     card: d.card in CARD_FILE ? d.card : "oval",
     garland: effectiveGarland(c),          // "custom" solo col flag "Su misura" acceso e l'immagine caricata
     garlandImage: d.garland_image || "",
@@ -218,7 +218,9 @@ function Intro({ c, t, onOpen, onFinish, onDone }) {
   const body = tintProps("", d.envTint, "cl-body");
   const tap = cu && !cu.seal;     // busta su misura con il sigillo già disegnato: si tocca la busta
   const single = isSingle(d);
-  const kind = (cu ? `custom cl-intro--cu-${cu.structure} cl-intro--cu-${cu.order}` : d.opening) + (single ? " cl-intro--single" : "");
+  // le buste ad ante (Costiera e Pizzo) usano tutte le regole delle "Due ante" (misura della ceralacca, scritta)
+  const doorsLike = !cu && DOOR_FILES[d.opening] && d.opening !== "doors";
+  const kind = (cu ? `custom cl-intro--cu-${cu.structure} cl-intro--cu-${cu.order}` : d.opening) + (single ? " cl-intro--single" : "") + (doorsLike ? " cl-intro--doors" : "");
   const ref = useRef(null);
   const go = () => {
     // a un lembo il bigliettino deve atterrare proprio su quello della copertina (che sta sotto, già pronto)
@@ -254,9 +256,17 @@ function Intro({ c, t, onOpen, onFinish, onDone }) {
 }
 
 /** Lembi della busta: 4 triangolari oppure 2 ante rettangolari. */
+/** Buste ad ante: immagini delle due ante e classe dello stile (Costiera: incavo per la ceralacca; Pizzo: il pizzo si incastra al centro). */
+const DOOR_FILES = {
+  doors: ["door-l.webp", "door-r.webp", ""],
+  "coast-doors": ["coast-door-l.webp", "coast-door-r.webp", "cd"],
+  "lace-doors": ["lace-door-l.webp", "lace-door-r.webp", "ld"],
+};
+
 export function Envelope({ d }) {
-  const parts = d.opening === "doors"
-    ? [["door-l.webp", "cl-door l"], ["door-r.webp", "cl-door r"]]
+  const doors = DOOR_FILES[d.opening];
+  const parts = doors
+    ? [[doors[0], `cl-door l ${doors[2]}`], [doors[1], `cl-door r ${doors[2]}`]]
     : d.opening === "lace"
       // busta avorio: prima i lembi laterali, poi quello in basso, sopra tutti quello col pizzo
       ? ["l", "r", "bot", "top"].map((k) => [`lace-${k}.webp`, `cl-p lace ${k}`])

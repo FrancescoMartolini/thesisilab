@@ -545,3 +545,20 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .clt-env--single .cl-sg { --sg-w: 56px; --sg-h: calc(56px * .7037); --sg-paper: #e6cecd; perspective: none; }
 .clt-env--single .cl-sg-back { box-shadow: 0 2px 4px rgba(60,30,20,.2); }
 .clt-env--single .clt-seal { top: calc(50% + 56px * .7037 * .1); width: 22%; }
+
+/* ---------- buste ad ante: Costiera (azzurra in rilievo, incavo per la ceralacca) e Pizzo (avorio, pizzo al centro) ----------
+   Le immagini hanno le proporzioni della carta vera: "cover" fissato sul bordo interno (incavo, pizzo), così non si
+   deformano e si taglia solo un po' del bordo esterno. Usano anche le regole di .cl-intro--doors (ceralacca, scritta). */
+.cl-door.cd, .cl-door.ld { background-size: cover; }
+.cl-door.l.cd, .cl-door.l.ld { background-position: right center; }
+.cl-door.r.cd, .cl-door.r.ld { background-position: left center; }
+.cl-intro--coast-doors .cl-body, .clt-env:has(.cl-door.cd) .cl-body { background: #b1c2d2; }
+.cl-intro--lace-doors .cl-body, .clt-env:has(.cl-door.ld) .cl-body { background: #ece4d9; }
+/* pizzo: le due ante si sovrappongono un poco, così gli smerli si incastrano come nella busta chiusa */
+.cl-door.ld { width: 51.5%; }
+/* Costiera: l'incavo è al 45,6% dell'altezza e largo il 13,9%: la ceralacca ci si appoggia sopra e lo copre */
+.cl-intro--coast-doors .cl-seal, .cl-intro--coast-doors .cl-hint { margin-top: calc(var(--env-h) * -.044); }
+.cl-intro--coast-doors .cl-seal { --seal-w: calc(var(--env-h) * .15); }
+.cl-intro--coast-doors .cl-seal--oval, .cl-intro--coast-doors .cl-seal--pearl { --seal-w: calc(var(--env-h) * .13); }
+.cl-intro--coast-doors .cl-seal ~ .cl-hint { --seal-half: calc(var(--env-h) * .15 * .52); }
+.clt-env:has(.cl-door.cd) .clt-seal--mini { margin-top: -4.6%; }

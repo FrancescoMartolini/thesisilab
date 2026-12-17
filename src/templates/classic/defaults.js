@@ -308,7 +308,7 @@ export const sealScale = (v) => { const n = Number(v); return Number.isFinite(n)
 export const SEAL_FONTS = [["garamond", "Garamond"], ["italic", "Corsivo"], ["script", "Calligrafico"]];
 export const MUSIC_ICONS = [["note", "Nota (com'è ora)"], ["bars", "Barre"], ["vinyl", "Vinile"], ["wave", "Onda"], ["rings", "Nota con cerchi"]];
 export const SEALS = [["round", "Tonda"], ["oval", "Ovale"], ["pearl", "Perla"], ["square", "Quadrata"], ["custom", "Su misura"]];
-export const OPENINGS = [["flaps", "Quattro lembi"], ["doors", "Due ante"], ["lace", "Busta con pizzo"], ["coast", "Busta Costiera"], ["single", "Un lembo"]];
+export const OPENINGS = [["flaps", "Quattro lembi"], ["doors", "Due ante"], ["lace", "Busta con pizzo"], ["coast", "Busta Costiera"], ["coast-doors", "Costiera ad ante"], ["lace-doors", "Pizzo ad ante"], ["single", "Un lembo"]];
 export const CARDS = [["oval", "Ovale"], ["square", "Quadrato"], ["floral", "Rilievo floreale"], ["lace", "Pizzo"], ["lace-arch", "Pizzo sagomato"], ["none", "Senza bigliettino"], ["custom", "Su misura"]];
 
 /** Il flag "Su misura" è acceso? Solo allora valgono busta, ceralacca e bigliettino caricati. */
