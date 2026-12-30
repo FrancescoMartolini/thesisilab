@@ -287,7 +287,7 @@ function EventList({ token, apiBase, master, onPick, onNew, onAuthError }) {
               <span className="adm-muted">{e.slug} · {e.kind === CARD_KIND ? "bigliettino fisico" : e.kind === "site" ? "sito a più pagine" : e.template ? "da template" : "su misura"}{e.hosting === "external" && e.external_domain ? ` · ${e.external_domain}` : ""}</span>
               <span>{e.kind === CARD_KIND ? `${e.responses} ${e.responses === 1 ? "indirizzo" : "indirizzi"}` : `${e.responses} risposte · ${e.yes} sì · ${e.guests} persone`}</span>
             </button>
-            {e.template && <span className={`adm-pill ${e.published ? "yes" : "draft"}`}>{e.published ? "Online" : "Bozza"}</span>}
+            {(e.template || e.kind === CARD_KIND) && <span className={`adm-pill ${e.published ? "yes" : "draft"}`}>{e.published ? "Online" : "Bozza"}</span>}
             {master && (
               <div className="adm-event-actions">
                 {e.kind === CARD_KIND
