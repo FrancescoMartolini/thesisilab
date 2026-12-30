@@ -76,7 +76,8 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const sub = inviteSubdomain(url, env);
-    if (sub === "origin") return fetch(req);              // es. www.thesisilab.com: va al sito com'è
+    // es. www.thesisilab.com: il sito è nei file statici del Worker (dietro il dominio non c'è un altro server a cui passare la richiesta)
+    if (sub === "origin") return url.pathname.startsWith("/api/") ? fetch(req) : env.ASSETS.fetch(req);
     // robots.txt degli inviti (e di workers.dev): scansione libera, così Google legge il noindex qui sotto; niente sitemap
     if (url.pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /\n", { headers: { "content-type": "text/plain; charset=utf-8" } });
     if (sub && !url.pathname.startsWith("/api/")) {
