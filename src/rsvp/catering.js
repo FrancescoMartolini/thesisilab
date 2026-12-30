@@ -31,6 +31,7 @@ export function peopleOf(r) {
     ...(list[i] || cleanPerson({})),
     name: list[i]?.name || (i === 0 ? r.name : `Accompagnatore ${i} di ${r.name}`),
     group: r.name, first: i === 0, known: !!list[i],
+    groupNote: i === 0 && !list.length ? groupInfo(r) : "",   // risposta vecchia: vale per tutto il gruppo
   }));
 }
 

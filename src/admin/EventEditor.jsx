@@ -12,6 +12,7 @@ import { FONTS, TEXT_SIZE_MIN, TEXT_SIZE_MAX } from "../templates/classic/fonts.
 import { TRACKS, trackOf } from "../templates/classic/music.js";
 import { prepareImage, prepareFavicon } from "./image.js";
 import { makeShareImage, shareKey, shareWanted } from "./shareImage.js";
+import EventTabs from "./EventTabs.jsx";
 import QrCode from "./QrCode.jsx";
 import PlannerEmail from "./PlannerEmail.jsx";
 import DeleteDialog from "./DeleteDialog.jsx";
@@ -24,7 +25,7 @@ import { HostingChoice, PackageButton } from "./Hosting.jsx";
  */
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-export default function EventEditor({ slug, token, onBack, onResponses, onAuthError }) {
+export default function EventEditor({ slug, token, onBack, onTab, onAuthError }) {
   const [ev, setEv] = useState(null);
   const [c, setC] = useState(null);
   const [deadline, setDeadline] = useState("");
@@ -210,6 +211,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
     <div className="ed">
       <main className="ed-form">
         <button className="adm-ghost adm-back" onClick={() => (!dirty || confirm("Ci sono modifiche non salvate. Uscire comunque?")) && onBack()}>‹ Tutti gli eventi</button>
+        <EventTabs active="edit" invite onTab={(v) => (!dirty || confirm("Ci sono modifiche non salvate. Uscire comunque?")) && onTab(v)} />
         <header className="ed-head">
           <h1>{coupleTitle(c) || ev.title}</h1>
           <p className="adm-muted">
@@ -218,7 +220,6 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
             {external && <span className="adm-muted"> · dominio esterno</span>}
           </p>
           <div className="ed-row">
-            <button className="adm-secondary" onClick={onResponses}>Vedi le risposte</button>
             <button className="adm-secondary ed-preview-btn" onClick={() => setShowPreview(true)}>Anteprima</button>
             <button className="adm-del ed-delete" onClick={() => setDeleting(true)}>Elimina invito</button>
           </div>
@@ -416,7 +417,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
         </Section>
 
         <Section title="Wedding planner e area riservata" open={!ev.published}>
-          <p className="adm-muted">La wedding planner vede presenti e CSV su <strong>{location.host}{base}/risposte/{slug}</strong> con codice evento <strong>{slug}</strong> e password. Nome ed email restano qui: non compaiono nell'invito.</p>
+          <p className="adm-muted">La wedding planner vede presenti e CSV, e dispone i tavoli, su <strong>{location.host}{base}/risposte/{slug}</strong> con codice evento <strong>{slug}</strong> e password. Nome ed email restano qui: non compaiono nell'invito.</p>
           <div className="ed-2">
             <Text label="Nome della wedding planner" value={c.private.planner_name} onChange={(v) => set("private.planner_name", v)} />
             <Text label="Email della wedding planner" type="email" value={c.private.planner_email} onChange={(v) => set("private.planner_email", v)} autoComplete="off" />
