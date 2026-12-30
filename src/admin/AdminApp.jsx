@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "../lib/api.js";
 import NewEvent from "./NewEvent.jsx";
 import DeleteDialog from "./DeleteDialog.jsx";
@@ -235,24 +235,52 @@ function useLoad(fn, deps, onAuthError) {
   return [state, load];
 }
 
+// ricerca senza maiuscole né accenti: "nicolo" trova "Nicolò"
+const plain = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 function EventList({ token, apiBase, master, onPick, onNew, onAuthError }) {
   const [{ loading, data, error }, reload] = useLoad(() => api(`${apiBase}/events`, { token }), [token], onAuthError);
   const [toDelete, setToDelete] = useState(null);
   const [notice, setNotice] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [q, setQ] = useState("");
+  const searchBtn = useRef(null);
+  const closeSearch = () => { setSearching(false); setQ(""); searchBtn.current?.focus(); };
+  const events = data?.events || [];
+  const words = plain(q).split(/\s+/).filter(Boolean);
+  const shown = events.filter((e) => {
+    const text = plain(`${e.title} ${e.slug} ${e.external_domain || ""}`);
+    return words.every((w) => text.includes(w));
+  });
   return (
     <main className="adm-main">
       {toDelete && <DeleteDialog event={toDelete} token={token} onAuthError={onAuthError} onClose={() => setToDelete(null)}
         onDeleted={() => { setNotice(`«${toDelete.title}» eliminato.`); setToDelete(null); reload(); }} />}
       <div className="adm-head">
         <h1>Eventi</h1>
-        {master && <button className="adm-primary" onClick={onNew}>+ Nuovo invito</button>}
+        <div className="adm-head-actions">
+          <button ref={searchBtn} className="adm-secondary" aria-expanded={searching} onClick={() => (searching ? closeSearch() : setSearching(true))}>
+            {searching ? "Chiudi ricerca" : "Cerca inviti"}
+          </button>
+          {master && <button className="adm-primary" onClick={onNew}>+ Nuovo invito</button>}
+        </div>
       </div>
+      {searching && (
+        <div className="adm-filters" role="search">
+          <input type="search" autoFocus placeholder="Nomi degli sposi o indirizzo" aria-label="Cerca inviti" value={q}
+            autoCorrect="off" spellCheck="false" enterKeyHint="search"
+            onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") closeSearch(); }} />
+          <span className={words.length ? "adm-muted" : "sr"} role="status">
+            {data && words.length ? (shown.length ? `${shown.length} ${shown.length === 1 ? "invito trovato" : "inviti trovati"}` : "Nessun invito trovato") : ""}
+          </span>
+        </div>
+      )}
       {loading && <p className="adm-muted">Caricamento…</p>}
       {error && <p className="adm-error">{error}</p>}
       {notice && <p className="adm-notice" role="status">{notice}</p>}
       {data && !data.events.length && <p className="adm-muted">Ancora nessun evento. Crea il primo invito con il pulsante qui sopra.</p>}
       <ul className="adm-events">
-        {data?.events.map((e) => (
+        {shown.map((e) => (
           <li key={e.slug} className="adm-event">
             <button className="adm-event-main" onClick={() => onPick(e.slug)}>
               <strong>{e.title}</strong>

@@ -72,7 +72,7 @@ Oltre alla demo statica, c'è un sistema riutilizzabile: **un componente RSVP gi
 | `/admin/<slug>/edit` | editor dell'invito |
 
 ### Creare un invito dall'Admin (senza codice)
-Con la password master, in **`/admin`** c'è il pulsante **+ Nuovo invito**:
+Con la password master, in **`/admin`** c'è il pulsante **+ Nuovo invito** (accanto, **Cerca inviti** filtra l'elenco per nomi degli sposi o indirizzo):
 1. nomi degli sposi, dove verrà pubblicato (nostro dominio o [dominio esterno](#inviti-su-un-dominio-esterno-pacchetto-zip)), indirizzo (`/i/<slug>`), modello e lingua → viene creata una **bozza** e mostrata la **password dell'area riservata**, con l'email pronta per la wedding planner;
 2. si compila il modulo a sezioni (sposi e data, copertina e busta, programma, luoghi con indicazioni e mappa (vedi *Mappe dei luoghi*), immagine del luogo, dress code, informazioni utili, modulo RSVP con domande in più, messaggio finale) con **anteprima live** in un telefono;
 3. **Salva e pubblica**: da quel momento il link funziona per gli invitati. "Rimetti in bozza" lo nasconde di nuovo.
