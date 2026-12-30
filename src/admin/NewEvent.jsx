@@ -4,7 +4,7 @@ import { TEMPLATES } from "../templates/index.js";
 import PlannerEmail from "./PlannerEmail.jsx";
 import { inviteHostLabel, RESERVED_SUBDOMAINS, normalizeDomain, publicUrl } from "../lib/inviteUrl.js";
 import CopyLink from "./CopyLink.jsx";
-import { responsesUrl } from "./CardResponses.jsx";
+import { responsesUrl } from "./EventAccess.jsx";
 import { CARD_KIND } from "../rsvp/address.js";
 import { SITE_KIND, starterSite } from "../templates/site/model.js";
 import { HostingChoice, PackageButton } from "./Hosting.jsx";

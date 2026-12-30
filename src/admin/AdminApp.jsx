@@ -5,7 +5,8 @@ import DeleteDialog from "./DeleteDialog.jsx";
 import IssueDialog from "./IssueDialog.jsx";
 import Catering from "./Catering.jsx";
 import { peopleText } from "../rsvp/catering.js";
-import { AddressTable, CardAccess } from "./CardResponses.jsx";
+import { AddressTable } from "./CardResponses.jsx";
+import EventAccess from "./EventAccess.jsx";
 import { CARD_KIND } from "../rsvp/address.js";
 import EventTabs from "./EventTabs.jsx";
 import { loadState } from "../seating/plan.js";
@@ -369,7 +370,7 @@ function EventView({ slug, token, apiBase, onBack, master, onTab, onAuthError })
       </div>
       <h1>{data?.event.title || slug}</h1>
       {!card && data && <EventTabs active="responses" unseated={seating?.guests.filter((g) => !g.t).length} invite={master && !!evData?.event?.template} onTab={onTab} />}
-      {card && master && <CardAccess slug={slug} title={data.event.title} token={token} onAuthError={onAuthError} />}
+      {master && evData && <EventAccess event={evData.event} token={token} onAuthError={onAuthError} />}
       {data?.event.deadline && <p className="adm-muted">Scadenza RSVP: {new Date(data.event.deadline).toLocaleDateString("it-IT", { dateStyle: "long" })}</p>}
 
       {card ? <h2 className="adm-count">{rows.length} {rows.length === 1 ? "indirizzo ricevuto" : "indirizzi ricevuti"}</h2> : <section className="adm-stats" aria-label="Riepilogo">
