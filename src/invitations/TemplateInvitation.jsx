@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { getEvent, ApiError } from "../lib/api.js";
-import { TEMPLATES } from "../templates/index.js";
+import { componentFor } from "../templates/index.js";
 import { CARD_KIND } from "../rsvp/address.js";
 
 const CardInvitation = lazy(() => import("./CardInvitation.jsx"));
@@ -21,10 +21,9 @@ export default function TemplateInvitation({ slug }) {
 
   if (state.status === "loading") return null;
   if (state.status === "card") return <Suspense fallback={null}><CardInvitation event={state.ev} /></Suspense>;
-  const tpl = state.ev && TEMPLATES[state.ev.template];
-  if (state.status === "ok" && tpl) {
-    const C = tpl.Component;
-    return <Suspense fallback={null}><C slug={slug} config={state.ev.config} /></Suspense>;
+  const C = state.ev && componentFor(state.ev.template, state.ev.kind);
+  if (state.status === "ok" && C) {
+    return <Suspense fallback={null}><C slug={slug} config={state.ev.config} info={state.ev} /></Suspense>;
   }
   const en = navigator.language?.startsWith("en");
   const msg = {

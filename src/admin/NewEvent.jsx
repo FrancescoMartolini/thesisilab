@@ -6,6 +6,7 @@ import { inviteHostLabel, RESERVED_SUBDOMAINS, normalizeDomain, publicUrl } from
 import CopyLink from "./CopyLink.jsx";
 import { responsesUrl } from "./CardResponses.jsx";
 import { CARD_KIND } from "../rsvp/address.js";
+import { SITE_KIND, starterSite } from "../templates/site/model.js";
 import { HostingChoice, PackageButton } from "./Hosting.jsx";
 
 // "Sofia & Giulio" -> "sofia-giulio"
@@ -35,6 +36,7 @@ export default function NewEvent({ token, onCancel, onCreated, onAuthError }) {
   const external = hosting === "external";
 
   const card = kind === CARD_KIND;
+  const site = kind === SITE_KIND;
 
   /** L'indirizzo non si sceglie: se quello con i nomi è già preso (es. dall'invito digitale) si prova il successivo. */
   const createCard = async () => {
@@ -71,12 +73,12 @@ export default function NewEvent({ token, onCancel, onCreated, onAuthError }) {
     if (external && !extDomain) return setErr("Scrivi il dominio esterno dove verrà caricato l'invito (es. sofiaegiulio.it).");
     setBusy(true); setErr("");
     const tpl = TEMPLATES[template];
-    const config = { ...structuredClone(tpl.defaults), lang, couple: { name1: name1.trim(), name2: name2.trim(), initials: "" } };
+    const config = { ...structuredClone(tpl.defaults), lang, couple: { name1: name1.trim(), name2: name2.trim(), initials: "" }, ...(site ? { site: starterSite(lang) } : {}) };
     try {
       const res = await api("/api/admin/events", {
         method: "POST", token,
         body: {
-          slug: finalSlug, title: `${name1.trim()} & ${name2.trim()}`, template, kind: "rsvp", config,
+          slug: finalSlug, title: `${name1.trim()} & ${name2.trim()}`, template, kind, config,
           hosting, ...(external ? { external_domain: extDomain } : {}),
         },
       });
@@ -132,7 +134,7 @@ export default function NewEvent({ token, onCancel, onCreated, onAuthError }) {
         </details>
         {ext && <p><PackageButton ev={created.event} className="adm-secondary" /></p>}
         <p className="adm-small adm-muted">Puoi preparare l'email anche più tardi, dall'editor (sezione "Wedding planner e area riservata"), con il nome e l'email della planner.</p>
-        <button className="adm-primary" onClick={() => onCreated(s, "edit")}>Continua: compila l'invito</button>
+        <button className="adm-primary" onClick={() => onCreated(s, "edit")}>{created.event.kind === SITE_KIND ? "Continua: componi il sito" : "Continua: compila l'invito"}</button>
       </main>
     );
   }
@@ -144,9 +146,9 @@ export default function NewEvent({ token, onCancel, onCreated, onAuthError }) {
       <form className="adm-card adm-form" onSubmit={submit} noValidate>
         <fieldset className="adm-kind">
           <legend>Formato</legend>
-          <label className="ed-toggle"><input type="radio" name="kind" checked={!card} onChange={() => { setKind("rsvp"); setErr(""); }} /> <span>RSVP — pagina unica</span></label>
+          <label className="ed-toggle"><input type="radio" name="kind" checked={kind === "rsvp"} onChange={() => { setKind("rsvp"); setErr(""); }} /> <span>RSVP — pagina unica</span></label>
           <label className="ed-toggle"><input type="radio" name="kind" checked={card} onChange={() => { setKind(CARD_KIND); setErr(""); }} /> <span>Bigliettino fisico <small className="adm-muted">— raccoglie gli indirizzi per la spedizione</small></span></label>
-          <label className="ed-toggle adm-muted"><input type="radio" name="kind" disabled /> <span>Sito a più pagine (in arrivo)</span></label>
+          <label className="ed-toggle"><input type="radio" name="kind" checked={site} onChange={() => { setKind(SITE_KIND); setErr(""); }} /> <span>Sito a più pagine <small className="adm-muted">— menu, pagine da comporre e RSVP</small></span></label>
         </fieldset>
         <div className="ed-2">
           <label>Nome 1<input value={name1} onChange={(e) => setName1(e.target.value)} autoComplete="off" required /></label>

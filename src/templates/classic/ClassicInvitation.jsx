@@ -178,13 +178,13 @@ export default function ClassicInvitation({ slug, config, preview = false, previ
 }
 
 /** Logo degli sposi nella scheda del browser. Sul nostro dominio lo scrive già il Worker nell'HTML; qui serve al dominio esterno. */
-function setFavicon(href) {
+export function setFavicon(href) {
   if (!href) return;
   document.querySelectorAll('link[rel="icon"]').forEach((l) => l.remove());
   document.head.append(Object.assign(document.createElement("link"), { rel: "icon", type: "image/png", href }));
 }
 
-const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- biglietto (copertina) ---------- */
 
@@ -239,7 +239,7 @@ export function Cover({ c, t }) {
 /** Apertura a un lembo (pronta o su misura)? */
 const isSingle = (d) => (d.custom.active ? d.custom.structure === "single" : d.opening === "single");
 
-function Intro({ c, t, onOpen, onFinish, onDone }) {
+export function Intro({ c, t, onOpen, onFinish, onDone }) {
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
   const finish = () => { if (done) return; setDone(true); onFinish?.(); setTimeout(onDone, 900); };
@@ -370,7 +370,7 @@ export function SingleEnvelope({ d, cu, card }) {
  * analyse = true: la musica passa da un AnalyserNode (Web Audio) e le icone animate leggono il volume vero.
  * Il contesto audio nasce nel tocco del sigillo, quindi funziona anche su iPhone.
  */
-function useMusic(enabled, analyse, file) {
+export function useMusic(enabled, analyse, file) {
   const ref = useRef(null);
   const graph = useRef(null);
   const [on, setOn] = useState(false);
@@ -425,9 +425,9 @@ function fakeLevels(n, t) {
   return Array.from({ length: n }, (_, i) =>
     Math.min(1, 0.32 + 0.22 * Math.sin(t * (2.1 + i * 0.9) + i * 1.7) + 0.14 * Math.sin(t * (5.3 + i * 1.3) + i) + 0.3 * beat * (1 - i / (n + 1))));
 }
-const FAKE_MUSIC = { on: true, toggle() {}, levels: fakeLevels };
+export const FAKE_MUSIC = { on: true, toggle() {}, levels: fakeLevels };
 
-function MusicButton({ music, t }) {
+export function MusicButton({ music, t }) {
   return (
     <button className="cl-music" type="button" onClick={music.toggle} data-on={music.on ? "1" : "0"} aria-label={music.on ? t.music_off : t.music_on}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -674,7 +674,7 @@ export function Closing({ c, t }) {
 
 /* ---------- aggiungi al calendario (.ics generato nel browser) ---------- */
 
-function CalendarLink({ c, t }) {
+export function CalendarLink({ c, t }) {
   const start = romeDate(c.date);
   if (!start) return null;
   const end = new Date(start.getTime() + 8 * 3600e3);

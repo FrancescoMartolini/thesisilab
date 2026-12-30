@@ -112,6 +112,7 @@ export const DEFAULT_CONFIG = {
   closing: { text: "" },
   // anteprima del link (WhatsApp & co.): JPEG 1200 × 630 creato dall'Admin al salvataggio, vedi admin/shareImage.js
   share: { image: "", key: "" },
+  site: null,               // solo formato "Sito a più pagine": pagine e blocchi, vedi templates/site/model.js
   // dati riservati: visibili solo nell'Admin di The Sisi Lab, mai nella pagina pubblica (il Worker li toglie)
   private: { planner_name: "", planner_email: "" },
 };

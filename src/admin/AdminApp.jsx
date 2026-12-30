@@ -284,7 +284,7 @@ function EventList({ token, apiBase, master, onPick, onNew, onAuthError }) {
           <li key={e.slug} className="adm-event">
             <button className="adm-event-main" onClick={() => onPick(e.slug)}>
               <strong>{e.title}</strong>
-              <span className="adm-muted">{e.slug} · {e.kind === CARD_KIND ? "bigliettino fisico" : e.template ? "da template" : "su misura"}{e.hosting === "external" && e.external_domain ? ` · ${e.external_domain}` : ""}</span>
+              <span className="adm-muted">{e.slug} · {e.kind === CARD_KIND ? "bigliettino fisico" : e.kind === "site" ? "sito a più pagine" : e.template ? "da template" : "su misura"}{e.hosting === "external" && e.external_domain ? ` · ${e.external_domain}` : ""}</span>
               <span>{e.kind === CARD_KIND ? `${e.responses} ${e.responses === 1 ? "indirizzo" : "indirizzi"}` : `${e.responses} risposte · ${e.yes} sì · ${e.guests} persone`}</span>
             </button>
             {e.template && <span className={`adm-pill ${e.published ? "yes" : "draft"}`}>{e.published ? "Online" : "Bozza"}</span>}
