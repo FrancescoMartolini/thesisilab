@@ -91,6 +91,7 @@ body { margin: 0; background: #f7f1e8; }
 }
 .adm textarea { min-height: 90px; resize: vertical; }
 .adm-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.adm-head-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .adm-narrow { max-width: 620px; }
 .adm-card { background: #fff; border: 1px solid var(--line); padding: 20px; border-radius: 4px; display: grid; gap: 14px; }
 .adm-card p { margin: 0; }
