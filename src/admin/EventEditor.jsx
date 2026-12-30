@@ -7,8 +7,10 @@ import {
 } from "../templates/classic/defaults.js";
 import { GARLANDS, garlandId } from "../templates/classic/garlands.js";
 import { MAP_MODES, mapMode, wantedMaps, fitView, parseCoords, coordsFromMapsUrl, coordsText, routeWanted, savedRoute, routeKey, locatedPlaces } from "../templates/classic/maps.js";
-import { SealThumb, SealFontThumb, EnvelopeThumb, CardThumb, BackgroundThumb, MusicIconThumb } from "../templates/classic/Thumbs.jsx";
-import { prepareImage } from "./image.js";
+import { SealThumb, SealFontThumb, FontThumb, EnvelopeThumb, CardThumb, BackgroundThumb, MusicIconThumb } from "../templates/classic/Thumbs.jsx";
+import { FONTS, TEXT_SIZE_MIN, TEXT_SIZE_MAX } from "../templates/classic/fonts.js";
+import { TRACKS, trackOf } from "../templates/classic/music.js";
+import { prepareImage, prepareFavicon } from "./image.js";
 import { makeShareImage, shareKey, shareWanted } from "./shareImage.js";
 import QrCode from "./QrCode.jsx";
 import PlannerEmail from "./PlannerEmail.jsx";
@@ -176,10 +178,10 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
     }
   };
 
-  const upload = async (path, file) => {
+  const upload = async (path, file, prepare = prepareImage) => {
     setMsg("Caricamento immagine…");
     try {
-      const blob = await prepareImage(file);
+      const blob = await prepare(file);
       const { url } = await uploadBlob(`/api/admin/events/${slug}/assets`, blob, token);
       set(path, url); setMsg("");
     } catch (x) { fail(x, x.message && !(x instanceof ApiError) ? x.message : "Caricamento non riuscito."); }
@@ -234,6 +236,8 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
           <Text label="Luogo (scritto sul biglietto)" value={c.venue_short} placeholder="es. Borgo Stomennano" onChange={(v) => set("venue_short", v)} />
           <Select label="Lingua dell'invito" value={c.lang} onChange={(v) => set("lang", v)} options={[["it", "Italiano"], ["en", "English"]]} />
           <AccentField value={c.accent} onChange={(v) => set("accent", v)} />
+          <ImageField label="Favicon: logo degli sposi (PNG)" path="favicon" {...ctx} accept="image/png" prepare={prepareFavicon}
+            hint="L'icona nella scheda del browser. Meglio un PNG quadrato con sfondo trasparente e un segno semplice, es. le iniziali: si vede molto piccola. Se manca, resta quella di The Sisi Lab." />
         </Section>
 
         <Section title="Stile del biglietto" open>
@@ -252,6 +256,8 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
             ? <StyleChoice title="Font delle iniziali" options={SEAL_FONTS} value={c.design.seal_font || "garamond"} onChange={(v) => set("design.seal_font", v)}
                 thumb={(v) => <SealFontThumb config={c} font={v} />} />
             : <p className="adm-muted adm-small">La ceralacca con perla non ha iniziali.</p>}
+          {(sealSel === "custom" ? c.design.seal_custom_initials : sealSel !== "pearl") &&
+            <Range label="Dimensione delle iniziali" min={TEXT_SIZE_MIN} max={TEXT_SIZE_MAX} step={5} unit="%" value={c.design.seal_text_size ?? 100} onChange={(v) => set("design.seal_text_size", v)} />}
           <Range label="Dimensione della ceralacca" min={SEAL_SIZE_MIN} max={SEAL_SIZE_MAX} step={5} unit="%"
             value={c.design.seal_size ?? 100} onChange={(v) => set("design.seal_size", v)}
             hint={c.intro.enabled ? "100% è la misura originale. Mentre la regoli, l'anteprima mostra la busta chiusa." : "Si vede solo con «Busta con sigillo all'apertura» attiva (sezione Copertina e apertura)."} />
@@ -270,9 +276,18 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
             value={garlandSel} onChange={(v) => set("design.garland", v)}
             thumb={(v) => <CardThumb config={c} patch={{ garland: v }} />} />
           {garlandSel === "custom" && <CustomGarland {...ctx} />}
+          {garlandSel !== "none" && <>
+            <p className="adm-muted adm-small">Con una ghirlanda, sotto c'è un cartoncino rettangolare liscio.</p>
+            <ColorChoice label="Colore del cartoncino" value={c.design.card_color} presets={PAPER_PRESETS} autoLabel="Carta avorio"
+              fix={lightBackground} fixNote="Colore troppo scuro per leggere i testi: l'abbiamo schiarito" onChange={(v) => set("design.card_color", v)} />
+          </>}
           {garlandSel !== "none" && (garlandSel !== "custom" || c.design.garland_recolor) && <ColorChoice label="Colore della ghirlanda" value={c.design.garland_color} presets={INK_PRESETS} autoLabel="Come la pagina" onChange={(v) => set("design.garland_color", v)} />}
           </>}
           </>}
+
+          <h3 className="ed-sub">Font dei testi</h3>
+          <TextStyle title="Nomi degli sposi" kind="names" fallback="script" sample="Sofia" c={c} set={set} />
+          <TextStyle title="Titoli delle sezioni" kind="titles" fallback="script" sample="Dove" c={c} set={set} />
 
           <h3 className="ed-sub">Sfondo</h3>
           <div className="ed-bgrow">
@@ -291,6 +306,10 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
           <Toggle label="Busta con sigillo all'apertura" checked={c.intro.enabled} onChange={(v) => set("intro.enabled", v)} />
           <Toggle label="Musica di sottofondo (parte al tocco del sigillo)" checked={c.intro.music} onChange={(v) => set("intro.music", v)} disabled={!c.intro.enabled} />
           {c.intro.enabled && c.intro.music && <>
+            {TRACKS.length > 1 && <>
+              <Select label="Brano" value={trackOf(c.intro.track).id} onChange={(v) => set("intro.track", v)} options={TRACKS.map((t) => [t.id, t.label])} />
+              <audio controls preload="none" src={`${base}/audio/${trackOf(c.intro.track).file}`} style={{ width: "100%" }} aria-label="Ascolta il brano scelto" />
+            </>}
             <StyleChoice title="Icona della musica" options={MUSIC_ICONS} value={c.design.music_icon || "note"} onChange={(v) => set("design.music_icon", v)}
               thumb={(v) => <MusicIconThumb config={c} kind={v} />} />
             <p className="adm-muted adm-small">Le icone animate stanno in basso a sinistra e si muovono a ritmo della musica; al tocco gli ospiti la mettono in pausa. "Nota" è il pulsante fermo in basso a destra.</p>
@@ -436,7 +455,7 @@ function Preview({ config, template, open, onClose }) {
     return () => removeEventListener("message", h);
   }, []);
   // quando cambia la dimensione della ceralacca, l'anteprima torna alla busta chiusa per farla vedere
-  const sealSize = config.design?.seal_size;
+  const sealSize = `${config.design?.seal_size}|${config.design?.seal_text_size}`;
   const firstSize = useRef(true);
   useEffect(() => {
     if (firstSize.current) { firstSize.current = false; return; }
@@ -694,6 +713,16 @@ function StyleChoice({ title, options, value, onChange, thumb }) {
       </div>
     </fieldset>
   );
+}
+
+/** Font e dimensione di un gruppo di testi (design.<kind>_font, design.<kind>_size). */
+function TextStyle({ title, kind, fallback, sample, c, set }) {
+  return <>
+    <StyleChoice title={title} options={[["", "Del modello"], ...FONTS.map((f) => [f.id, f.label])]} value={c.design[`${kind}_font`] || ""}
+      onChange={(v) => set(`design.${kind}_font`, v)} thumb={(v) => <FontThumb font={v} fallback={fallback} text={sample} />} />
+    <Range label={`Dimensione: ${title.toLowerCase()}`} min={TEXT_SIZE_MIN} max={TEXT_SIZE_MAX} step={5} unit="%"
+      value={c.design[`${kind}_size`] ?? 100} onChange={(v) => set(`design.${kind}_size`, v)} />
+  </>;
 }
 
 /** Colore di un elemento: "Automatico" (segue il colore della pagina), toni pronti, selettore libero, codice. */
@@ -964,7 +993,7 @@ function Toggle({ label, checked, onChange, disabled }) {
   );
 }
 
-function ImageField({ label, hint, path, c, set, upload }) {
+function ImageField({ label, hint, path, c, set, upload, accept = "image/jpeg,image/png,image/webp", prepare }) {
   const id = useId();
   const value = path.split(".").reduce((o, k) => o?.[k], c);
   const [busy, setBusy] = useState(false);
@@ -973,8 +1002,8 @@ function ImageField({ label, hint, path, c, set, upload }) {
       <label htmlFor={id}>{label}</label>
       {value && <img src={assetUrl(value)} alt="" />}
       <div className="ed-row">
-        <input id={id} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
-          onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setBusy(true); await upload(path, f); setBusy(false); }} />
+        <input id={id} type="file" accept={accept} disabled={busy}
+          onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setBusy(true); await upload(path, f, prepare); setBusy(false); }} />
         {value && <button type="button" className="adm-ghost" onClick={() => set(path, "")}>Rimuovi</button>}
       </div>
       {hint && <small className="adm-muted">{hint}</small>}

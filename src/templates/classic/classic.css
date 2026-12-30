@@ -34,7 +34,7 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
   --rsvp-ink: var(--cl-ink);
   --rsvp-paper: var(--cl-pink);
   --rsvp-font: "EB Garamond", Garamond, Georgia, serif;
-  --rsvp-script: var(--cl-deco);
+  --rsvp-script: var(--cl-titles-font, var(--cl-deco));
   max-width: 560px; margin: 0 auto; overflow: hidden;
   background: var(--cl-img-paper) 0 0 / 450px auto repeat;
   box-shadow: 0 0 40px rgba(60, 30, 20, .18);
@@ -71,11 +71,16 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 /* bigliettino quadrato e senza bigliettino */
 .cl-card--square .cl-card-in { inset: 17% 15% 19%; }
 .cl-card--none { filter: none; }
+/* "Senza bigliettino" con una ghirlanda: cartoncino rettangolare liscio, solo la trama della carta (--img = carta in grigio) */
+.cl-card--blank {
+  background: var(--img) center / 450px auto repeat var(--cl-blank, #fdf9f2); background-blend-mode: multiply;
+  filter: drop-shadow(0 10px 22px rgba(60, 30, 20, .22));
+}
 .cl-card--none .cl-card-in { inset: 12% 8% 14%; }
 /* ghirlanda: disegno a inchiostro sul bigliettino, il testo si stringe al centro */
 .cl-garland { position: absolute; z-index: 2; inset: 13% 15% 14%; color: var(--cl-garland); pointer-events: none; }
 .cl-card--square .cl-garland { inset: 9% 10%; }
-.cl-card--none .cl-garland { inset: 2% 3%; }
+.cl-card--none .cl-garland { inset: 4% 5%; }
 .cl-card--garland .cl-card-in { --k: .8; inset: 30% 21% 30%; }
 .cl-card--square.cl-card--garland .cl-card-in { inset: 28% 18% 28%; }
 .cl-card--none.cl-card--garland .cl-card-in { inset: 26% 12% 26%; }
@@ -86,10 +91,10 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
   text-align: center; color: var(--cl-accent); gap: 0;
 }
 .cl-card-in p { margin: 0; }
-.cl-card-names { font-family: var(--cl-script); font-size: calc(12.5cqw * var(--k, 1)); line-height: 1.02; display: flex; flex-direction: column; align-items: center; }
+.cl-card-names { font-family: var(--cl-names-font, var(--cl-script)); font-style: var(--cl-names-style, normal); font-size: calc(12.5cqw * var(--k, 1) * var(--cl-names-scale, 1)); line-height: var(--cl-names-line, 1.02); display: flex; flex-direction: column; align-items: center; }
 .cl-card-names > span:first-child { transform: translateX(-9%); }
 .cl-card-names > span:last-child { transform: translateX(9%); }
-.cl-card-amp { font-size: calc(6.5cqw * var(--k, 1)); opacity: .8; line-height: .8; transform: translateX(-30%); }
+.cl-card-amp { font-family: var(--cl-script); font-style: normal; font-size: calc(6.5cqw * var(--k, 1) * var(--cl-names-scale, 1)); opacity: .8; line-height: .8; transform: translateX(-30%); }
 .cl-card-line { font-family: "EB Garamond", Georgia, serif; font-style: italic; font-size: calc(4.1cqw * var(--k, 1)); line-height: 1.3; margin-top: calc(5cqw * var(--k, 1)) !important; max-width: 46cqw; text-wrap: balance; }
 .cl-card-date { font-family: "EB Garamond", Georgia, serif; font-weight: 500; font-variant: small-caps; font-size: calc(4.6cqw * var(--k, 1)); margin-top: calc(5cqw * var(--k, 1)) !important; }
 .cl-card-time { font-family: "EB Garamond", Georgia, serif; font-style: italic; font-size: calc(4.1cqw * var(--k, 1)); }
@@ -118,8 +123,8 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 /* sezioni */
 .cl-section { padding: clamp(40px, 12vw, 56px) clamp(16px, 5vw, 24px); text-align: center; }
 .cl-section--pic { padding-top: 8px; padding-bottom: 8px; }
-.cl-title { font-family: var(--cl-script); font-weight: 400; color: var(--cl-accent); font-size: clamp(2.3rem, 12vw, 3rem); line-height: 1.15; margin: 0 0 20px; }
-.cl-title--deco, .cl .cl-title--rsvp { font-family: var(--cl-deco); font-size: clamp(2.2rem, 10.5vw, 3.1rem); line-height: 1.3; }
+.cl-title { font-family: var(--cl-titles-font, var(--cl-script)); font-style: var(--cl-titles-style, normal); font-weight: 400; color: var(--cl-accent); font-size: calc(clamp(2.3rem, 12vw, 3rem) * var(--cl-titles-scale, 1)); line-height: 1.15; margin: 0 0 20px; }
+.cl-title--deco, .cl .cl-title--rsvp { font-family: var(--cl-titles-font, var(--cl-deco)); font-size: calc(clamp(2.2rem, 10.5vw, 3.1rem) * var(--cl-titles-scale, 1)); line-height: 1.3; }
 .cl .cl-title--rsvp { text-align: center; margin: 4px 0 clamp(22px, 7vw, 34px); padding-top: 6px; }
 .cl-lead { font-style: italic; max-width: 34ch; margin: 0 auto 20px; }
 .cl-swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0 auto 20px; max-width: 360px; }
@@ -134,7 +139,7 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 
 .cl-places { display: grid; gap: 18px; max-width: 440px; margin: 0 auto; }
 .cl-place { background: rgba(255,255,255,.35); border: 1px solid var(--cl-line); padding: 24px 20px; }
-.cl-place h3 { font-family: var(--cl-script); font-weight: 400; color: var(--cl-accent); font-size: 2.1rem; margin: 0; line-height: 1.1; }
+.cl-place h3 { font-family: var(--cl-titles-font, var(--cl-script)); font-style: var(--cl-titles-style, normal); font-weight: 400; color: var(--cl-accent); font-size: calc(2.1rem * var(--cl-titles-scale, 1)); margin: 0; line-height: 1.1; }
 .cl-place p { margin: 6px 0 0; }
 .cl-place-time { font-size: 1.25rem; }
 .cl-place h3 .cl-pin-no {
@@ -190,7 +195,7 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 
 .cl-closing { text-align: center; padding: 32px 24px 48px; }
 .cl-closing-text { font-style: italic; max-width: 32ch; margin: 0 auto; }
-.cl-closing-names { font-family: var(--cl-script); color: var(--cl-accent); font-size: 2.2rem; margin: 14px 0 0; }
+.cl-closing-names { font-family: var(--cl-names-font, var(--cl-script)); font-style: var(--cl-names-style, normal); color: var(--cl-accent); font-size: calc(2.2rem * var(--cl-names-scale, 1)); margin: 14px 0 0; }
 .cl-credit { font-size: .8rem; letter-spacing: .2em; text-transform: uppercase; opacity: .55; margin: 28px 0 0; }
 
 /* intro: busta */
@@ -285,12 +290,13 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .cl-intro--doors .cl-seal--oval, .cl-intro--doors .cl-seal--pearl { --seal-w: calc(var(--env-h) * .11); }
 .cl-seal span, .clt-seal span {
   position: relative; z-index: 3;
-  font-family: "EB Garamond", Georgia, serif; font-weight: 500; font-size: 22cqw; letter-spacing: .01em; line-height: 1; color: var(--cl-wax);
+  font-family: var(--seal-font, "EB Garamond", Georgia, serif); font-style: var(--seal-font-style, normal); font-weight: 500; font-size: calc(var(--seal-fs, 22cqw) * var(--seal-text-scale, 1)); letter-spacing: .01em; line-height: 1; color: var(--cl-wax);
   text-shadow: -1px -1px 0 rgba(255,255,255,.22), 1px 1px 1px rgba(0,0,0,.45); transform: translateY(-2%);
 }
-/* font delle iniziali: Garamond (dritto), Corsivo (Cormorant Garamond italic), Calligrafico (Pinyon Script) */
-.cl-seal-font--italic span { font-family: "Cormorant Garamond", "EB Garamond", Georgia, serif; font-style: italic; font-weight: 500; font-size: 25cqw; letter-spacing: 0; }
-.cl-seal-font--script span { font-family: "Pinyon Script", "Snell Roundhand", cursive; font-weight: 400; font-size: 32cqw; letter-spacing: -.04em; transform: translateY(3%); }
+/* font delle iniziali: famiglia e corpo arrivano da fonts.js (--seal-font, --seal-fs); qui solo i ritocchi ottici */
+.cl-seal-font--italic span { letter-spacing: 0; }
+.cl-seal-font--script span { font-weight: 400; letter-spacing: -.04em; transform: translateY(3%); }
+.cl-seal-font--billa span { font-weight: 400; letter-spacing: 0; }
 .cl-seal:hover { transform: translate(-50%, -50%) scale(1.06); }
 .cl-seal:focus-visible { outline: 2px solid var(--cl-accent); outline-offset: 6px; border-radius: 50%; }
 .cl-hint { position: absolute; left: 0; right: 0; top: calc(var(--env-cy) + var(--seal-half) * var(--seal-scale, 1) + 14px); z-index: 3; margin: 0; text-align: center; font-style: italic; font-family: "EB Garamond", Georgia, serif; transition: opacity .3s; }
@@ -366,7 +372,8 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 .clt-env .cl-p.l, .clt-env .cl-p.r, .clt-env .cl-door { filter: drop-shadow(0 1px 2px rgba(60,30,20,.2)); }
 .clt-card { display: block; width: 60px; }
 .clt-card .cl-card { width: 100%; filter: drop-shadow(0 2px 4px rgba(60,30,20,.2)); }
-.clt-card .cl-card--none { background: #efe3e0; outline: 1px dashed rgba(46,46,46,.25); }
+.clt-card .cl-card--none:not(.cl-card--blank) { background: #efe3e0; outline: 1px dashed rgba(46,46,46,.25); }
+.clt-card .cl-card--blank { background-size: 180px auto; }
 .clt-bg { display: block; width: 84px; height: 56px; border-radius: 3px; background-size: 180px auto; box-shadow: inset 0 0 0 1px rgba(46,46,46,.12); }
 .clt-env .cl-body { inset: 0; background: #e6cecd; }
 /* nella miniatura le ante sono socchiuse, per distinguerle dai quattro lembi */
@@ -378,9 +385,7 @@ body:has(.cl) { margin: 0; background: var(--cl-pink2, #e6cecd); }
 
 /* miniatura del font: ceralacca con le iniziali */
 .clt-seal--initials { display: grid; place-items: center; container-type: inline-size; width: 66px; }
-.clt-seal--initials span { font-size: 22cqw; }
-.clt-seal--initials.cl-seal-font--italic span { font-size: 25cqw; }
-.clt-seal--initials.cl-seal-font--script span { font-size: 32cqw; }
+.clt-font { max-width: 84px; font-size: 1.45rem; line-height: 1.2; color: #8B001A; text-align: center; white-space: nowrap; }
 
 
 .cl-intro--coast .cl-body { background: #b1c2d2; }

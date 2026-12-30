@@ -1,4 +1,5 @@
-import { Card, Envelope, SingleEnvelope, tintProps, designOf, sealProps, MusicIcon } from "./ClassicInvitation.jsx";
+import { Card, Envelope, SingleEnvelope, tintProps, designOf, sealProps, sealFontVars, MusicIcon } from "./ClassicInvitation.jsx";
+import { fontOf } from "./fonts.js";
 import { normalizeConfig, lightBackground, isHex, initialsOf } from "./defaults.js";
 
 /**
@@ -44,7 +45,14 @@ export function SealFontThumb({ config, font }) {
   const shape = d.seal === "pearl" ? "round" : d.seal;      // la perla non ha iniziali: mostro la tonda
   if (shape === "custom" && !d.sealCustomInitials) return <span className="clt-seal clt-seal--empty">Senza iniziali</span>;
   const p = pinkSeal({ ...d, seal: shape }, `clt-seal clt-seal--${shape} clt-seal--initials cl-seal-font--${font}`);
+  Object.assign(p.style, sealFontVars(font));
   return <span className={p.className} style={p.style}><span>{initialsOf(c) || "AL"}</span></span>;
+}
+
+/** Un testo scritto nel font indicato ("" = quello del modello, passato in fallback). */
+export function FontThumb({ font, fallback, text }) {
+  const f = fontOf(font || fallback);
+  return <span className="clt-font" style={{ fontFamily: f.family, fontStyle: f.italic ? "italic" : "normal" }}>{text}</span>;
 }
 
 export function EnvelopeThumb({ config, opening }) {

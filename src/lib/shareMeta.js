@@ -17,6 +17,7 @@ export function shareMeta(config, fallbackTitle = "") {
     description: [en ? "Wedding invitation" : "Invito al matrimonio", when].filter(Boolean).join(" · "),
     // immagine creata dall'Admin; per gli inviti salvati prima di questa versione, la prima foto caricata
     image: [c.share?.image, c.cover?.image, c.venue_image?.image].find((u) => ASSET.test(u || "")) || "",
+    icon: ASSET.test(c.favicon || "") ? c.favicon : "",   // logo degli sposi per la scheda del browser
     generated: ASSET.test(c.share?.image || ""),   // true = 1200 × 630
   };
 }

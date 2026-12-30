@@ -123,7 +123,7 @@ async function invitePage(req, env, url, slug) {
   try { ev = await findEvent(env, slug); } catch (e) { console.error(e); }
 
   const online = !!ev?.published;
-  const m = online ? shareMeta(safeJson(ev.config), ev.title) : { lang: "it", title: "Invito", description: "Un invito The Sisi Lab", image: "", generated: false };
+  const m = online ? shareMeta(safeJson(ev.config), ev.title) : { lang: "it", title: "Invito", description: "Un invito The Sisi Lab", image: "", icon: "", generated: false };
   const site = env.INVITE_DOMAIN ? `https://${env.INVITE_DOMAIN}` : url.origin;
   const image = m.image ? url.origin + m.image : `${site}/og-image.jpg`;
   const sized = m.generated || !m.image;
@@ -138,14 +138,19 @@ async function invitePage(req, env, url, slug) {
     ["name", "twitter:card", "summary_large_image"],
   ].map(([k, n, v]) => `<meta ${k}="${n}" content="${escHtml(v)}" />`).join("\n  ");
 
+  // favicon con il logo degli sposi al posto della nostra
+  const icon = m.icon ? `\n  <link rel="icon" type="image/png" href="${escHtml(m.icon)}" />` : "";
+
   const drop = { element: (e) => { e.remove(); } };
-  const out = new HTMLRewriter()
+  const rw = new HTMLRewriter();
+  if (icon) rw.on('link[rel="icon"]', drop);
+  const out = rw
     .on("html", { element: (e) => { e.setAttribute("lang", m.lang); } })
     .on("title", { element: (e) => { e.setInnerContent(m.title); } })
     .on('meta[name="description"]', drop).on('meta[name="robots"]', drop)
     .on('meta[property^="og:"]', drop).on('meta[name^="twitter:"]', drop)
     .on('link[rel="canonical"]', drop).on('script[type="application/ld+json"]', drop)
-    .on("head", { element: (e) => { e.append(`<meta name="robots" content="noindex, nofollow" />\n  ${tags}\n`, { html: true }); } })
+    .on("head", { element: (e) => { e.append(`<meta name="robots" content="noindex, nofollow" />\n  ${tags}${icon}\n`, { html: true }); } })
     .transform(res);
   const page2 = new Response(out.body, out);
   page2.headers.delete("etag"); page2.headers.delete("last-modified");
