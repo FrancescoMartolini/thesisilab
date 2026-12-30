@@ -20,6 +20,20 @@ export async function prepareImage(file) {
   throw new Error("Immagine troppo pesante anche dopo la compressione.");
 }
 
+/** Favicon: PNG quadrato 256 × 256 con lo sfondo trasparente; un logo non quadrato viene centrato, mai tagliato. */
+export async function prepareFavicon(file) {
+  if (file.type !== "image/png" && !/\.png$/i.test(file.name)) throw new Error("Per la favicon serve un file PNG.");
+  const bmp = await loadBitmap(file);
+  const S = 256, k = S / Math.max(bmp.width, bmp.height), w = bmp.width * k, h = bmp.height * k;
+  const canvas = Object.assign(document.createElement("canvas"), { width: S, height: S });
+  const g = canvas.getContext("2d");
+  g.imageSmoothingQuality = "high";
+  g.drawImage(bmp, (S - w) / 2, (S - h) / 2, w, h);
+  const blob = await toBlob(canvas, "image/png");
+  if (!blob) throw new Error("Non riesco a preparare la favicon.");
+  return blob;
+}
+
 const toBlob = (c, type, q) => new Promise((r) => c.toBlob(r, type, q));
 
 async function loadBitmap(file) {

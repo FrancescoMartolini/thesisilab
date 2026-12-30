@@ -1,4 +1,5 @@
 import { formatDate, lightBackground, readableAccent } from "../templates/classic/defaults.js";
+import { fontOf } from "../templates/classic/fonts.js";
 
 /**
  * Immagine dell'anteprima del link: JPEG 1200 × 630 con nomi, data e luogo sulla carta dell'invito.
@@ -6,10 +7,11 @@ import { formatDate, lightBackground, readableAccent } from "../templates/classi
  * WhatsApp a volte ritaglia l'anteprima quadrata.
  */
 const W = 1200, H = 630, SAFE = 580, VERSION = 1;
-const SCRIPT = '"Pinyon Script"', SERIF = '"EB Garamond"';
+const SERIF = '"EB Garamond"';
 
 /** Cambia quando cambia qualcosa che si vede nell'immagine. */
-export const shareKey = (c) => JSON.stringify([VERSION, c.lang, c.couple.name1.trim(), c.couple.name2.trim(), (c.date || "").slice(0, 10), c.venue_short, c.accent, c.design.background_color]);
+export const shareKey = (c) => JSON.stringify([VERSION, c.lang, c.couple.name1.trim(), c.couple.name2.trim(), (c.date || "").slice(0, 10), c.venue_short, c.accent, c.design.background_color,
+  ...(c.design.names_font ? [c.design.names_font] : [])]);   // solo se scelto: gli inviti già salvati non rifanno l'immagine
 
 export const shareWanted = (c) => !!(c.couple.name1.trim() && c.couple.name2.trim()) && !(c.share?.image && c.share.key === shareKey(c));
 
@@ -18,8 +20,10 @@ export async function makeShareImage(c) {
   const date = formatDate(c.date, c.lang, { day: "numeric", month: "long", year: "numeric" });
   const kicker = c.lang === "en" ? "Wedding invitation" : "Invito al matrimonio";
   const accent = readableAccent(c.accent).color, bg = lightBackground(c.design.background_color).color;
+  const nf = fontOf(c.design.names_font) || fontOf("script");   // i nomi nel font scelto per il biglietto
+  const script = (s) => `${nf.italic ? "italic " : ""}${s}px ${nf.family}`;
   await Promise.all([
-    document.fonts.load(`120px ${SCRIPT}`, names.join("") + "&"),
+    document.fonts.load(script(120), names.join("")), document.fonts.load('62px "Pinyon Script"', "&"),
     document.fonts.load(`italic 32px ${SERIF}`, kicker), document.fonts.load(`500 36px ${SERIF}`, date + c.venue_short),
   ]);
 
@@ -45,13 +49,13 @@ export async function makeShareImage(c) {
     for (g.font = font(s); g.measureText(text).width > SAFE && s > 18; g.font = font(s)) s -= 2;
     g.fillText(text, W / 2, y);
   };
-  const script = (s) => `${s}px ${SCRIPT}, cursive`;
   // i due nomi con lo stesso corpo: vale il più lungo
-  let size = 128;
+  const amp = (s) => `${s}px "Pinyon Script", cursive`;   // la "&" resta calligrafica: in altri font gli svolazzi coprono i nomi
+  let size = Math.round(128 * (nf.names ? nf.names * 0.8 : 1));
   for (g.font = script(size); Math.max(...names.map((n) => g.measureText(n).width)) > SAFE && size > 40; g.font = script(size)) size -= 2;
-  line(kicker, 98, (s) => `italic ${s}px ${SERIF}, serif`, 34);
-  line(names[0], 216, script, size);
-  line("&", 320, script, 62);
+  line(kicker, nf.names ? 80 : 98, (s) => `italic ${s}px ${SERIF}, serif`, 34);
+  line(names[0], nf.names ? 232 : 216, script, size);
+  line("&", nf.names ? 300 : 320, amp, nf.names ? 44 : 62);
   line(names[1], 428, script, size);
   line(date, 508, (s) => `500 ${s}px ${SERIF}, serif`, 40);
   line(c.venue_short, 554, (s) => `italic ${s}px ${SERIF}, serif`, 32);

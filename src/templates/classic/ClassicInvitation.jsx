@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { RsvpPage } from "../../rsvp/index.js";
 import {
   TEXTS, normalizeConfig, coupleTitle, initialsOf, romeDate, formatDate, rsvpFields, assetUrl,
-  readableAccent, sealScale, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS, lightBackground, customOpening, customOn, effectiveGarland,
+  readableAccent, sealScale, DEFAULT_ACCENT, isHex, MAX_DRESS_COLORS, lightBackground, customOpening, customOn, effectiveGarland, blankCard,
 } from "./defaults.js";
 import { garlandFile } from "./garlands.js";
+import { fontOf, textScale } from "./fonts.js";
+import { trackOf } from "./music.js";
 import { mapMode, wantedMaps, placeCoords, projectPoint, pointsInside, directionLinks, formatKm, roundMinutes } from "./maps.js";
 import "./classic.css";
 
@@ -37,8 +39,9 @@ export function designOf(c) {
     sealImage: d.seal_image || "",
     sealCustomInitials: !!d.seal_custom_initials,
     sealTextColor: isHex(d.seal_text_color) ? d.seal_text_color : "",
-    sealFont: ["garamond", "italic", "script"].includes(d.seal_font) ? d.seal_font : "garamond",
+    sealFont: fontOf(d.seal_font) ? d.seal_font : "garamond",
     sealScale: d.seal_size === "" || d.seal_size == null ? 1 : sealScale(d.seal_size),
+    text: textVars(d),
     musicIcon: ["bars", "vinyl", "wave", "rings"].includes(d.music_icon) ? d.music_icon : "note",
     opening: ["doors", "lace", "coast", "coast-doors", "lace-doors", "single"].includes(d.opening) ? d.opening : "flaps",
     card: d.card in CARD_FILE ? d.card : "oval",
@@ -52,6 +55,26 @@ export function designOf(c) {
     bg: lightBackground(d.background_color).color,
     custom: customOpening(c),   // .active = busta e lembi caricati da The Sisi Lab al posto dell'apertura scelta sopra
   };
+}
+
+/** Font e dimensioni scelti per nomi, titoli e iniziali. Senza scelte non scrive nulla: valgono i valori di classic.css. */
+export function textVars(d) {
+  const v = {};
+  for (const k of ["names", "titles"]) {
+    const f = fontOf(d[`${k}_font`]);
+    if (f) { v[`--cl-${k}-font`] = f.family; v[`--cl-${k}-style`] = f.italic ? "italic" : "normal"; }
+    const s = textScale(d[`${k}_size`]) * ((k === "names" && f?.names) || 1);
+    if (s !== 1) v[`--cl-${k}-scale`] = +s.toFixed(3);
+    if (k === "names" && f?.line) v["--cl-names-line"] = f.line;
+  }
+  if (textScale(d.seal_text_size) !== 1) v["--seal-text-scale"] = textScale(d.seal_text_size);
+  return v;
+}
+
+/** Font delle iniziali sulla ceralacca (vale anche per le miniature dell'Admin). */
+export function sealFontVars(id) {
+  const f = fontOf(id) || fontOf("garamond");
+  return { "--seal-font": f.family, "--seal-font-style": f.italic ? "italic" : "normal", "--seal-fs": `${f.seal}cqw` };
 }
 
 /** className + style per un'immagine ricolorabile (sovrapposizione colore mascherata sull'immagine). */
@@ -108,18 +131,20 @@ export default function ClassicInvitation({ slug, config, preview = false, previ
   // busta a un lembo: finita l'apertura, il resto dell'invito sale da sotto ("wait" = nascosto in basso, "go" = sale)
   const single = isSingle(designOf(c));
   const [rise, setRise] = useState(() => (single && !introOpen ? "wait" : ""));
-  const music = useMusic(c.intro.music && !preview, musicIcon !== "note");
+  const music = useMusic(c.intro.music && !preview, musicIcon !== "note", trackOf(c.intro.track).file);
 
   useEffect(() => {
     if (preview) return;
     const title = coupleTitle(c);
     if (title) document.title = title;
     document.documentElement.lang = c.lang;
+    setFavicon(assetUrl(c.favicon));
   }, [c, preview]);
 
   // il colore scelto colora tutta la pagina (busta, sigillo, biglietto, fasce, testi); col ciliegia resta l'originale
   const d = designOf(c);
   const style = {
+    ...d.text,
     "--cl-accent": d.accent, "--cl-img-paper": `url("${A("paper.jpg")}")`, "--seal-gloss": `url("${A("seal-oval-gloss.webp")}")`,
     ...(d.bg ? { "--cl-bg": d.bg, "--cl-img-paper-gray": `url("${A("paper-gray.jpg")}")` } : {}),
   };
@@ -152,6 +177,13 @@ export default function ClassicInvitation({ slug, config, preview = false, previ
   );
 }
 
+/** Logo degli sposi nella scheda del browser. Sul nostro dominio lo scrive già il Worker nell'HTML; qui serve al dominio esterno. */
+function setFavicon(href) {
+  if (!href) return;
+  document.querySelectorAll('link[rel="icon"]').forEach((l) => l.remove());
+  document.head.append(Object.assign(document.createElement("link"), { rel: "icon", type: "image/png", href }));
+}
+
 const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- biglietto (copertina) ---------- */
@@ -166,7 +198,12 @@ export function Card({ c, t, cardTint }) {
   const gFile = garlandFile(d.garland);   // ghirlanda della collezione: maschera col colore della ghirlanda
   const ownG = d.garland === "custom";   // ghirlanda caricata: immagine (com'è, o colorata con una maschera)
   const tint = cardTint !== undefined ? cardTint : d.cardTint;   // le miniature dell'Admin forzano il rosa
-  const tp = tintProps(CARD_FILE[d.card], CARD_FILE[d.card] ? tint : null, `cl-card cl-card--${d.card} ${gFile || ownG ? "cl-card--garland" : ""}`);
+  const blank = blankCard(c);   // "Senza bigliettino" + ghirlanda: cartoncino rettangolare liscio
+  const tp = tintProps(CARD_FILE[d.card], CARD_FILE[d.card] ? tint : null, `cl-card cl-card--${d.card} ${gFile || ownG ? "cl-card--garland" : ""} ${blank ? "cl-card--blank" : ""}`);
+  if (blank) {
+    tp.style["--img"] = `url("${A("paper-gray.jpg")}")`;
+    if (isHex(c.design.card_color)) tp.style["--cl-blank"] = lightBackground(c.design.card_color).color;
+  }
   return (
     <div className={tp.className} role="img" aria-label={label} style={{ ...tp.style, "--cl-garland": d.garlandColor }}>
       {gFile && <div className="cl-garland cl-garland--img is-recolor" aria-hidden="true" style={{ "--g-img": `url("${A(gFile)}")` }} />}
@@ -215,6 +252,7 @@ function Intro({ c, t, onOpen, onFinish, onDone }) {
   const d = designOf(c);
   const cu = d.custom.active ? d.custom : null;
   const seal = sealProps(d, `cl-seal cl-seal--${d.seal} cl-seal-font--${d.sealFont}`);
+  Object.assign(seal.style, sealFontVars(d.sealFont));
   const body = tintProps("", d.envTint, "cl-body");
   const tap = cu && !cu.seal;     // busta su misura con il sigillo già disegnato: si tocca la busta
   const single = isSingle(d);
@@ -332,7 +370,7 @@ export function SingleEnvelope({ d, cu, card }) {
  * analyse = true: la musica passa da un AnalyserNode (Web Audio) e le icone animate leggono il volume vero.
  * Il contesto audio nasce nel tocco del sigillo, quindi funziona anche su iPhone.
  */
-function useMusic(enabled, analyse) {
+function useMusic(enabled, analyse, file) {
   const ref = useRef(null);
   const graph = useRef(null);
   const [on, setOn] = useState(false);
@@ -343,7 +381,7 @@ function useMusic(enabled, analyse) {
     available, on,
     start() {
       if (!enabled || ref.current) return;
-      const a = new Audio(`${import.meta.env.BASE_URL}audio/sottofondo.mp3`);
+      const a = new Audio(`${import.meta.env.BASE_URL}audio/${file}`);
       a.loop = true; a.volume = 0.35; ref.current = a;
       a.addEventListener("error", () => setAvailable(false));
       if (analyse) {

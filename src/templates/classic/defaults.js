@@ -1,5 +1,6 @@
 import { API_BASE } from "../../lib/api.js";
 import { garlandId } from "./garlands.js";
+import { FONTS } from "./fonts.js";
 import { ALLERGENS } from "../../rsvp/schema.js";
 import { MEALS } from "../../rsvp/catering.js";
 
@@ -64,7 +65,8 @@ export const DEFAULT_CONFIG = {
   date: "",                 // "AAAA-MM-GGTHH:MM", ora italiana
   venue_short: "",          // nome breve del luogo stampato sul biglietto
   accent: "#8B001A",
-  intro: { enabled: true, music: true },
+  favicon: "",              // logo degli sposi nella scheda del browser: PNG quadrato (/api/assets/<id>); "" = icona The Sisi Lab
+  intro: { enabled: true, music: true, track: "" },   // track: vedi music.js ("" = il primo brano)
   // stile del biglietto: forme e colori (colore "" = automatico: segue il colore della pagina)
   design: {
     seal: "round", seal_color: "",              // ceralacca: round | oval | pearl | square | custom (immagine caricata)
@@ -72,7 +74,10 @@ export const DEFAULT_CONFIG = {
     seal_custom_initials: false,                // ceralacca su misura: scrivere le iniziali sopra?
     seal_text_color: "",                        // colore delle iniziali sulla ceralacca su misura ("" = avorio)
     seal_size: 100,                             // dimensione della ceralacca, in % di quella originale (50-100)
-    seal_font: "garamond",                      // iniziali sulla ceralacca: garamond | italic | script
+    seal_font: "garamond",                      // iniziali sulla ceralacca: vedi fonts.js
+    seal_text_size: 100,                        // dimensione delle iniziali, in % (60-140)
+    names_font: "", names_size: 100,            // nomi degli sposi: font ("" = quello del modello) e dimensione in %
+    titles_font: "", titles_size: 100,          // titoli delle sezioni: come sopra
     music_icon: "note",                         // icona della musica: note (com'era) | bars | vinyl | wave | rings
     opening: "flaps", envelope_color: "",       // apertura: flaps (4 lembi) | doors (2 ante) | lace (busta avorio con pizzo) | coast (busta azzurra Costiera)
     card: "oval", card_color: "",               // bigliettino: oval | square | floral | lace | lace-arch | none | custom (immagine caricata)
@@ -311,10 +316,9 @@ export function mapsLinkStatus(u) {
 
 /* ---------- stile del biglietto ---------- */
 
-// font delle iniziali sulla ceralacca (già caricati in index.html: nessun download in più)
 export const SEAL_SIZE_MIN = 50, SEAL_SIZE_MAX = 100;
 export const sealScale = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.min(SEAL_SIZE_MAX, Math.max(SEAL_SIZE_MIN, n)) / 100 : 1; };
-export const SEAL_FONTS = [["garamond", "Garamond"], ["italic", "Corsivo"], ["script", "Calligrafico"]];
+export const SEAL_FONTS = FONTS.map((f) => [f.id, f.label]);
 export const MUSIC_ICONS = [["note", "Nota (com'è ora)"], ["bars", "Barre"], ["vinyl", "Vinile"], ["wave", "Onda"], ["rings", "Nota con cerchi"]];
 export const SEALS = [["round", "Tonda"], ["oval", "Ovale"], ["pearl", "Perla"], ["square", "Quadrata"], ["custom", "Su misura"]];
 export const OPENINGS = [["flaps", "Quattro lembi"], ["doors", "Due ante"], ["lace", "Busta con pizzo"], ["coast", "Busta Costiera"], ["coast-doors", "Costiera ad ante"], ["lace-doors", "Pizzo ad ante"], ["single", "Un lembo"]];
@@ -322,6 +326,8 @@ export const CARDS = [["oval", "Ovale"], ["square", "Quadrato"], ["floral", "Ril
 
 /** Il flag "Su misura" è acceso? Solo allora valgono busta, ceralacca e bigliettino caricati. */
 export const customOn = (c) => !!c?.design?.custom?.enabled;
+/** "Senza bigliettino" con una ghirlanda: sotto va un cartoncino rettangolare liscio. */
+export const blankCard = (c) => effectiveCard(c) === "none" && effectiveGarland(c) !== "none";
 /** Forma davvero usata: "custom" solo col flag acceso e l'immagine caricata, altrimenti la forma pronta di riserva. */
 export const effectiveSeal = (c) => (c.design.seal === "custom" && !(customOn(c) && c.design.seal_image) ? "round" : c.design.seal);
 /** Ghirlanda davvero usata: solo con "Senza bigliettino"; "custom" solo col flag acceso e l'immagine caricata. */
