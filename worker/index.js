@@ -10,6 +10,7 @@
  *   GET    /api/admin/events                    eventi visibili + conteggi
  *   GET    /api/admin/events/:slug/responses    tutte le risposte
  *   GET    /api/admin/events/:slug/export.csv   CSV (?sep=; per Excel italiano, ?sep=, per gli altri)
+ *                                               ?view=people = una riga per persona, senza email (catering)
  *   DELETE /api/admin/events/:slug/responses/:id
  * Admin — solo password master (inviti creati da template, senza codice)
  *   POST   /api/admin/events                    { slug, title, template?, kind?, hosting?, external_domain? } -> crea una bozza + password area riservata
@@ -51,10 +52,13 @@
  *   ACCESS_AUD          "Application Audience (AUD) Tag" dell'applicazione Access
  *   ADMIN_EMAILS        (facoltativa) email ammesse, separate da virgola: un secondo controllo oltre alla policy di Access
  */
+import { cleanPerson, peopleTable, peopleText } from "../src/rsvp/catering.js";
+import { shareMeta } from "../src/lib/shareMeta.js";
+
 
 const SESSION_HOURS = 12;
 const PBKDF2_ITERATIONS = 100000;
-const RESERVED = new Set(["name", "email", "attending", "guests", "website"]);
+const RESERVED = new Set(["name", "email", "attending", "guests", "website", "people"]);
 const TEMPLATES = new Set(["classic"]);          // template disponibili nell'Admin (src/templates/<nome>)
 const KINDS = new Set(["rsvp", "site"]);
 const HOSTINGS = new Set(["thesisilab", "external"]);
@@ -65,7 +69,7 @@ const MAX_CONFIG = 64 * 1024;
 const MAX_ASSET = 1.5 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/webp", "image/jpeg", "image/png"]);
 // intestazioni leggibili nel CSV per i campi standard; i campi personalizzati usano il loro nome
-const CSV_LABELS = { allergens: "Allergeni", diet: "Esigenze alimentari", message: "Messaggio", privacy: "Consenso privacy" };
+const CSV_LABELS = { people: "Dettaglio persone", allergens: "Allergeni", diet: "Esigenze alimentari", message: "Messaggio", privacy: "Consenso privacy" };
 const enc = new TextEncoder();
 
 export default {
@@ -78,9 +82,12 @@ export default {
     if (sub && !url.pathname.startsWith("/api/")) {
       // <slug>.thesisilab.com: solo l'invito, niente Admin né area riservata su questi indirizzi
       if (/^\/(admin|risposte)(\/|$)/.test(url.pathname)) return Response.redirect(`https://${env.INVITE_DOMAIN}${url.pathname}`, 302);
-      return noindex(await env.ASSETS.fetch(req));         // l'app legge lo slug dal nome host
+      return noindex(await invitePage(req, env, url, sub));   // l'app legge lo slug dal nome host
     }
-    if (!url.pathname.startsWith("/api/")) return noindex(await env.ASSETS.fetch(req));
+    if (!url.pathname.startsWith("/api/")) {
+      const slug = /^\/i\/([a-z0-9-]{1,60})\/?$/i.exec(url.pathname)?.[1];
+      return noindex(slug ? await invitePage(req, env, url, slug.toLowerCase()) : await env.ASSETS.fetch(req));
+    }
 
     const cors = PUBLIC_API.test(url.pathname) ? PUBLIC_CORS : corsHeaders(req, env);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
@@ -98,6 +105,54 @@ export default {
     return res;
   },
 };
+
+/**
+ * Pagina di un invito: le app di messaggistica leggono l'anteprima del link dall'HTML senza eseguire JavaScript,
+ * quindi titolo, descrizione e immagine degli sposi vanno scritti qui.
+ * Bozze ed eventi inesistenti: niente nomi. Se qualcosa va storto l'invito si apre lo stesso.
+ */
+async function invitePage(req, env, url, slug) {
+  if (req.method !== "GET" && req.method !== "HEAD") return env.ASSETS.fetch(req);
+  // l'HTML dipende dall'evento: niente risposte 304 basate solo sul file
+  const headers = new Headers(req.headers);
+  headers.delete("if-none-match"); headers.delete("if-modified-since");
+  const res = await env.ASSETS.fetch(new Request(req.url, { method: req.method, headers }));
+  if (!res.ok || !(res.headers.get("content-type") || "").includes("text/html")) return res;
+  let ev = null;
+  try { ev = await findEvent(env, slug); } catch (e) { console.error(e); }
+
+  const online = !!ev?.published;
+  const m = online ? shareMeta(safeJson(ev.config), ev.title) : { lang: "it", title: "Invito", description: "Un invito The Sisi Lab", image: "", generated: false };
+  const site = env.INVITE_DOMAIN ? `https://${env.INVITE_DOMAIN}` : url.origin;
+  const image = m.image ? url.origin + m.image : `${site}/og-image.jpg`;
+  const sized = m.generated || !m.image;
+  const page = online && ev.hosting === "external" && ev.external_domain ? `https://${ev.external_domain}/` : url.origin + url.pathname;
+  const tags = [
+    ["name", "description", m.description],
+    ["property", "og:type", "website"], ["property", "og:locale", m.lang === "en" ? "en_GB" : "it_IT"],
+    ["property", "og:url", page], ["property", "og:title", m.title], ["property", "og:description", m.description],
+    ["property", "og:image", image],
+    ...(sized ? [["property", "og:image:width", "1200"], ["property", "og:image:height", "630"]] : []),
+    ["property", "og:image:alt", m.title],
+    ["name", "twitter:card", "summary_large_image"],
+  ].map(([k, n, v]) => `<meta ${k}="${n}" content="${escHtml(v)}" />`).join("\n  ");
+
+  const drop = { element: (e) => { e.remove(); } };
+  const out = new HTMLRewriter()
+    .on("html", { element: (e) => { e.setAttribute("lang", m.lang); } })
+    .on("title", { element: (e) => { e.setInnerContent(m.title); } })
+    .on('meta[name="description"]', drop).on('meta[name="robots"]', drop)
+    .on('meta[property^="og:"]', drop).on('meta[name^="twitter:"]', drop)
+    .on('link[rel="canonical"]', drop).on('script[type="application/ld+json"]', drop)
+    .on("head", { element: (e) => { e.append(`<meta name="robots" content="noindex, nofollow" />\n  ${tags}\n`, { html: true }); } })
+    .transform(res);
+  const page2 = new Response(out.body, out);
+  page2.headers.delete("etag"); page2.headers.delete("last-modified");
+  page2.headers.set("cache-control", "no-cache");
+  return page2;
+}
+
+const escHtml = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // API pubbliche, aperte a qualunque origine: servono agli inviti caricati su un dominio esterno
 const PUBLIC_API = /^\/api\/(events|rsvp|assets)\/[^/]+\/?$/;
@@ -224,7 +279,7 @@ async function submitRsvp(req, env, slug) {
   if (isClosed(ev)) return json({ error: "closed" }, 409);
 
   const len = Number(req.headers.get("content-length") || 0);
-  if (len > 20000) return json({ error: "too_large" }, 413);
+  if (len > 40000) return json({ error: "too_large" }, 413);
   let body;
   try { body = await req.json(); } catch { return json({ error: "invalid_json" }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "invalid_json" }, 400);
@@ -241,10 +296,16 @@ async function submitRsvp(req, env, slug) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.email = "invalid";
   if (attending === null) errors.attending = "required";
   if (attending && !(guests >= 1 && guests <= 20)) errors.guests = "invalid";
+  // una scheda per persona. Le pagine già aperte e i pacchetti .zip vecchi non la mandano: restano valide
+  const people = attending && Array.isArray(body.people) ? body.people.slice(0, 20).map(cleanPerson) : null;
+  if (people) {
+    if (people[0] && name) people[0].name = name;
+    if (guests >= 1 && (people.length !== guests || people.some((p) => !p.name))) errors.people = "required";
+  }
   if (Object.keys(errors).length) return json({ error: "validation", fields: errors }, 422);
 
   // campi extra liberi (dieta, messaggio, consenso, campi personalizzati...)
-  const data = {};
+  const data = people ? { people } : {};
   for (const [k, v] of Object.entries(body)) {
     if (RESERVED.has(k) || !/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(k)) continue;
     if (Object.keys(data).length >= 30) break;
@@ -270,7 +331,7 @@ async function submitRsvp(req, env, slug) {
 async function responsesRoutes(req, env, url, p, slug) {
   const m = req.method;
   if (p[3] === "responses" && p.length === 4 && m === "GET") return listResponses(env, slug);
-  if (p[3] === "export.csv" && m === "GET") return exportCsv(env, slug, url.searchParams.get("sep"));
+  if (p[3] === "export.csv" && m === "GET") return exportCsv(env, slug, url.searchParams.get("sep"), url.searchParams.get("view") === "people");
   if (p[3] === "responses" && p[4] && m === "DELETE") return deleteResponse(env, slug, p[4]);
   return null;
 }
@@ -679,7 +740,7 @@ async function deleteResponse(env, slug, id) {
   return json({ ok: r.meta.changes > 0 });
 }
 
-async function exportCsv(env, slug, sepParam) {
+async function exportCsv(env, slug, sepParam, perPerson = false) {
   const ev = await findEvent(env, slug);
   if (!ev) return json({ error: "not_found" }, 404);
   const rows = await loadResponses(env, slug);
@@ -689,17 +750,18 @@ async function exportCsv(env, slug, sepParam) {
   // inviti da template: le domande personalizzate hanno un id (q_xxxx), nel CSV va il testo della domanda
   const qLabels = Object.fromEntries((safeJson(ev.config).rsvp?.questions || []).map((q) => [q.id, String(q.label || q.id)]));
   const header = ["Nome", "Email", "Partecipa", "Ospiti", ...extra.map((k) => qLabels[k] || CSV_LABELS[k] || k), "Inviato il", "Aggiornato il"];
-  const lines = [header, ...rows.map((r) => [
+  const table = perPerson ? peopleTable(rows) : [header, ...rows.map((r) => [
     r.name, r.email, r.attending ? "Sì" : "No", r.guests,
-    ...extra.map((k) => fmt(r.data[k])),
+    ...extra.map((k) => (k === "people" ? peopleText(r.data[k]) : fmt(r.data[k]))),
     r.created_at, r.updated_at,
-  ])].map((cols) => cols.map((c) => csvCell(c, sep)).join(sep));
+  ])];
+  const lines = table.map((cols) => cols.map((c) => csvCell(c, sep)).join(sep));
 
   const date = new Date().toISOString().slice(0, 10);
   return new Response("﻿" + lines.join("\r\n") + "\r\n", {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="rsvp-${slug}-${date}.csv"`,
+      "content-disposition": `attachment; filename="${perPerson ? "catering" : "rsvp"}-${slug}-${date}.csv"`,
       "cache-control": "no-store",
     },
   });

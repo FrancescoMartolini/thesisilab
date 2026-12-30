@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { sendRsvp, ApiError } from "../lib/api.js";
-import { initialValues, isVisible, validate } from "./schema.js";
+import { initialValues, isVisible, peoplePayload, validate } from "./schema.js";
 
 /**
  * Logica del form RSVP senza grafica ("headless").
@@ -32,14 +32,16 @@ export default function useRsvpForm({ event, fields, messages, idPrefix = "rsvp"
     const keys = Object.keys(errs);
     setErrors(errs);
     if (keys.length) {
-      document.getElementById(`${idPrefix}-${keys[0]}`)?.focus();
+      // il campo "people" ha un errore per scheda: si va alla prima da completare
+      const first = errs[keys[0]];
+      document.getElementById(`${idPrefix}-${keys[0]}${typeof first === "object" ? `-${Object.keys(first)[0]}` : ""}`)?.focus();
       return false;
     }
     // invia solo i campi visibili (se "non partecipo", niente ospiti/allergeni/dieta)
     const payload = {};
     for (const f of visible) {
       const v = values[f.name];
-      payload[f.name] = f.type === "number" ? Number(v) : typeof v === "string" ? v.trim() : v;
+      payload[f.name] = f.type === "people" ? peoplePayload(values, f) : f.type === "number" ? Number(v) : typeof v === "string" ? v.trim() : v;
     }
     if (!event) { setStatus("not_configured"); return false; }
     setStatus("sending");

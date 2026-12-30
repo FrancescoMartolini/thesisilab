@@ -1,8 +1,11 @@
+import { MEALS } from "./catering.js";
+
 /**
  * Schema dei campi del form RSVP.
  * Ogni invito può usare DEFAULT_FIELDS così com'è, oppure toglierne, riordinarli o aggiungerne di nuovi.
  *
- * Tipi: text | email | number | textarea | choice (bottoni) | multi (più bottoni, valore = array) | select | consent (checkbox) | checkbox
+ * Tipi: people (una scheda per persona: allergens, meals = scelte da mostrare, notes = campo libero; vedi PeopleField.jsx) |
+ *       text | email | number | textarea | choice (bottoni) | multi (più bottoni, valore = array) | select | consent (checkbox) | checkbox
  * Proprietà:
  *   name        chiave del dato (finisce come colonna nel CSV)
  *   type        vedi sopra
@@ -29,11 +32,22 @@ export const DEFAULT_FIELDS = [
   { name: "email", type: "email", required: true, autoComplete: "email" },
   { name: "attending", type: "choice", required: true, options: ["yes", "no"] },
   { name: "guests", type: "number", required: true, min: 1, max: 6, default: 1, showIf: { attending: "yes" } },
-  { name: "allergens", type: "multi", options: ALLERGENS, showIf: { attending: "yes" } },
-  { name: "diet", type: "text", showIf: { attending: "yes" } },
+  { name: "people", type: "people", max: 6, allergens: ALLERGENS, meals: MEALS, notes: true, showIf: { attending: "yes" } },
   { name: "message", type: "textarea" },
   { name: "privacy", type: "consent", required: true },
 ];
+
+export const EMPTY_PERSON = Object.freeze({ name: "", meals: [], allergens: [], notes: "" });
+
+/** Quante schede mostrare: segue "guests" anche mentre l'invitato lo sta scrivendo. */
+export const peopleCount = (values, field) => Math.min(field.max || 20, Math.max(1, parseInt(values.guests, 10) || 1));
+
+/** Schede da inviare: solo quelle visibili, la prima col nome di chi risponde. */
+export const peoplePayload = (values, field) =>
+  Array.from({ length: peopleCount(values, field) }, (_, i) => {
+    const p = values[field.name]?.[i] || EMPTY_PERSON;
+    return { ...p, name: (i === 0 ? values.name || "" : p.name).trim(), notes: p.notes.trim() };
+  });
 
 export function isVisible(field, values) {
   const c = field.showIf;
@@ -46,7 +60,7 @@ export function initialValues(fields) {
   const v = {};
   for (const f of fields) {
     if (f.default !== undefined) v[f.name] = f.default;
-    else if (f.type === "multi") v[f.name] = [];
+    else if (f.type === "multi" || f.type === "people") v[f.name] = [];
     else if (f.type === "consent" || f.type === "checkbox") v[f.name] = false;
     else v[f.name] = "";
   }
@@ -63,7 +77,10 @@ export function validate(fields, values, messages) {
   for (const f of fields) {
     const v = values[f.name];
     const empty = v === undefined || v === null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && !v.length);
-    if (f.type === "consent") {
+    if (f.type === "people") {
+      const missing = peoplePayload(values, f).map((p, i) => [i, p.name]).filter(([i, n]) => i > 0 && !n);
+      if (missing.length) errors[f.name] = Object.fromEntries(missing.map(([i]) => [i, E.required]));
+    } else if (f.type === "consent") {
       if (f.required && !v) errors[f.name] = E.consent;
     } else if (f.required && empty) {
       errors[f.name] = f.type === "choice" || f.type === "multi" || f.type === "select" ? E.choice : E.required;

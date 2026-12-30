@@ -1,6 +1,7 @@
 import { Fragment, useMemo } from "react";
 import useRsvpForm from "./useRsvpForm.js";
 import { DEFAULT_FIELDS, optionsOf } from "./schema.js";
+import PeopleField from "./PeopleField.jsx";
 import { mergeMessages } from "./messages.js";
 
 /**
@@ -90,6 +91,8 @@ export function Field({ field: f, values, errors, setValue, messages, idPrefix }
   };
 
   switch (f.type) {
+    case "people":
+      return <PeopleField {...{ field: f, values, errors, setValue, messages, idPrefix }} />;
     case "choice":
       return wrap(
         <div className="rsvp-choice" role="radiogroup">

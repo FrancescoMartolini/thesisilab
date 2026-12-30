@@ -98,3 +98,18 @@
 @media (prefers-reduced-motion: reduce) {
   .rsvp-page *, .rsvp-page *::before, .rsvp-page *::after { transition: none !important; animation: none !important; }
 }
+
+/* una scheda per persona: nome, menu, allergeni, esigenze */
+.rsvp-people { display: grid; gap: 18px; }
+.rsvp-person { margin: 0; min-width: 0; padding: 6px 16px 18px; border: 1px solid var(--rsvp-line); border-radius: var(--rsvp-radius); display: grid; gap: 16px; }
+.rsvp-person > legend { padding: 0 8px; margin-left: -8px; color: var(--rsvp-accent); font-size: 1.1rem; max-width: 100%; overflow-wrap: anywhere; }
+.rsvp-person-name[data-invalid] input { box-shadow: 0 1px 0 var(--rsvp-accent); }
+.rsvp-field.rsvp-people[data-invalid] .rsvp-person > :not([data-invalid]) input { box-shadow: none; }
+.rsvp-allergens > summary { list-style: none; cursor: pointer; min-height: 48px; padding: 6px 32px 6px 0; position: relative; border-bottom: 1px solid var(--rsvp-accent); }
+.rsvp-allergens > summary::-webkit-details-marker { display: none; }
+.rsvp-allergens > summary::after { content: "+"; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-size: 1.5rem; line-height: 1; color: var(--rsvp-accent); }
+.rsvp-allergens[open] > summary::after { content: "–"; }
+.rsvp-allergens > summary:focus-visible { outline: 2px solid var(--rsvp-accent); outline-offset: 3px; }
+.rsvp-allergens .rsvp-label { margin: 0; }
+.rsvp-chosen { display: block; color: var(--rsvp-accent); font-weight: 500; }
+.rsvp-allergens > .rsvp-chips { margin-top: 12px; }

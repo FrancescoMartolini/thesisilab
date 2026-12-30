@@ -1,6 +1,7 @@
 import { makeZip } from "./zip.js";
 import { apiOrigin } from "../lib/inviteUrl.js";
-import { coupleTitle, formatDate, normalizeConfig } from "../templates/classic/defaults.js";
+import { shareMeta } from "../lib/shareMeta.js";
+import { normalizeConfig } from "../templates/classic/defaults.js";
 
 /**
  * Pacchetto .zip per un invito su un dominio esterno.
@@ -62,11 +63,7 @@ export async function downloadPackage(ev, onProgress) {
 
 /** index.html del pacchetto: configurazione dell'evento + titolo e anteprima per WhatsApp & co. */
 function fillIndex(html, { ev, c, api }) {
-  const en = c.lang === "en";
-  const title = coupleTitle(c) || ev.title;
-  const when = formatDate(c.date, c.lang, { day: "numeric", month: "long", year: "numeric" });
-  const desc = [en ? "Wedding invitation" : "Invito al matrimonio", when].filter(Boolean).join(" · ");
-  const img = [c.cover?.image, c.venue_image?.image].find((u) => /^\/api\/assets\/[A-Za-z0-9_-]+$/.test(u || ""));
+  const { lang, title, description: desc, image: img } = shareMeta(c, ev.title);
   const url = ev.external_domain ? `https://${ev.external_domain}/` : "";
 
   const head = [
@@ -83,7 +80,7 @@ function fillIndex(html, { ev, c, api }) {
   const config = JSON.stringify({ slug: ev.slug, api }).replace(/</g, "\\u003c");
 
   return html
-    .replace(/<html lang="[^"]*">/, `<html lang="${en ? "en" : "it"}">`)
+    .replace(/<html lang="[^"]*">/, `<html lang="${lang}">`)
     .replace(/<!--tsl:head-->[\s\S]*?<!--\/tsl:head-->/, head)
     .replace(/<!--tsl:config-->[\s\S]*?<!--\/tsl:config-->/, `<script id="tsl-invite" type="application/json">${config}</script>`);
 }

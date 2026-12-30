@@ -17,6 +17,12 @@ export const MESSAGES = {
       allergens: "Tocca quelli che riguardano te o chi viene con te. Se non ce ne sono, lascia tutto vuoto.",
       diet: "Es. vegetariano, vegano, celiachia. Se siete in più persone, indica per chi.",
     },
+    people: {
+      you: "Per te", guest: "Persona {n}", name: "Nome e cognome",
+      nameHint: "Se non sai ancora chi verrà, scrivi «Accompagnatore».",
+      meals: "Menu speciale (facoltativo)", notes: "Altre intolleranze o esigenze",
+      allergensClosed: "Tocca per indicarle, se ce ne sono",
+    },
     errors: {
       required: "Campo obbligatorio.",
       email: "Inserisci un indirizzo email valido.",
@@ -48,6 +54,7 @@ export const MESSAGES = {
     },
     options: {
       attending: { yes: "Joyfully accepts", no: "Regretfully declines" },
+      meals: { "Vegetariano": "Vegetarian", "Vegano": "Vegan", "Menu bambino": "Children's menu" },
       allergens: {
         "Glutine": "Gluten", "Crostacei": "Crustaceans", "Uova": "Eggs", "Pesce": "Fish", "Arachidi": "Peanuts",
         "Soia": "Soy", "Latte e lattosio": "Milk & lactose", "Frutta a guscio": "Tree nuts", "Sedano": "Celery",
@@ -57,6 +64,12 @@ export const MESSAGES = {
     hints: {
       allergens: "Tap any that apply to you or the people coming with you. If none do, leave them all blank.",
       diet: "E.g. vegetarian, vegan, coeliac. If there are several of you, tell us who.",
+    },
+    people: {
+      you: "For you", guest: "Guest {n}", name: "Full name",
+      nameHint: "If you don't know who is coming yet, write “Plus one”.",
+      meals: "Special menu (optional)", notes: "Other intolerances or requirements",
+      allergensClosed: "Tap to add any",
     },
     errors: {
       required: "This field is required.",
@@ -80,7 +93,7 @@ export const MESSAGES = {
 export function mergeMessages(lang = "it", overrides = {}) {
   const base = MESSAGES[lang] || MESSAGES.it;
   const out = { ...base, ...overrides };
-  for (const k of ["labels", "options", "errors", "hints"]) out[k] = { ...base[k], ...(overrides[k] || {}) };
+  for (const k of ["labels", "options", "errors", "hints", "people"]) out[k] = { ...base[k], ...(overrides[k] || {}) };
   return out;
 }
 

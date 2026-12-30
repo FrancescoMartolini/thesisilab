@@ -120,6 +120,16 @@ Configurazione (una volta sola):
 
 Senza token tutto funziona lo stesso: l'Admin avvisa che la mappa non è stata creata e gli ospiti vedono solo i pulsanti dei navigatori. Mapbox ha un piano gratuito con un limite di richieste: qui si usa una richiesta per mappa (più una per il percorso) quando viene creata, non per visita. L'immagine ha più o meno la larghezza vera su telefono (400 × 300, scaricata a doppia risoluzione), così i nomi sulla mappa restano leggibili. Cambiando `MAPBOX_STYLE` le mappe già create restano com'erano; per rifarle c'è il pulsante *Rifai la mappa*, poi si salva. Gli inviti creati prima di questa modifica continuano a funzionare: finché non si aggiungono le coordinate mostrano solo i pulsanti.
 
+### Dettaglio per persona e totali per il catering
+Quando l'ospite indica in quanti sono, il modulo mostra **una scheda per persona**: nome (obbligatorio), menu speciale (vegetariano, vegano, bambino), allergeni e altre esigenze. È il campo `people` (`src/rsvp/PeopleField.jsx`); gli interruttori sono in *Modulo RSVP*. I dati stanno in `rsvps.data.people`: **nessuna migrazione del database**.
+
+Nella pagina delle risposte (Admin e area della wedding planner) la sezione **Per il catering** mostra i totali già calcolati, con *Copia il riepilogo* e *CSV per persona* (una riga a testa, senza email). I conteggi sono in `src/rsvp/catering.js`, usato anche dal Worker per il CSV. Le risposte arrivate prima di questa versione hanno solo i dati del gruppo: finiscono in **Da verificare** e non entrano nei conteggi di menu e allergeni.
+
+### Anteprima WhatsApp e QR code
+- **Anteprima**: al salvataggio l'Admin crea un'immagine JPEG 1200 × 630 con nomi, data e luogo (`src/admin/shareImage.js`, salvata in `config.share`). Il Worker scrive titolo, descrizione e immagine nell'HTML di `<slug>.thesisilab.com` e `/i/<slug>` (`invitePage` in `worker/index.js`): per questo in `wrangler.jsonc` `run_worker_first` comprende anche le pagine. Le bozze non mostrano nomi. Gli inviti già esistenti vanno aperti e salvati una volta per avere l'immagine.
+- **QR code**: editor → *Pubblicazione*, in SVG (tipografia) e PNG 2000 px. Contiene direttamente il link dell'invito. Se cambia l'indirizzo o il dominio, il QR già stampato non vale più.
+- **Domini esterni**: dopo questo aggiornamento il pacchetto .zip va riscaricato e ricaricato.
+
 ### Creare un invito su misura (da terminale)
 ```bash
 npm run new:invitation -- sofia-giulio --names "Sofia & Giulio" --date 2027-06-11T17:00 --deadline 2027-05-01 --apply remote

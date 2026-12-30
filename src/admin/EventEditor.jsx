@@ -9,6 +9,8 @@ import { GARLANDS, garlandId } from "../templates/classic/garlands.js";
 import { MAP_MODES, mapMode, wantedMaps, fitView, parseCoords, coordsFromMapsUrl, coordsText, routeWanted, savedRoute, routeKey, locatedPlaces } from "../templates/classic/maps.js";
 import { SealThumb, SealFontThumb, EnvelopeThumb, CardThumb, BackgroundThumb, MusicIconThumb } from "../templates/classic/Thumbs.jsx";
 import { prepareImage } from "./image.js";
+import { makeShareImage, shareKey, shareWanted } from "./shareImage.js";
+import QrCode from "./QrCode.jsx";
 import PlannerEmail from "./PlannerEmail.jsx";
 import DeleteDialog from "./DeleteDialog.jsx";
 import { publicUrl, normalizeDomain } from "../lib/inviteUrl.js";
@@ -135,14 +137,24 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
     try {
       // le mappe si aggiornano da sole quando si salva (luoghi o coordinate cambiati)
       const maps = await buildMaps(c);
-      const config = maps.config;
-      if (maps.made) setC(config);
+      let config = maps.config, shareError = "";
+      // anteprima del link: si rifà da sola quando cambiano nomi, data, luogo o colori. Se non riesce, si salva lo stesso
+      if (shareWanted(config)) {
+        try {
+          const { url } = await uploadBlob(`/api/admin/events/${slug}/assets`, await makeShareImage(config), token);
+          config = { ...config, share: { image: url, key: shareKey(config) } };
+        } catch (x) {
+          if (x instanceof ApiError && x.status === 401) throw x;
+          shareError = "Immagine di anteprima del link non creata: riprova a salvare.";
+        }
+      }
+      if (config !== c) setC(config);
       const title = coupleTitle(config) || ev.title;
       const where = { hosting, ...(hosting === "external" ? { external_domain: extDomain } : {}) };
       const { event } = await api(`/api/admin/events/${slug}`, { method: "PUT", token, body: { title, deadline, config, ...where, ...extra } });
       setEv(event); setDirty(false);
       const done = extra.published === true ? "Invito pubblicato." : extra.published === false ? "Invito tornato in bozza." : "Modifiche salvate.";
-      setMsg(maps.error ? `${done} ${maps.error}` : done);
+      setMsg([done, maps.error, shareError].filter(Boolean).join(" "));
     } catch (x) {
       fail(x, x instanceof ApiError && x.status === 413 ? "Troppi contenuti: accorcia qualche testo."
         : x instanceof ApiError && x.body?.fields?.external_domain ? "Il dominio esterno non è valido (es. sofiaegiulio.it)."
@@ -339,8 +351,8 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
             <Text label="Rispondere entro" type="date" hint="Vuoto = sempre aperto" value={deadline} onChange={(v) => { setDeadline(v); setDirty(true); }} />
             <Text label="Persone max per risposta" type="number" min={1} max={20} value={c.rsvp.guests_max} onChange={(v) => set("rsvp.guests_max", Number(v) || 1)} />
           </div>
-          <Toggle label="Chiedi gli allergeni (i 14 della normativa UE, da toccare)" checked={c.rsvp.allergens} onChange={(v) => set("rsvp.allergens", v)} />
-          <Toggle label="Chiedi altre intolleranze o esigenze alimentari (testo libero)" checked={c.rsvp.diet} onChange={(v) => set("rsvp.diet", v)} />
+          <Toggle label="Chiedi gli allergeni di ogni persona (i 14 della normativa UE, da toccare)" checked={c.rsvp.allergens} onChange={(v) => set("rsvp.allergens", v)} />
+          <Toggle label="Chiedi menu speciale (vegetariano, vegano, bambino) e altre esigenze di ogni persona" checked={c.rsvp.diet} onChange={(v) => set("rsvp.diet", v)} />
           <Toggle label="Spazio per un messaggio agli sposi" checked={c.rsvp.message} onChange={(v) => set("rsvp.message", v)} />
           <Text label="Link all'informativa privacy" value={c.rsvp.privacy_url} placeholder="https://…" onChange={(v) => set("rsvp.privacy_url", v)} />
           <h3 className="ed-sub">Domande in più</h3>
@@ -375,6 +387,13 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
                   <PackageButton ev={ev} />
                 </>
               : <p className="adm-muted">Il link da mandare agli invitati è <strong>{link.replace(/^https?:\/\//, "")}</strong>.</p>}
+          {hosting === (ev.hosting || "thesisilab") && (hosting !== "external" || normalizeDomain(domain) === ev.external_domain) &&
+            <QrCode link={link} slug={slug} accent={readableAccent(c.accent).color} published={ev.published} />}
+          <h3 className="ed-sub">Anteprima su WhatsApp</h3>
+          {c.share.image
+            ? <figure className="ed-share"><img src={assetUrl(c.share.image)} alt="Anteprima del link con i nomi degli sposi" />
+                <figcaption className="adm-muted adm-small">Si aggiorna da sola quando salvi.{external ? " Sul dominio esterno va riscaricato e ricaricato il pacchetto." : ""} Manda il link solo dopo la pubblicazione: WhatsApp può ricordare a lungo la prima anteprima.</figcaption></figure>
+            : <p className="adm-muted">L'immagine con i nomi degli sposi si crea al prossimo salvataggio.</p>}
         </Section>
 
         <Section title="Wedding planner e area riservata" open={!ev.published}>
@@ -390,7 +409,7 @@ export default function EventEditor({ slug, token, onBack, onResponses, onAuthEr
 
         <div className="ed-bar">
           <span className="ed-status" role="status">{msg || (dirty ? "Modifiche non salvate" : "")}</span>
-          <button className="adm-primary" onClick={() => save()} disabled={busy || !dirty}>{busy ? "Salvataggio…" : "Salva"}</button>
+          <button className="adm-primary" onClick={() => save()} disabled={busy || (!dirty && !shareWanted(c))}>{busy ? "Salvataggio…" : "Salva"}</button>
           {ev.published
             ? <button className="adm-secondary" onClick={() => save({ published: false })} disabled={busy}>Rimetti in bozza</button>
             : <button className="adm-secondary" onClick={() => save({ published: true })} disabled={busy}>Salva e pubblica</button>}

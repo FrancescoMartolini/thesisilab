@@ -3,15 +3,18 @@ import { api, ApiError } from "../lib/api.js";
 import NewEvent from "./NewEvent.jsx";
 import DeleteDialog from "./DeleteDialog.jsx";
 import IssueDialog from "./IssueDialog.jsx";
+import Catering from "./Catering.jsx";
+import { peopleText } from "../rsvp/catering.js";
 import { MESSAGES } from "../rsvp/messages.js";
 import "./admin.css";
 import { SITE } from "../config/site.js";
 
 const EventEditor = lazy(() => import("./EventEditor.jsx"));
 
-const LABELS = { ...MESSAGES.it.labels, message: "Messaggio", privacy: "Consenso privacy", allergens: "Allergeni", diet: "Esigenze alimentari" };
+const LABELS = { ...MESSAGES.it.labels, message: "Messaggio", privacy: "Consenso privacy", people: "Dettaglio persone", allergens: "Allergeni", diet: "Esigenze alimentari" };
 const baseLabel = (k) => LABELS[k] || k.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 const fmtVal = (v) => (v === true ? "Sì" : v === false ? "No" : Array.isArray(v) ? v.join(", ") : v ?? "");
+const cell = (k, v) => (k === "people" ? peopleText(v).split(" | ").map((p, i) => <div key={i}>{p}</div>) : fmtVal(v));
 const fmtDate = (s) => (s ? new Date(s.replace(" ", "T") + "Z").toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : "");
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -284,10 +287,10 @@ function EventView({ slug, token, apiBase, onBack, onEdit, onAuthError }) {
     (!q || `${r.name} ${r.email}`.toLowerCase().includes(q.toLowerCase()))
   );
 
-  const download = async (sep) => {
+  const download = async (sep, view = "") => {
     setDl("…");
     try {
-      const res = await api(`${apiBase}/events/${slug}/export.csv?sep=${encodeURIComponent(sep)}`, { token, raw: true });
+      const res = await api(`${apiBase}/events/${slug}/export.csv?sep=${encodeURIComponent(sep)}${view ? `&view=${view}` : ""}`, { token, raw: true });
       const blob = await res.blob();
       const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") || "")?.[1] || `rsvp-${slug}.csv`;
       const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
@@ -329,6 +332,8 @@ function EventView({ slug, token, apiBase, onBack, onEdit, onAuthError }) {
         {dl && <span className="adm-muted">{dl}</span>}
       </section>
 
+      <Catering rows={rows} title={data?.event.title || slug} onDownload={() => download(";", "people")} />
+
       <section className="adm-filters">
         <input type="search" placeholder="Cerca per nome o email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca" />
         <div className="adm-seg" role="group" aria-label="Filtra">
@@ -357,7 +362,7 @@ function EventView({ slug, token, apiBase, onBack, onEdit, onAuthError }) {
                   <td data-l="Email"><a href={`mailto:${r.email}`}>{r.email}</a></td>
                   <td data-l="Partecipa"><span className={`adm-pill ${r.attending ? "yes" : "no"}`}>{r.attending ? "Sì" : "No"}</span></td>
                   <td data-l="Persone">{r.attending ? r.guests : "—"}</td>
-                  {extra.map((k) => <td key={k} data-l={label(k)}>{fmtVal(r.data[k])}</td>)}
+                  {extra.map((k) => <td key={k} data-l={label(k)}>{r.data[k] === undefined ? "" : cell(k, r.data[k])}</td>)}
                   <td data-l="Ultimo invio">{fmtDate(r.updated_at)}</td>
                   <td><button className="adm-del" onClick={() => remove(r)} aria-label={`Elimina ${r.name}`}>Elimina</button></td>
                 </tr>

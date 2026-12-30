@@ -59,7 +59,7 @@ body { margin: 0; background: #f7f1e8; }
 .adm-pill { display: inline-block; padding: 1px 10px; border-radius: 99px; font-size: .9rem; }
 .adm-pill.yes { background: #e4efe3; color: #2d5a2a; }
 .adm-pill.no { background: #f3e1e1; color: #7a1b1b; }
-.adm .adm-del { border-color: transparent; background: none; color: var(--a); font-size: .9rem; padding: 4px 8px; min-height: 36px; }
+.adm .adm-del { border-color: transparent; background: none; color: var(--a); font-size: .9rem; padding: 4px 8px; min-height: 36px; white-space: nowrap; }
 
 /* mobile: ogni risposta è una scheda */
 .adm-table, .adm-table tbody, .adm-table tr, .adm-table td { display: block; }
@@ -294,3 +294,24 @@ body { margin: 0; background: #f7f1e8; }
 .adm-dialog form[method="dialog"] { display: grid; gap: 12px; padding: 22px; }
 .adm-dialog:has(.iss-types), .adm-dialog:has(form[method="dialog"]) { max-height: calc(100dvh - 24px); overflow-y: auto; }
 .adm-dialog .adm-error a { color: inherit; font-weight: 600; }
+
+/* riepilogo per il catering */
+.adm-catering { display: grid; gap: 14px; }
+.adm-catering h2 { margin: 0; font-weight: 500; font-size: 1.5rem; }
+.adm-catering-grid { display: grid; gap: 10px; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.adm-catering-grid > div { background: #fff; border: 1px solid var(--line); padding: 14px 16px; min-width: 0; }
+.adm-catering h3 { margin: 0 0 6px; font-weight: 500; font-size: 1.1rem; display: flex; justify-content: space-between; gap: 10px; }
+.adm-catering h3 span { font-size: .95rem; font-style: italic; opacity: .75; }
+.adm-catering p { margin: 0 0 6px; }
+.adm-catering ul { list-style: none; margin: 0; padding: 0; }
+.adm-catering li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.adm-catering li b { font-weight: 500; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.adm-catering li small { display: block; opacity: .75; font-size: .9rem; }
+.adm-catering .is-check { border-color: #c9a227; background: #fffaf0; }
+
+/* QR code e anteprima del link */
+.ed-qr { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-top: 8px; }
+.ed-qr > img { border: 1px solid var(--line); background: #fff; }
+.ed-qr-side { flex: 1 1 240px; display: grid; gap: 10px; }
+.ed-share { margin: 0; display: grid; gap: 6px; }
+.ed-share img { width: 100%; max-width: 420px; height: auto; border: 1px solid var(--line); border-radius: 4px; }
