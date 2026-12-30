@@ -1,6 +1,9 @@
-import { Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { getEvent, ApiError } from "../lib/api.js";
 import { TEMPLATES } from "../templates/index.js";
+import { CARD_KIND } from "../rsvp/address.js";
+
+const CardInvitation = lazy(() => import("./CardInvitation.jsx"));
 
 /**
  * Invito creato nell'Admin a partire da un template: legge contenuti e stato (bozza/online) dal database.
@@ -11,12 +14,13 @@ export default function TemplateInvitation({ slug }) {
   useEffect(() => {
     let alive = true;
     getEvent(slug)
-      .then((ev) => alive && setState({ status: ev.published === false ? "draft" : ev.template ? "ok" : "missing", ev }))
+      .then((ev) => alive && setState({ status: ev.published === false ? "draft" : ev.kind === CARD_KIND ? "card" : ev.template ? "ok" : "missing", ev }))
       .catch((e) => alive && setState({ status: e instanceof ApiError && e.status === 404 ? "missing" : "error" }));
     return () => { alive = false; };
   }, [slug]);
 
   if (state.status === "loading") return null;
+  if (state.status === "card") return <Suspense fallback={null}><CardInvitation event={state.ev} /></Suspense>;
   const tpl = state.ev && TEMPLATES[state.ev.template];
   if (state.status === "ok" && tpl) {
     const C = tpl.Component;

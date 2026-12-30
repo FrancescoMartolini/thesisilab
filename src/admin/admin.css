@@ -322,3 +322,9 @@ body { margin: 0; background: #f7f1e8; }
 .adm .adm-tabs button[aria-current] { border-color: var(--a); color: var(--a); }
 .adm .adm-seat { display: block; border: 0; background: none; padding: 2px 0; min-height: 32px; color: var(--a); text-decoration: underline; text-align: left; cursor: pointer; }
 .adm-dialog select { font: inherit; font-size: max(16px, 1rem); min-height: 48px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+
+/* link da copiare (bigliettino fisico) */
+.adm-link { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
+.adm-link > div { flex: 1 1 220px; min-width: 0; }
+.adm-link a { color: var(--a); font-weight: 600; overflow-wrap: anywhere; }
+.adm-count { margin: 0; font-weight: 500; font-size: 1.5rem; }
