@@ -142,7 +142,7 @@ export function Field({ field: f, values, errors, setValue, messages, idPrefix }
     default:
       return wrap(<>
         <label className="rsvp-label" htmlFor={id}>{label}</label>
-        <input {...common} type={f.type === "number" ? "number" : f.type === "email" ? "email" : "text"}
+        <input {...common} type={f.type === "number" ? "number" : f.type === "email" || f.type === "tel" ? f.type : "text"}
           inputMode={f.type === "number" ? "numeric" : undefined} min={f.min} max={f.max}
           maxLength={f.type === "number" ? undefined : 200}
           value={v} onChange={(e) => setValue(f.name, e.target.value)} />

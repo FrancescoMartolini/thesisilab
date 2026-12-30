@@ -5,7 +5,7 @@ import { MEALS } from "./catering.js";
  * Ogni invito può usare DEFAULT_FIELDS così com'è, oppure toglierne, riordinarli o aggiungerne di nuovi.
  *
  * Tipi: people (una scheda per persona: allergens, meals = scelte da mostrare, notes = campo libero; vedi PeopleField.jsx) |
- *       text | email | number | textarea | choice (bottoni) | multi (più bottoni, valore = array) | select | consent (checkbox) | checkbox
+ *       text | email | tel | number | textarea | choice (bottoni) | multi (più bottoni, valore = array) | select | consent (checkbox) | checkbox
  * Proprietà:
  *   name        chiave del dato (finisce come colonna nel CSV)
  *   type        vedi sopra

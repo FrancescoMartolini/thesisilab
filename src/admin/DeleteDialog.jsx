@@ -42,7 +42,7 @@ export default function DeleteDialog({ event, token, onClose, onDeleted, onAuthE
       <form onSubmit={submit}>
         <h2 id="del-title">Eliminare «{event.title}»?</h2>
         <p>Verranno cancellati l'invito{n ? <>, <strong>{n} {n === 1 ? "risposta" : "risposte"} degli invitati</strong></> : ""} e le immagini caricate. Il link dell'invito e l'area riservata della wedding planner smetteranno di funzionare.</p>
-        {!event.template && <p className="ed-warn">È un invito su misura: resta la sua cartella nel codice (src/invitations/{event.slug}/), da togliere a mano.</p>}
+        {!event.template && event.kind !== "card" && <p className="ed-warn">È un invito su misura: resta la sua cartella nel codice (src/invitations/{event.slug}/), da togliere a mano.</p>}
         <p><strong>Non si può annullare.</strong> {n > 0 && "Se servono, scarica prima il CSV delle risposte."}</p>
         <label>Per confermare scrivi <code>{event.slug}</code>
           <input value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck="false" autoFocus />

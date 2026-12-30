@@ -3,14 +3,21 @@ import { api, ApiError } from "../lib/api.js";
 import { TEMPLATES } from "../templates/index.js";
 import PlannerEmail from "./PlannerEmail.jsx";
 import { inviteHostLabel, RESERVED_SUBDOMAINS, normalizeDomain, publicUrl } from "../lib/inviteUrl.js";
+import CopyLink from "./CopyLink.jsx";
+import { responsesUrl } from "./CardResponses.jsx";
+import { CARD_KIND } from "../rsvp/address.js";
 import { HostingChoice, PackageButton } from "./Hosting.jsx";
 
 // "Sofia & Giulio" -> "sofia-giulio"
 const slugify = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
   .replace(/&/g, " ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 
-/** Primo passo: nomi, indirizzo e template. Crea una bozza e restituisce la password dell'area riservata. */
+/**
+ * Primo passo: nomi, indirizzo e template. Crea una bozza e restituisce la password dell'area riservata.
+ * Formato "Bigliettino fisico": bastano nomi e lingua, e i link (modulo indirizzi + risposte) sono attivi da subito.
+ */
 export default function NewEvent({ token, onCancel, onCreated, onAuthError }) {
+  const [kind, setKind] = useState("rsvp");
   const [name1, setName1] = useState("");
   const [name2, setName2] = useState("");
   const [slug, setSlug] = useState("");
@@ -27,9 +34,37 @@ export default function NewEvent({ token, onCancel, onCreated, onAuthError }) {
   const finalSlug = slugTouched ? slug : autoSlug;
   const external = hosting === "external";
 
+  const card = kind === CARD_KIND;
+
+  /** L'indirizzo non si sceglie: se quello con i nomi è già preso (es. dall'invito digitale) si prova il successivo. */
+  const createCard = async () => {
+    const base = (autoSlug || "invito").slice(0, 45).replace(/-+$/, "");
+    const slugs = [base, `${base}-bigliettino`, ...Array.from({ length: 8 }, (_, i) => `${base}-bigliettino-${i + 2}`)]
+      .filter((s) => !RESERVED_SUBDOMAINS.includes(s));
+    for (const [i, s] of slugs.entries()) {
+      try {
+        return await api("/api/admin/events", {
+          method: "POST", token,
+          body: { slug: s, title: `${name1.trim()} & ${name2.trim()}`, kind, config: { lang, couple: { name1: name1.trim(), name2: name2.trim() } } },
+        });
+      } catch (x) {
+        if (!(x instanceof ApiError && x.code === "exists") || i === slugs.length - 1) throw x;
+      }
+    }
+  };
+
   const submit = async (e) => {
     e.preventDefault();
     if (!name1.trim() || !name2.trim()) return setErr("Inserisci i nomi di entrambi gli sposi.");
+    if (card) {
+      setBusy(true); setErr("");
+      try { setCreated(await createCard()); }
+      catch (x) {
+        if (x instanceof ApiError && x.status === 401) return onAuthError();
+        setErr("Non è stato possibile generare il link. Riprova.");
+      } finally { setBusy(false); }
+      return;
+    }
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(finalSlug)) return setErr("L'indirizzo può contenere solo lettere minuscole, numeri e trattini.");
     if (RESERVED_SUBDOMAINS.includes(finalSlug)) return setErr(`«${finalSlug}» è riservato: scegli un altro ${external ? "codice" : "indirizzo"}.`);
     const extDomain = external ? normalizeDomain(domain) : "";
@@ -59,6 +94,24 @@ export default function NewEvent({ token, onCancel, onCreated, onAuthError }) {
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   if (created) {
     const s = created.event.slug;
+    if (created.event.kind === CARD_KIND) return (
+      <main className="adm-main adm-narrow">
+        <h1>Link pronti</h1>
+        <p>Il link invito è già attivo: apre il modulo in cui gli invitati scrivono dove spedire il bigliettino.</p>
+        <div className="adm-card">
+          <CopyLink label="Link invito" url={publicUrl(created.event)} />
+          <CopyLink label="Link risposte" url={responsesUrl(s)} />
+          <p><span className="adm-muted">Codice evento</span><br /><strong>{s}</strong></p>
+          <p><span className="adm-muted">Password dell'area risposte</span><br /><code className="adm-big">{created.password}</code></p>
+          <small className="adm-muted">Codice e password servono alla wedding planner. Se gestite voi la spedizione, trovate gli indirizzi anche qui nell'Admin.</small>
+        </div>
+        <details className="adm-card">
+          <summary>Email pronta per la wedding planner</summary>
+          <PlannerEmail card title={created.event.title} slug={s} password={created.password} invite={publicUrl(created.event)} />
+        </details>
+        <button className="adm-primary" onClick={() => onCreated(s, "responses")}>Vai alle risposte</button>
+      </main>
+    );
     const ext = created.event.hosting === "external";
     return (
       <main className="adm-main adm-narrow">
@@ -79,7 +132,7 @@ export default function NewEvent({ token, onCancel, onCreated, onAuthError }) {
         </details>
         {ext && <p><PackageButton ev={created.event} className="adm-secondary" /></p>}
         <p className="adm-small adm-muted">Puoi preparare l'email anche più tardi, dall'editor (sezione "Wedding planner e area riservata"), con il nome e l'email della planner.</p>
-        <button className="adm-primary" onClick={() => onCreated(s)}>Continua: compila l'invito</button>
+        <button className="adm-primary" onClick={() => onCreated(s, "edit")}>Continua: compila l'invito</button>
       </main>
     );
   }
@@ -89,10 +142,17 @@ export default function NewEvent({ token, onCancel, onCreated, onAuthError }) {
       <button className="adm-ghost adm-back" onClick={onCancel}>‹ Annulla</button>
       <h1>Nuovo invito</h1>
       <form className="adm-card adm-form" onSubmit={submit} noValidate>
+        <fieldset className="adm-kind">
+          <legend>Formato</legend>
+          <label className="ed-toggle"><input type="radio" name="kind" checked={!card} onChange={() => { setKind("rsvp"); setErr(""); }} /> <span>RSVP — pagina unica</span></label>
+          <label className="ed-toggle"><input type="radio" name="kind" checked={card} onChange={() => { setKind(CARD_KIND); setErr(""); }} /> <span>Bigliettino fisico <small className="adm-muted">— raccoglie gli indirizzi per la spedizione</small></span></label>
+          <label className="ed-toggle adm-muted"><input type="radio" name="kind" disabled /> <span>Sito a più pagine (in arrivo)</span></label>
+        </fieldset>
         <div className="ed-2">
           <label>Nome 1<input value={name1} onChange={(e) => setName1(e.target.value)} autoComplete="off" required /></label>
           <label>Nome 2<input value={name2} onChange={(e) => setName2(e.target.value)} autoComplete="off" required /></label>
         </div>
+        {!card && <>
         <HostingChoice hosting={hosting} domain={domain} onHosting={setHosting} onDomain={setDomain} slug={finalSlug} />
         <label>{external ? "Codice evento" : "Indirizzo dell'invito"}
           {external
@@ -113,17 +173,13 @@ export default function NewEvent({ token, onCancel, onCreated, onAuthError }) {
             {Object.entries(TEMPLATES).map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}
           </select>
         </label>
+        </>}
         <label>Lingua
           <select value={lang} onChange={(e) => setLang(e.target.value)}>
             <option value="it">Italiano</option><option value="en">English</option>
           </select>
         </label>
-        <fieldset className="adm-kind">
-          <legend>Formato</legend>
-          <label className="ed-toggle"><input type="radio" checked readOnly /> <span>RSVP — pagina unica</span></label>
-          <label className="ed-toggle adm-muted"><input type="radio" disabled /> <span>Sito a più pagine (in arrivo)</span></label>
-        </fieldset>
-        <button className="adm-primary" disabled={busy}>{busy ? "Creazione…" : "Crea la bozza"}</button>
+        <button className="adm-primary" disabled={busy}>{card ? (busy ? "Generazione…" : "Genera link") : busy ? "Creazione…" : "Crea la bozza"}</button>
         <p className="adm-error" role="alert">{err}</p>
       </form>
     </main>

@@ -45,6 +45,7 @@ export default function EventEditor({ slug, token, onBack, onTab, onAuthError })
   useEffect(() => {
     api(`/api/admin/events/${slug}`, { token })
       .then(({ event }) => {
+        if (event.kind === "card") return onTab("responses");   // bigliettino fisico: niente da modificare
         setEv(event);
         setC(normalizeConfig(event.config));
         setDeadline(event.deadline ? event.deadline.slice(0, 10) : "");

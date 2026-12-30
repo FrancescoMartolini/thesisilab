@@ -1,0 +1,17 @@
+/* Formato "Bigliettino fisico": solo il modulo per l'indirizzo, su un cartoncino */
+body:has(.card-page) { margin: 0; background: #e9dcd2; }
+.card-page { min-height: 100dvh; display: grid; align-items: center; padding: max(20px, env(safe-area-inset-top, 0px)) 16px max(28px, env(safe-area-inset-bottom, 0px)); }
+.card-page .rsvp-panel { width: 100%; }
+.card-names {
+  margin: 0 0 14px; text-align: center; font-family: var(--rsvp-script); font-weight: 400; color: var(--rsvp-accent);
+  font-size: clamp(2.5rem, 12vw, 3.4rem); line-height: 1.15; overflow-wrap: anywhere;
+}
+.card-names span { display: inline-block; max-width: 100%; }
+.card-intro { margin: 0 auto 30px; max-width: 32ch; text-align: center; text-wrap: balance; }
+@media (min-width: 420px) {
+  .card-page .rsvp-form { grid-template-columns: 1fr 1fr; }
+  .card-page .rsvp-form > * { grid-column: 1 / -1; }
+  .card-page .rsvp-form > [data-field="zip"], .card-page .rsvp-form > [data-field="province"] { grid-column: 1; }
+  .card-page .rsvp-form > [data-field="city"], .card-page .rsvp-form > [data-field="country"] { grid-column: 2; }
+}
+.card-page .rsvp-panel:has(.rsvp-success) .card-intro { display: none; }

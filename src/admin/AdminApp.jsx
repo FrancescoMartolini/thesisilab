@@ -5,6 +5,8 @@ import DeleteDialog from "./DeleteDialog.jsx";
 import IssueDialog from "./IssueDialog.jsx";
 import Catering from "./Catering.jsx";
 import { peopleText } from "../rsvp/catering.js";
+import { AddressTable, CardAccess } from "./CardResponses.jsx";
+import { CARD_KIND } from "../rsvp/address.js";
 import EventTabs from "./EventTabs.jsx";
 import { loadState } from "../seating/plan.js";
 import { MESSAGES } from "../rsvp/messages.js";
@@ -101,7 +103,7 @@ export default function AdminApp({ mode = "studio", initialEvent = "", initialVi
   } else if (active) {
     body = <EventView key={active} slug={active} {...props} onBack={master ? () => go("") : null} master={master} onTab={(v, t) => go(active, v, t)} />;
   } else if (view === "new") {
-    body = <NewEvent {...props} onCancel={() => go("")} onCreated={(s) => go(s, "edit")} />;
+    body = <NewEvent {...props} onCancel={() => go("")} onCreated={go} />;
   } else {
     body = <EventList {...props} master onPick={go} onNew={() => setView("new")} />;
   }
@@ -254,13 +256,15 @@ function EventList({ token, apiBase, master, onPick, onNew, onAuthError }) {
           <li key={e.slug} className="adm-event">
             <button className="adm-event-main" onClick={() => onPick(e.slug)}>
               <strong>{e.title}</strong>
-              <span className="adm-muted">{e.slug} · {e.template ? "da template" : "su misura"}{e.hosting === "external" && e.external_domain ? ` · ${e.external_domain}` : ""}</span>
-              <span>{e.responses} risposte · {e.yes} sì · {e.guests} persone</span>
+              <span className="adm-muted">{e.slug} · {e.kind === CARD_KIND ? "bigliettino fisico" : e.template ? "da template" : "su misura"}{e.hosting === "external" && e.external_domain ? ` · ${e.external_domain}` : ""}</span>
+              <span>{e.kind === CARD_KIND ? `${e.responses} ${e.responses === 1 ? "indirizzo" : "indirizzi"}` : `${e.responses} risposte · ${e.yes} sì · ${e.guests} persone`}</span>
             </button>
             {e.template && <span className={`adm-pill ${e.published ? "yes" : "draft"}`}>{e.published ? "Online" : "Bozza"}</span>}
             {master && (
               <div className="adm-event-actions">
-                <button className="adm-secondary" onClick={() => onPick(e.slug, "tables")}>Tavoli</button>
+                {e.kind === CARD_KIND
+                  ? <button className="adm-secondary" onClick={() => onPick(e.slug)}>Link e indirizzi</button>
+                  : <button className="adm-secondary" onClick={() => onPick(e.slug, "tables")}>Tavoli</button>}
                 {e.template && <button className="adm-secondary" onClick={() => onPick(e.slug, "edit")}>Modifica invito</button>}
                 <button className="adm-del" onClick={() => { setNotice(""); setToDelete(e); }} aria-label={`Elimina ${e.title}`}>Elimina</button>
               </div>
@@ -295,6 +299,7 @@ function EventView({ slug, token, apiBase, onBack, master, onTab, onAuthError })
   const [dl, setDl] = useState("");
 
   const rows = data?.responses || [];
+  const card = data?.event.kind === CARD_KIND;   // bigliettino fisico: solo indirizzi, niente presenze, catering e tavoli
   const extra = useMemo(() => [...new Set(rows.flatMap((r) => Object.keys(r.data)))], [rows]);
   const stats = useMemo(() => ({
     total: rows.length,
@@ -304,7 +309,7 @@ function EventView({ slug, token, apiBase, onBack, master, onTab, onAuthError })
   }), [rows]);
   const shown = rows.filter((r) =>
     (filter === "all" || (filter === "yes") === r.attending) &&
-    (!q || `${r.name} ${r.email}`.toLowerCase().includes(q.toLowerCase()))
+    (!q || `${r.name} ${r.email}${card ? ` ${r.data.city} ${r.data.address}` : ""}`.toLowerCase().includes(q.toLowerCase()))
   );
 
   const download = async (sep, view = "") => {
@@ -335,15 +340,16 @@ function EventView({ slug, token, apiBase, onBack, master, onTab, onAuthError })
         {onBack && <button className="adm-ghost adm-back" onClick={onBack}>‹ Tutti gli eventi</button>}
       </div>
       <h1>{data?.event.title || slug}</h1>
-      <EventTabs active="responses" unseated={seating?.guests.filter((g) => !g.t).length} invite={master && !!evData?.event?.template} onTab={onTab} />
+      {!card && data && <EventTabs active="responses" unseated={seating?.guests.filter((g) => !g.t).length} invite={master && !!evData?.event?.template} onTab={onTab} />}
+      {card && master && <CardAccess slug={slug} title={data.event.title} token={token} onAuthError={onAuthError} />}
       {data?.event.deadline && <p className="adm-muted">Scadenza RSVP: {new Date(data.event.deadline).toLocaleDateString("it-IT", { dateStyle: "long" })}</p>}
 
-      <section className="adm-stats" aria-label="Riepilogo">
+      {card ? <h2 className="adm-count">{rows.length} {rows.length === 1 ? "indirizzo ricevuto" : "indirizzi ricevuti"}</h2> : <section className="adm-stats" aria-label="Riepilogo">
         <div><b>{stats.total}</b><span>risposte</span></div>
         <div><b>{stats.yes}</b><span>ci saranno</span></div>
         <div><b>{stats.no}</b><span>non ci saranno</span></div>
         <div><b>{stats.people}</b><span>persone attese</span></div>
-      </section>
+      </section>}
 
       <section className="adm-actions">
         <button className="adm-primary" onClick={() => download(";")} disabled={!rows.length}>Scarica CSV per Excel</button>
@@ -352,22 +358,23 @@ function EventView({ slug, token, apiBase, onBack, master, onTab, onAuthError })
         {dl && <span className="adm-muted">{dl}</span>}
       </section>
 
-      <Catering rows={rows} title={data?.event.title || slug} onDownload={() => download(";", "people")} />
+      {!card && <Catering rows={rows} title={data?.event.title || slug} onDownload={() => download(";", "people")} />}
 
       <section className="adm-filters">
-        <input type="search" placeholder="Cerca per nome o email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca" />
-        <div className="adm-seg" role="group" aria-label="Filtra">
+        <input type="search" placeholder={card ? "Cerca per nome, email o città" : "Cerca per nome o email"} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca" />
+        {!card && <div className="adm-seg" role="group" aria-label="Filtra">
           {[["all", "Tutti"], ["yes", "Sì"], ["no", "No"]].map(([v, l]) => (
             <button key={v} aria-pressed={filter === v} onClick={() => setFilter(v)}>{l}</button>
           ))}
-        </div>
+        </div>}
       </section>
 
       {loading && !data && <p className="adm-muted">Caricamento…</p>}
       {error && <p className="adm-error">{error}</p>}
-      {data && !rows.length && <p className="adm-muted">Ancora nessuna risposta.</p>}
+      {data && !rows.length && <p className="adm-muted">{card ? "Ancora nessun indirizzo." : "Ancora nessuna risposta."}</p>}
 
-      {shown.length > 0 && (
+      {card && shown.length > 0 && <AddressTable rows={shown} fmtDate={fmtDate} onRemove={remove} />}
+      {!card && shown.length > 0 && (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead><tr>

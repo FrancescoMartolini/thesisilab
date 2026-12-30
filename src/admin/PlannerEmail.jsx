@@ -5,21 +5,21 @@ import { inviteUrl } from "../lib/inviteUrl.js";
  * Email pronta da mandare alla wedding planner: link dell'invito + link all'area riservata con codice e password.
  * La password si conosce solo appena generata (non viene salvata in chiaro), quindi l'email si prepara in quel momento.
  */
-export default function PlannerEmail({ title, slug, password, plannerName = "", plannerEmail = "", published = true, invite: inviteLink }) {
+export default function PlannerEmail({ title, slug, password, plannerName = "", plannerEmail = "", published = true, card = false, invite: inviteLink }) {
   const [copied, setCopied] = useState("");
   const origin = location.origin + import.meta.env.BASE_URL.replace(/\/$/, "");
   const invite = inviteLink || inviteUrl(slug);   // su un dominio esterno: https://<dominio>
   const area = `${origin}/risposte/${slug}`;
-  const subject = `${title} — invito digitale e area riservata RSVP`;
+  const subject = `${title} — ${card ? "indirizzi per i bigliettini" : "invito digitale e area riservata RSVP"}`;
   const body = [
     `Ciao${plannerName ? " " + plannerName.trim() : ""},`,
     "",
     `ecco i link per il matrimonio di ${title}.`,
     "",
-    "Invito digitale, da condividere con gli invitati:",
+    card ? "Modulo per l'indirizzo di spedizione del bigliettino, da condividere con gli invitati:" : "Invito digitale, da condividere con gli invitati:",
     invite,
     "",
-    "Area riservata per vedere i presenti e scaricare il file CSV:",
+    card ? "Area riservata per vedere gli indirizzi e scaricare il file CSV:" : "Area riservata per vedere i presenti e scaricare il file CSV:",
     area,
     `Codice evento: ${slug}`,
     `Password: ${password}`,

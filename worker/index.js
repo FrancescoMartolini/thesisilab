@@ -19,6 +19,7 @@
  *   DELETE /api/admin/events/:slug              elimina evento, risposte e immagini
  *   POST   /api/admin/events/:slug/password     genera una nuova password per l'area riservata
  *   POST   /api/admin/events/:slug/assets       corpo = immagine (image/webp|jpeg|png) -> { url }
+ *                                               kind "card" = bigliettino fisico: solo il modulo indirizzi, online da subito
  *   GET    /api/admin/map?center=lng,lat&zoom=z&w=640&h=440   immagine della mappa (Mapbox Static, senza segnaposti)
  *   GET    /api/admin/geocode?q=indirizzo        { lat, lng, label } dal nome/indirizzo di un luogo
  *   GET    /api/admin/route?points=lng,lat;lng,lat   percorso in auto tra i luoghi: { coords, legs: [{ distance, duration }] }
@@ -56,13 +57,14 @@
 import { cleanPerson, peopleTable, peopleText } from "../src/rsvp/catering.js";
 import { shareMeta } from "../src/lib/shareMeta.js";
 import { cleanPlan } from "../src/seating/plan.js";
+import { ADDRESS_HEADER, ADDRESS_KEYS, ADDRESS_REQUIRED, ADDRESS_TEXTS, addressRow, CARD_KIND } from "../src/rsvp/address.js";
 
 
 const SESSION_HOURS = 12;
 const PBKDF2_ITERATIONS = 100000;
 const RESERVED = new Set(["name", "email", "attending", "guests", "website", "people"]);
 const TEMPLATES = new Set(["classic"]);          // template disponibili nell'Admin (src/templates/<nome>)
-const KINDS = new Set(["rsvp", "site"]);
+const KINDS = new Set(["rsvp", "site", CARD_KIND]);
 const HOSTINGS = new Set(["thesisilab", "external"]);
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // nomi che non possono diventare un invito su <slug>.thesisilab.com (tenere allineato con src/lib/inviteUrl.js)
@@ -126,6 +128,7 @@ async function invitePage(req, env, url, slug) {
 
   const online = !!ev?.published;
   const m = online ? shareMeta(safeJson(ev.config), ev.title) : { lang: "it", title: "Invito", description: "Un invito The Sisi Lab", image: "", icon: "", generated: false };
+  if (online && ev.kind === CARD_KIND) m.description = ADDRESS_TEXTS[m.lang].intro;
   const site = env.INVITE_DOMAIN ? `https://${env.INVITE_DOMAIN}` : url.origin;
   const image = m.image ? url.origin + m.image : `${site}/og-image.jpg`;
   const sized = m.generated || !m.image;
@@ -268,6 +271,7 @@ async function getEvent(env, slug) {
     const { private: _riservato, ...config } = safeJson(ev.config); // dati della wedding planner: mai in pubblico
     Object.assign(out, { template: ev.template, kind: ev.kind, config });
   }
+  if (ev.kind === CARD_KIND) Object.assign(out, { kind: ev.kind, config: safeJson(ev.config) });
   return json(out);
 }
 
@@ -294,6 +298,8 @@ async function submitRsvp(req, env, slug) {
 
   // honeypot: i bot compilano il campo nascosto "website". Rispondiamo ok senza salvare.
   if (body.website) return json({ ok: true });
+
+  if (ev.kind === CARD_KIND) return submitAddress(env, slug, body);
 
   const errors = {};
   const name = str(body.name, 120);
@@ -322,6 +328,24 @@ async function submitRsvp(req, env, slug) {
     else if (Array.isArray(v)) data[k] = v.filter((x) => typeof x === "string").slice(0, 20).map((x) => x.slice(0, 200));
   }
 
+  return saveResponse(env, slug, { email, name, attending, guests, data });
+}
+
+/** Bigliettino fisico: l'indirizzo a cui spedirlo. attending e guests restano 0: non è una conferma di presenza. */
+async function submitAddress(env, slug, body) {
+  const errors = {};
+  const name = str(body.name, 120);
+  const email = str(body.email, 200).toLowerCase();
+  const data = Object.fromEntries(ADDRESS_KEYS.map((k) => [k, str(body[k], 200)]));
+  if (!name) errors.name = "required";
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.email = "invalid";
+  for (const k of ADDRESS_REQUIRED) if (!data[k]) errors[k] = "required";
+  if (body.privacy !== true) errors.privacy = "required";
+  if (Object.keys(errors).length) return json({ error: "validation", fields: errors }, 422);
+  return saveResponse(env, slug, { email, name, attending: 0, guests: 0, data: { ...data, privacy: true } });
+}
+
+async function saveResponse(env, slug, { email, name, attending, guests, data }) {
   const row = await env.DB.prepare(
     `INSERT INTO rsvps (event, email, name, attending, guests, data) VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT (event, email) DO UPDATE SET
@@ -383,7 +407,7 @@ async function getEventPlanner(env, slug) {
   if (!ev) return json({ error: "not_found" }, 404);
   const c = safeJson(ev.config);
   // all'area riservata basta titolo, scadenza e testo delle domande
-  return json({ event: { slug: ev.slug, title: ev.title, deadline: ev.deadline, template: ev.template, config: { rsvp: { questions: c.rsvp?.questions || [] } } } });
+  return json({ event: { slug: ev.slug, title: ev.title, deadline: ev.deadline, template: ev.template, kind: ev.kind, config: { rsvp: { questions: c.rsvp?.questions || [] } } } });
 }
 
 /* ---------------- Cloudflare Access ---------------- */
@@ -522,9 +546,10 @@ async function createEvent(req, env) {
   if (!body) return json({ error: "invalid_json" }, 400);
   const slug = str(body.slug, 60).toLowerCase();
   const title = str(body.title, 120);
-  const template = TEMPLATES.has(body.template) ? body.template : "classic";
   const kind = KINDS.has(body.kind) ? body.kind : "rsvp";
-  const host = readHosting(body, env);
+  const card = kind === CARD_KIND;   // bigliettino fisico: nessun modello, nessun editor, link attivo da subito
+  const template = card ? null : TEMPLATES.has(body.template) ? body.template : "classic";
+  const host = card ? { hosting: "thesisilab" } : readHosting(body, env);
   const errors = { ...host.error };
   if (!SLUG_RE.test(slug)) errors.slug = "invalid";
   else if (RESERVED_SUBDOMAINS.has(slug)) errors.slug = "reserved";
@@ -542,8 +567,8 @@ async function createEvent(req, env) {
       "INSERT INTO events (slug, title, admin_hash, template, kind, config, published, updated_at, hosting, external_domain) VALUES (?, ?, ?, ?, ?, ?, 0, datetime('now'), 'external', ?)"
     ).bind(slug, title, hash, template, kind, config, host.external_domain)
     : env.DB.prepare(
-      "INSERT INTO events (slug, title, admin_hash, template, kind, config, published, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, datetime('now'))"
-    ).bind(slug, title, hash, template, kind, config)).run();
+      "INSERT INTO events (slug, title, admin_hash, template, kind, config, published, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))"
+    ).bind(slug, title, hash, template, kind, config, card ? 1 : 0)).run();
   return json({ event: eventOut(await findEvent(env, slug)), password }, 201);
 }
 
@@ -782,7 +807,7 @@ async function loadResponses(env, slug) {
 async function listResponses(env, slug) {
   const ev = await findEvent(env, slug);
   if (!ev) return json({ error: "not_found" }, 404);
-  return json({ event: { slug: ev.slug, title: ev.title, deadline: ev.deadline }, responses: await loadResponses(env, slug) });
+  return json({ event: { slug: ev.slug, title: ev.title, deadline: ev.deadline, kind: ev.kind }, responses: await loadResponses(env, slug) });
 }
 
 async function deleteResponse(env, slug, id) {
@@ -790,11 +815,22 @@ async function deleteResponse(env, slug, id) {
   return json({ ok: r.meta.changes > 0 });
 }
 
+/** CSV degli indirizzi. Per Excel CAP e telefono vanno come ="00184": altrimenti li legge come numeri e toglie lo zero iniziale. */
+function addressCsv(rows, sep) {
+  const cell = (c, i) => (sep === ";" && (i === 3 || i === 7) && /^\+?\d[\d ./-]*$/.test(c || "") ? `"=""${c}"""` : csvCell(c, sep));
+  return [
+    [...ADDRESS_HEADER, "Inviato il", "Aggiornato il"].map((c) => csvCell(c, sep)).join(sep),
+    ...rows.map((r) => [...addressRow(r).map(cell), r.created_at, r.updated_at].join(sep)),
+  ];
+}
+
 async function exportCsv(env, slug, sepParam, perPerson = false) {
   const ev = await findEvent(env, slug);
   if (!ev) return json({ error: "not_found" }, 404);
   const rows = await loadResponses(env, slug);
   const sep = sepParam === "," ? "," : ";"; // ";" = Excel con impostazioni italiane
+
+  const card = ev.kind === CARD_KIND;
 
   const extra = [...new Set(rows.flatMap((r) => Object.keys(r.data)))];
   // inviti da template: le domande personalizzate hanno un id (q_xxxx), nel CSV va il testo della domanda
@@ -805,13 +841,13 @@ async function exportCsv(env, slug, sepParam, perPerson = false) {
     ...extra.map((k) => (k === "people" ? peopleText(r.data[k]) : fmt(r.data[k]))),
     r.created_at, r.updated_at,
   ])];
-  const lines = table.map((cols) => cols.map((c) => csvCell(c, sep)).join(sep));
+  const lines = card ? addressCsv(rows, sep) : table.map((cols) => cols.map((c) => csvCell(c, sep)).join(sep));
 
   const date = new Date().toISOString().slice(0, 10);
   return new Response("﻿" + lines.join("\r\n") + "\r\n", {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="${perPerson ? "catering" : "rsvp"}-${slug}-${date}.csv"`,
+      "content-disposition": `attachment; filename="${card ? "indirizzi" : perPerson ? "catering" : "rsvp"}-${slug}-${date}.csv"`,
       "cache-control": "no-store",
     },
   });

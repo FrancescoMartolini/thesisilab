@@ -34,7 +34,7 @@
 .rsvp-form { display: grid; gap: 22px; }
 .rsvp-field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .rsvp-label { display: block; font-style: italic; margin-bottom: 4px; padding: 0; }
-.rsvp-form input[type="text"], .rsvp-form input[type="email"], .rsvp-form input[type="number"], .rsvp-form select {
+.rsvp-form input[type="text"], .rsvp-form input[type="email"], .rsvp-form input[type="tel"], .rsvp-form input[type="number"], .rsvp-form select {
   width: 100%; min-height: 48px; font: inherit; font-size: max(16px, 1rem); color: inherit;
   background: transparent; border: 0; border-bottom: 1px solid var(--rsvp-accent); border-radius: 0; padding: 8px 2px;
 }
