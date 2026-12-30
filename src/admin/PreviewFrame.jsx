@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState } from "react";
-import { TEMPLATES } from "../templates/index.js";
+import { componentFor } from "../templates/index.js";
 
 /**
  * Pagina /admin/preview: viene caricata in un iframe dall'editor, che le manda i contenuti con postMessage.
@@ -16,12 +16,11 @@ export default function PreviewFrame() {
     parent.postMessage({ type: "sisilab-preview-ready" }, location.origin);
     return () => removeEventListener("message", onMsg);
   }, []);
-  const tpl = msg && TEMPLATES[msg.template];
-  if (!tpl) return null;
-  const C = tpl.Component;
+  const C = msg && componentFor(msg.template, msg.kind);
+  if (!C) return null;
   return (
     <Suspense fallback={null}>
-      <C key={msg.replay || 0} config={msg.config} preview previewIntro={!!msg.replay} />
+      <C key={msg.replay || 0} config={msg.config} preview previewIntro={!!msg.replay} goto={msg.goto} />
     </Suspense>
   );
 }

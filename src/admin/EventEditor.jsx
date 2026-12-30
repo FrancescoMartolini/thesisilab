@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, uploadBlob, ApiError } from "../lib/api.js";
 import {
-  normalizeConfig, coupleTitle, assetUrl, newId, ACCENT_PRESETS, DRESS_PRESETS, MAX_DRESS_COLORS, parseHex, readableAccent, mapsLinkStatus,
+  normalizeConfig, coupleTitle, assetUrl, newId, ACCENT_PRESETS, parseHex, readableAccent,
   SEALS, SEAL_FONTS, SEAL_SIZE_MIN, SEAL_SIZE_MAX, MUSIC_ICONS, OPENINGS, CARDS, PAPER_PRESETS, INK_PRESETS, lightBackground,
   CUSTOM_STRUCTURES, CUSTOM_ORDERS, CUSTOM_PARTS, customOpening, customOn, effectiveSeal, effectiveCard, effectiveGarland,
 } from "../templates/classic/defaults.js";
@@ -18,6 +18,9 @@ import PlannerEmail from "./PlannerEmail.jsx";
 import DeleteDialog from "./DeleteDialog.jsx";
 import { publicUrl, normalizeDomain } from "../lib/inviteUrl.js";
 import { HostingChoice, PackageButton } from "./Hosting.jsx";
+import { Area, ColorChoice, DressColors, HexInput, ImageField, List, MapsField, Range, Section, Select, StyleChoice, Text, Toggle, useId } from "./fields.jsx";
+import SitePages from "./SitePages.jsx";
+import { normalizeSite, SITE_KIND } from "../templates/site/model.js";
 
 /**
  * Editor di un invito creato da template: un modulo diviso in sezioni + anteprima live (iframe /admin/preview).
@@ -47,7 +50,9 @@ export default function EventEditor({ slug, token, onBack, onTab, onAuthError })
       .then(({ event }) => {
         if (event.kind === "card") return onTab("responses");   // bigliettino fisico: niente da modificare
         setEv(event);
-        setC(normalizeConfig(event.config));
+        const conf = normalizeConfig(event.config);
+        if (event.kind === SITE_KIND) conf.site = normalizeSite(conf.site, conf.lang);
+        setC(conf);
         setDeadline(event.deadline ? event.deadline.slice(0, 10) : "");
         setHosting(event.hosting || "thesisilab");
         setDomain(event.external_domain || "");
@@ -74,6 +79,14 @@ export default function EventEditor({ slug, token, onBack, onTab, onAuthError })
     });
     setDirty(true); setMsg("");
   }, []);
+
+  // pagine del sito: fn riceve l'ultima versione, così un caricamento lento non annulla le modifiche fatte nel frattempo
+  const setSite = useCallback((fn) => {
+    setC((prev) => ({ ...prev, site: fn(prev.site) }));
+    setDirty(true); setMsg("");
+  }, []);
+  const [goto, setGoto] = useState(null);   // pagina da mostrare nell'anteprima: { id, n }
+  const showPage = useCallback((id) => setGoto((g) => ({ id, n: (g?.n || 0) + 1 })), []);
 
   /**
    * Crea le immagini delle mappe che mancano o non corrispondono più ai luoghi.
@@ -180,14 +193,17 @@ export default function EventEditor({ slug, token, onBack, onTab, onAuthError })
     }
   };
 
-  const upload = async (path, file, prepare = prepareImage) => {
+  /** Carica un'immagine e ne restituisce l'indirizzo ("" se non riesce: il motivo è già nella barra in basso). */
+  const uploadImage = async (file, prepare = prepareImage) => {
     setMsg("Caricamento immagine…");
     try {
       const blob = await prepare(file);
       const { url } = await uploadBlob(`/api/admin/events/${slug}/assets`, blob, token);
-      set(path, url); setMsg("");
-    } catch (x) { fail(x, x.message && !(x instanceof ApiError) ? x.message : "Caricamento non riuscito."); }
+      setMsg("");
+      return url;
+    } catch (x) { fail(x, x.message && !(x instanceof ApiError) ? x.message : "Caricamento non riuscito."); return ""; }
   };
+  const upload = async (path, file, prepare) => { const url = await uploadImage(file, prepare); if (url) set(path, url); };
 
   const resetPassword = async () => {
     if (!confirm("Generare una nuova password per l'area riservata? Se la wedding planner ne ha già una, smetterà di funzionare.")) return;
@@ -201,6 +217,7 @@ export default function EventEditor({ slug, token, onBack, onTab, onAuthError })
 
   const external = ev.hosting === "external";        // com'è salvato (il pacchetto usa la versione salvata)
   const link = publicUrl(ev);
+  const site = ev.kind === SITE_KIND;                // sito a più pagine: i contenuti stanno nelle pagine
   const ctx = { c, set, upload };
   // flag "Su misura": spento = nessuna scelta su misura visibile (una forma "custom" salvata si mostra come la sua riserva)
   const flag = customOn(c);
@@ -242,7 +259,13 @@ export default function EventEditor({ slug, token, onBack, onTab, onAuthError })
             hint="L'icona nella scheda del browser. Meglio un PNG quadrato con sfondo trasparente e un segno semplice, es. le iniziali: si vede molto piccola. Se manca, resta quella di The Sisi Lab." />
         </Section>
 
-        <Section title="Stile del biglietto" open>
+        {site && (
+          <Section title="Pagine del sito" open>
+            <SitePages c={c} setSite={setSite} uploadImage={uploadImage} onShow={showPage} onPreview={() => setShowPreview(true)} />
+          </Section>
+        )}
+
+        <Section title={site ? "Stile: busta, colori e font" : "Stile del biglietto"} open={!site}>
           <CustomDesign {...ctx} />
           {!flag && <>
           <StyleChoice title="Apertura della busta" options={OPENINGS} value={c.design.opening} onChange={(v) => set("design.opening", v)}
@@ -300,7 +323,7 @@ export default function EventEditor({ slug, token, onBack, onTab, onAuthError })
           {c.cover.image && cardSel !== "custom" && <p className="ed-warn">Hai caricato un biglietto illustrato: sostituisce il bigliettino, quindi forma, colore e ghirlanda del bigliettino non si vedono.</p>}
         </Section>
 
-        <Section title="Copertina e apertura">
+        <Section title={site ? "Ingresso: busta e musica" : "Copertina e apertura"}>
           <Text label="Frase sotto i nomi" value={c.cover.invite_line} placeholder={c.lang === "en" ? "are glad to invite you to celebrate their love" : "sono felici di invitarvi a celebrare il loro amore"} onChange={(v) => set("cover.invite_line", v)} />
           {cardSel === "custom"
             ? <p className="adm-muted adm-small">Il biglietto è quello «Su misura» scelto in Stile del biglietto → Bigliettino.</p>
@@ -316,19 +339,20 @@ export default function EventEditor({ slug, token, onBack, onTab, onAuthError })
               thumb={(v) => <MusicIconThumb config={c} kind={v} />} />
             <p className="adm-muted adm-small">Le icone animate stanno in basso a sinistra e si muovono a ritmo della musica; al tocco gli ospiti la mettono in pausa. "Nota" è il pulsante fermo in basso a destra.</p>
           </>}
-          <Toggle label="Conto alla rovescia" checked={c.countdown.enabled} onChange={(v) => set("countdown.enabled", v)} />
+          <Toggle label={site ? "Conto alla rovescia nella home" : "Conto alla rovescia"} checked={c.countdown.enabled} onChange={(v) => set("countdown.enabled", v)} />
         </Section>
 
-        <Section title="Programma" enabled={c.schedule.enabled} onToggle={(v) => set("schedule.enabled", v)}>
+        {!site && <Section title="Programma" enabled={c.schedule.enabled} onToggle={(v) => set("schedule.enabled", v)}>
           <Text label="Titolo" value={c.schedule.title} placeholder={c.lang === "en" ? "The programme" : "Il programma"} onChange={(v) => set("schedule.title", v)} />
           <List items={c.schedule.items} onChange={(v) => set("schedule.items", v)} empty={{ time: "", title: "" }} addLabel="Aggiungi momento"
             render={(it, up) => (<div className="ed-2 ed-2--narrow">
               <Text label="Ora" value={it.time} placeholder="17:00" onChange={(v) => up({ time: v })} />
               <Text label="Momento" value={it.title} placeholder="Cerimonia" onChange={(v) => up({ title: v })} />
             </div>)} />
-        </Section>
+        </Section>}
 
-        <Section title="Luoghi e indicazioni" enabled={c.places.enabled} onToggle={(v) => set("places.enabled", v)}>
+        <Section title="Luoghi e indicazioni" hint={site ? "si vedono nelle pagine con il blocco «Luoghi e mappa»" : undefined}
+          enabled={c.places.enabled} onToggle={site ? undefined : (v) => set("places.enabled", v)}>
           <List items={c.places.items} onChange={(v) => set("places.items", v)} empty={{ label: "", name: "", address: "", time: "", maps_url: "", coords: "" }} addLabel="Aggiungi luogo"
             render={(it, up) => (<>
               <div className="ed-2">
@@ -348,6 +372,7 @@ export default function EventEditor({ slug, token, onBack, onTab, onAuthError })
           <MapPanel c={c} busy={mapBusy} onMake={makeMaps} />
         </Section>
 
+        {!site && <>
         <Section title="Immagine del luogo" enabled={c.venue_image.enabled} onToggle={(v) => set("venue_image.enabled", v)}>
           <ImageField label="Illustrazione o foto" path="venue_image.image" {...ctx} />
           <Text label="Descrizione per chi non vede l'immagine" value={c.venue_image.alt} onChange={(v) => set("venue_image.alt", v)} />
@@ -366,6 +391,7 @@ export default function EventEditor({ slug, token, onBack, onTab, onAuthError })
               <Area label="Testo" value={it.text} onChange={(v) => up({ text: v })} />
             </>)} />
         </Section>
+        </>}
 
         <Section title="Modulo RSVP" open>
           <div className="ed-2">
@@ -438,7 +464,7 @@ export default function EventEditor({ slug, token, onBack, onTab, onAuthError })
         </div>
       </main>
 
-      <Preview config={c} template={ev.template} open={showPreview} onClose={() => setShowPreview(false)} />
+      <Preview config={c} template={ev.template} kind={ev.kind} goto={goto} onReplay={() => setGoto(null)} open={showPreview} onClose={() => setShowPreview(false)} />
       {deleting && <DeleteDialog event={{ ...ev, title: coupleTitle(c) || ev.title }} token={token} onAuthError={onAuthError}
         onClose={() => setDeleting(false)} onDeleted={() => { setDirty(false); onBack(); }} />}
     </div>
@@ -447,7 +473,7 @@ export default function EventEditor({ slug, token, onBack, onTab, onAuthError })
 
 /* ---------- anteprima in un "telefono" ---------- */
 
-function Preview({ config, template, open, onClose }) {
+function Preview({ config, template, kind, goto, onReplay, open, onClose }) {
   const ref = useRef(null);
   const [ready, setReady] = useState(false);
   const [replay, setReplay] = useState(0);
@@ -456,25 +482,37 @@ function Preview({ config, template, open, onClose }) {
     addEventListener("message", h);
     return () => removeEventListener("message", h);
   }, []);
+  const again = () => { onReplay(); setReplay((n) => n + 1); };
+  const site = kind === SITE_KIND;
+  const [wide, setWide] = useState(false);   // sito: anteprima come su un computer (1280 px, rimpicciolita)
+  const phone = useRef(null);
+  const [scale, setScale] = useState(0.3);
+  useEffect(() => {
+    if (!site || !phone.current) return;
+    const ro = new ResizeObserver(([e]) => e.contentRect.width && setScale(e.contentRect.width / 1280));
+    ro.observe(phone.current);
+    return () => ro.disconnect();
+  }, [site]);
   // quando cambia la dimensione della ceralacca, l'anteprima torna alla busta chiusa per farla vedere
   const sealSize = `${config.design?.seal_size}|${config.design?.seal_text_size}`;
   const firstSize = useRef(true);
   useEffect(() => {
     if (firstSize.current) { firstSize.current = false; return; }
-    if (config.intro.enabled) setReplay((n) => n + 1);
+    if (config.intro.enabled) again();
   }, [sealSize]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!ready) return;
-    const id = setTimeout(() => ref.current?.contentWindow?.postMessage({ type: "sisilab-preview", template, config, replay }, location.origin), 150);
+    const id = setTimeout(() => ref.current?.contentWindow?.postMessage({ type: "sisilab-preview", template, kind, config, replay, goto }, location.origin), 150);
     return () => clearTimeout(id);
-  }, [ready, config, template, replay]);
+  }, [ready, config, template, kind, replay, goto]);
   return (
     <aside className={`ed-preview ${open ? "open" : ""}`} aria-label="Anteprima">
       <div className="ed-preview-bar">
-        <button type="button" className="adm-ghost" onClick={() => setReplay((n) => n + 1)} disabled={!config.intro.enabled}>Rivedi l'apertura</button>
+        <button type="button" className="adm-ghost" onClick={again} disabled={!config.intro.enabled}>Rivedi l'apertura</button>
+        {site && <button type="button" className="adm-ghost" onClick={() => setWide((w) => !w)}>{wide ? "Vedi da telefono" : "Vedi da computer"}</button>}
         <button type="button" className="adm-ghost ed-preview-close" onClick={onClose}>Chiudi anteprima</button>
       </div>
-      <div className="ed-phone"><iframe ref={ref} title="Anteprima dell'invito" src={`${base}/admin/preview`} /></div>
+      <div ref={phone} className={`ed-phone ${wide ? "is-wide" : ""}`} style={wide ? { "--k": scale } : undefined}><iframe ref={ref} title="Anteprima dell'invito" src={`${base}/admin/preview`} /></div>
     </aside>
   );
 }
@@ -701,22 +739,6 @@ function CustomImageField({ label, hint, path, c, set, upload, alpha = false, bo
 
 /* ---------- stile del biglietto: opzioni con miniatura ---------- */
 
-function StyleChoice({ title, options, value, onChange, thumb }) {
-  return (
-    <fieldset className="ed-field ed-style">
-      <legend>{title}</legend>
-      <div className="ed-tiles">
-        {options.map(([v, label]) => (
-          <button key={v} type="button" className="ed-tile" aria-pressed={value === v} onClick={() => onChange(v)}>
-            <span className="ed-tile-thumb">{thumb(v)}</span>
-            <span className="ed-tile-label">{label}</span>
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
 /** Font e dimensione di un gruppo di testi (design.<kind>_font, design.<kind>_size). */
 function TextStyle({ title, kind, fallback, sample, c, set }) {
   return <>
@@ -727,57 +749,7 @@ function TextStyle({ title, kind, fallback, sample, c, set }) {
   </>;
 }
 
-/** Colore di un elemento: "Automatico" (segue il colore della pagina), toni pronti, selettore libero, codice. */
-function ColorChoice({ label, value, presets, onChange, autoLabel = "Automatico", fix, fixNote }) {
-  const [note, setNote] = useState("");
-  const cur = (value || "").toLowerCase();
-  const choose = (hex) => {
-    if (!hex) { setNote(""); return onChange(""); }
-    const r = fix ? fix(hex) : { color: hex, changed: false };
-    setNote(r.changed ? `${fixNote} (${r.color.toUpperCase()}).` : "");
-    onChange(r.color);
-  };
-  const custom = cur && !presets.some(([h]) => h.toLowerCase() === cur);
-  return (
-    <div className="ed-field ed-color">
-      <span className="ed-color-label">{label}</span>
-      <div className="ed-swatches">
-        <button type="button" className="ed-auto" aria-pressed={!cur} onClick={() => choose("")}>{autoLabel}</button>
-        {presets.map(([hex, name]) => (
-          <button key={hex} type="button" title={name} aria-label={name} aria-pressed={cur === hex.toLowerCase()} style={{ background: hex }} onClick={() => choose(hex)} />
-        ))}
-        {custom && <button type="button" title="Personalizzato" aria-label={`Personalizzato ${value}`} aria-pressed="true" style={{ background: value }} />}
-        <input type="color" className="ed-color-pick" value={parseHex(value) || "#cccccc"} aria-label={`${label}: scegli qualsiasi colore`} onChange={(e) => choose(e.target.value)} />
-      </div>
-      <HexInput label="Codice colore" button="Usa" onAdd={choose} />
-      {note && <small className="ed-warn" role="status">{note}</small>}
-    </div>
-  );
-}
-
 /* ---------- colori e link ---------- */
-
-function HexInput({ label, button, onAdd, disabled }) {
-  const id = useId();
-  const [v, setV] = useState("");
-  const [err, setErr] = useState("");
-  const go = () => {
-    const hex = parseHex(v);
-    if (!hex) return setErr("Scrivi un codice di 6 caratteri dopo #, es. #A3B18A.");
-    setErr(""); setV(""); onAdd(hex);
-  };
-  return (
-    <div className="ed-field">
-      <label htmlFor={id}>{label}</label>
-      <div className="ed-hex">
-        <input id={id} value={v} placeholder="#A3B18A" autoCapitalize="none" spellCheck="false" disabled={disabled}
-          onChange={(e) => { setV(e.target.value); setErr(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }} />
-        <button type="button" className="adm-secondary" onClick={go} disabled={disabled}>{button}</button>
-      </div>
-      {err && <small className="ed-bad" role="alert">{err}</small>}
-    </div>
-  );
-}
 
 /** Colore della pagina: toni pronti, selettore libero, codice. Se troppo chiaro viene scurito per restare leggibile. */
 function AccentField({ value, onChange }) {
@@ -807,55 +779,6 @@ function AccentField({ value, onChange }) {
       </div>
       {note && <small className="ed-warn" role="status">{note}</small>}
     </fieldset>
-  );
-}
-
-/** Colori suggeriti del dress code: fino a 8. */
-function DressColors({ colors, onChange }) {
-  const full = colors.length >= MAX_DRESS_COLORS;
-  const add = (hex) => !full && onChange([...colors, hex]);
-  return (
-    <fieldset className="ed-field">
-      <legend>Colori suggeriti ({colors.length}/{MAX_DRESS_COLORS})</legend>
-      <div className="ed-dress">
-        {colors.map((hex, i) => (
-          <span key={i} className="ed-dress-item">
-            <input type="color" value={parseHex(hex) || "#cccccc"} aria-label={`Colore ${i + 1}: tocca per cambiarlo`}
-              onChange={(e) => onChange(colors.map((x, j) => (j === i ? e.target.value : x)))} />
-            <button type="button" aria-label={`Togli colore ${i + 1}`} onClick={() => onChange(colors.filter((_, j) => j !== i))}>×</button>
-          </span>
-        ))}
-        {!colors.length && <small className="adm-muted">Nessun colore: la sezione mostra solo il testo.</small>}
-      </div>
-      <small className="adm-muted">Tocca un cerchio per cambiarlo, oppure aggiungi un tono pronto:</small>
-      <div className="ed-swatches ed-swatches--sm">
-        {DRESS_PRESETS.map(([hex, name]) => (
-          <button key={hex} type="button" title={name} aria-label={`Aggiungi ${name}`} style={{ background: hex }} disabled={full} onClick={() => add(hex)} />
-        ))}
-      </div>
-      <HexInput label="Codice colore" button="Aggiungi" onAdd={add} disabled={full} />
-    </fieldset>
-  );
-}
-
-/** Link Google Maps di un luogo, con controllo e istruzioni. */
-function MapsField({ value, onChange }) {
-  const id = useId();
-  const st = mapsLinkStatus(value);
-  const msg = {
-    "": ["", "Se vuoto, «Indicazioni» cerca nome e indirizzo su Google Maps."],
-    invalid: ["ed-bad", "Non sembra un link: incolla l'indirizzo che inizia con https://"],
-    google: ["ed-ok", "Link Google Maps ok: «Indicazioni» apre esattamente questo punto."],
-    other: ["", "Link ok (non è di Google Maps, ma funziona lo stesso)."],
-  }[st];
-  return (
-    <div className="ed-field">
-      <label htmlFor={id}>Link Google Maps</label>
-      <input id={id} type="url" inputMode="url" value={value ?? ""} placeholder="https://maps.app.goo.gl/…" autoCapitalize="none" spellCheck="false"
-        aria-invalid={st === "invalid" || undefined} onChange={(e) => onChange(e.target.value)} />
-      <small className={msg[0] || "adm-muted"} role={st === "invalid" ? "alert" : undefined}>{msg[1]}</small>
-      <small className="adm-muted">Su Google Maps: cerca il luogo → Condividi → Copia link, poi incollalo qui.</small>
-    </div>
   );
 }
 
@@ -916,120 +839,6 @@ function MapPanel({ c, busy, onMake }) {
         <button type="button" className="adm-secondary" disabled={busy} onClick={() => onMake(!stale)}>{busy ? "Creo la mappa…" : stale ? "Crea la mappa ora" : "Rifai la mappa"}</button>
       </div>
       {!stale && <small className="adm-muted">«Rifai la mappa» serve solo se avete cambiato lo stile in Mapbox Studio.</small>}
-    </div>
-  );
-}
-
-/* ---------- campi del modulo ---------- */
-
-function Section({ title, hint, open, enabled, onToggle, children }) {
-  const toggled = onToggle !== undefined;
-  return (
-    <details className="ed-sec" open={open}>
-      <summary>
-        <span>{title}{hint && <small> · {hint}</small>}</span>
-        {toggled && <span className={`adm-pill ${enabled ? "yes" : "off"}`}>{enabled ? "Visibile" : "Nascosta"}</span>}
-      </summary>
-      <div className="ed-sec-body">
-        {toggled && <Toggle label="Mostra questa sezione" checked={enabled} onChange={onToggle} />}
-        <div className={toggled && !enabled ? "ed-dim" : ""}>{children}</div>
-      </div>
-    </details>
-  );
-}
-
-let uid = 0;
-const useId = () => useMemo(() => `ed-${++uid}`, []);
-
-function Text({ label, hint, value, onChange, type = "text", ...rest }) {
-  const id = useId();
-  return (
-    <div className="ed-field">
-      <label htmlFor={id}>{label}</label>
-      <input id={id} type={type} value={value ?? ""} onChange={(e) => onChange(e.target.value)} {...rest} />
-      {hint && <small className="adm-muted">{hint}</small>}
-    </div>
-  );
-}
-
-function Area({ label, value, onChange, ...rest }) {
-  const id = useId();
-  return (
-    <div className="ed-field">
-      <label htmlFor={id}>{label}</label>
-      <textarea id={id} rows={3} value={value ?? ""} onChange={(e) => onChange(e.target.value)} {...rest} />
-    </div>
-  );
-}
-
-function Select({ label, value, onChange, options }) {
-  const id = useId();
-  return (
-    <div className="ed-field">
-      <label htmlFor={id}>{label}</label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-      </select>
-    </div>
-  );
-}
-
-function Range({ label, hint, value, onChange, min, max, step = 1, unit = "" }) {
-  const id = useId();
-  return (
-    <div className="ed-field ed-range">
-      <label htmlFor={id}>{label} <output htmlFor={id}>{value}{unit}</output></label>
-      <input id={id} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-      <span className="ed-range-ends adm-muted adm-small" aria-hidden="true"><span>{min}{unit}</span><span>{max}{unit}</span></span>
-      {hint && <small className="adm-muted">{hint}</small>}
-    </div>
-  );
-}
-
-function Toggle({ label, checked, onChange, disabled }) {
-  return (
-    <label className="ed-toggle">
-      <input type="checkbox" checked={!!checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span>{label}</span>
-    </label>
-  );
-}
-
-function ImageField({ label, hint, path, c, set, upload, accept = "image/jpeg,image/png,image/webp", prepare }) {
-  const id = useId();
-  const value = path.split(".").reduce((o, k) => o?.[k], c);
-  const [busy, setBusy] = useState(false);
-  return (
-    <div className="ed-field ed-image">
-      <label htmlFor={id}>{label}</label>
-      {value && <img src={assetUrl(value)} alt="" />}
-      <div className="ed-row">
-        <input id={id} type="file" accept={accept} disabled={busy}
-          onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setBusy(true); await upload(path, f, prepare); setBusy(false); }} />
-        {value && <button type="button" className="adm-ghost" onClick={() => set(path, "")}>Rimuovi</button>}
-      </div>
-      {hint && <small className="adm-muted">{hint}</small>}
-    </div>
-  );
-}
-
-function List({ items, onChange, render, empty, addLabel }) {
-  const mk = () => (typeof empty === "function" ? empty() : { ...empty });
-  const up = (i, patch) => onChange(items.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-  const move = (i, d) => { const a = [...items]; [a[i], a[i + d]] = [a[i + d], a[i]]; onChange(a); };
-  return (
-    <div className="ed-list">
-      {items.map((it, i) => (
-        <div className="ed-item" key={it.id || i}>
-          {render(it, (p) => up(i, p))}
-          <div className="ed-item-actions">
-            <button type="button" className="adm-ghost" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Sposta su">↑</button>
-            <button type="button" className="adm-ghost" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label="Sposta giù">↓</button>
-            <button type="button" className="adm-del" onClick={() => onChange(items.filter((_, j) => j !== i))}>Togli</button>
-          </div>
-        </div>
-      ))}
-      <button type="button" className="adm-secondary" onClick={() => onChange([...items, mk()])}>+ {addLabel}</button>
     </div>
   );
 }

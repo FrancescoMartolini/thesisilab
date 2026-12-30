@@ -103,9 +103,18 @@ I colori lasciati su "Automatico" seguono il colore della pagina, quindi gli inv
 
 Le immagini caricate vengono ridimensionate nel browser e salvate nel database (`/api/assets/<id>`), senza servizi aggiuntivi. Le domande in più compaiono da sole nella tabella risposte e nel CSV, con il testo della domanda come intestazione. La wedding planner vede solo le risposte, su `/risposte/<slug>`: i contenuti li modifica solo The Sisi Lab.
 
-Template disponibili in `src/templates/` (oggi `classic`: busta con sigillo, biglietto in rilievo con i testi, countdown, programma, luoghi, dress code, RSVP). I contenuti sono in `events.config` (JSON): il futuro **sito a più pagine** (`kind: "site"`) userà gli stessi dati, con una sezione per pagina. Se esiste una cartella `src/invitations/<slug>/`, l'invito su misura ha la precedenza su quello da template.
+Template disponibili in `src/templates/` (oggi `classic`: busta con sigillo, biglietto in rilievo con i testi, countdown, programma, luoghi, dress code, RSVP). I contenuti sono in `events.config` (JSON), anche per il [sito a più pagine](#sito-a-più-pagine). Se esiste una cartella `src/invitations/<slug>/`, l'invito su misura ha la precedenza su quello da template.
 
 Dopo l'aggiornamento serve una volta `npm run db:migrate:remote` (migrazione `0002_templates.sql`) e poi `npm run deploy`.
+
+### Sito a più pagine
+Formato **«Sito a più pagine»** in *Nuovo invito* (`events.kind = "site"`): busta con ceralacca, **home** (nomi, conto alla rovescia, benvenuto, elenco delle pagine), le **pagine create dall'Admin** e, sempre ultima, la pagina **RSVP** con lo stesso modulo dell'invito a pagina unica. Menu in fila sul computer, a tutto schermo sul telefono.
+
+- **Editor**: sezione *Pagine del sito* (`src/admin/SitePages.jsx`). Ogni pagina è una voce del menu; si parte da un modello e si aggiungono blocchi: momento (immagine e testo affiancati), titoletto, testo (anche in una cornice di pizzo), foto, galleria, animazione, orari, luoghi e mappa, domande, palette, pulsante. Busta, colori, font, luoghi con mappa, modulo RSVP, pubblicazione e wedding planner usano le stesse sezioni dell'invito a pagina unica. L'anteprima si vede da telefono o da computer.
+- **Dati**: in `config.site`, descritti in `src/templates/site/model.js` (blocchi, modelli di pagina, testi IT/EN). **Nessuna migrazione del database.** Le foto si caricano come le altre; le illustrazioni pronte (`"ill:<nome>"`) sono in `public/assets/templates/site/`.
+- **Campi vuoti**: nell'anteprima c'è un segnaposto, nel sito pubblico non compare nulla.
+- **Indirizzi**: ogni pagina ha il suo (`<slug>.thesisilab.com/#programma`), ricavato dal nome nel menu: rinominando una pagina cambia anche il link. Chi apre il link di una pagina interna salta la busta. Funziona anche sui domini esterni con il pacchetto .zip.
+- **Aggiungere un tipo di blocco**: una voce in `BLOCKS` (`model.js`), il disegno in `Block` (`SiteInvitation.jsx`) e i campi in `BlockFields` (`SitePages.jsx`).
 
 ### Mappe dei luoghi
 Niente iframe di Google Maps: l'invito mostra un'**immagine statica** della mappa, fusa con la carta, con i segnaposti e un'etichetta col nome del luogo disegnati sopra (colore della pagina; iniziali degli sposi se il luogo è uno, numeri 1, 2, 3… se sono più luoghi sulla stessa mappa, ripetuti accanto al nome del luogo). Sotto ogni luogo ci sono tre pulsanti grandi: **Google Maps**, **Apple Maps**, **Waze**. Non blocca lo scroll e si carica subito.
