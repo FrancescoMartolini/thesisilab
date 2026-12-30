@@ -1,0 +1,67 @@
+/* pagina Tavoli */
+.adm .st-link { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--a); text-decoration: underline; cursor: pointer; }
+.st p, .st ul, .st h2, .st h3 { margin: 0; }
+.st ul { list-style: none; padding: 0; }
+.st h2, .st h3 { font-weight: 600; line-height: 1.15; }
+.st.has-sel { padding-bottom: 210px; }
+.st-status { font-style: italic; opacity: .8; }
+.st-status:empty { margin-top: -20px; }
+.st-note { background: #fffaf0; border: 1px solid #c9a227; padding: 10px 14px !important; display: grid; gap: 8px; }
+.st-lost { display: block; }
+
+.st-plan { display: grid; gap: 18px; }
+.st-tray { background: #e6c6c6; padding: 16px; border-radius: 6px; align-self: start; min-width: 0; max-height: 65vh; overflow: auto; }   /* sul telefono i tavoli restano vicini anche con 150 ospiti */
+.st-tray h2 { font-size: 1.35rem; margin-bottom: 10px; }
+.adm .st-tray input { width: 100%; }
+.st-group { background: #fff; border-radius: 4px; margin-top: 8px; padding: 4px; }
+.st-group > button { width: 100%; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 4px; background: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; font-weight: 600; cursor: pointer; }
+.st-group > button span:last-child { flex: none; }
+.st-group ul, .st-table ul { display: flex; flex-wrap: wrap; gap: 5px; }
+.st-group ul { padding: 6px; }
+.st-chip { min-height: 44px; max-width: 100%; padding: 4px 14px; border: 1px solid var(--line); border-radius: 22px; background: #fff; text-align: left; line-height: 1.15; cursor: pointer; overflow-wrap: anywhere; }
+.st-chip small { display: block; color: var(--a); font-size: .85rem; }
+.adm .st-chip[aria-pressed="true"], .adm .st-group > button[aria-pressed="true"] { background: var(--a); border-color: var(--a); color: #fff; }
+.st-chip[aria-pressed="true"] small { color: #fff; }
+
+.st-tables { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); align-content: start; min-width: 0; }
+.st-plan.is-first .st-tables { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 680px; }
+.st-table { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+.st-table.is-over { background: #fff4f3; border-color: var(--a); }
+.st-table header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 8px; }
+.st-table h3 { font-size: 1.35rem; overflow-wrap: anywhere; }
+.st-table svg { width: 100%; height: 190px; }
+.st-table svg text { font: 600 13px "Cormorant Garamond", Georgia, serif; text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+.st-table svg .st-count { font-size: 24px; }
+.st-top { fill: #f7f1e8; stroke: #d9cfc4; }
+.st-seat circle { fill: #e6c6c6; stroke: var(--a); }
+.st-seat.is-free circle { fill: #fff; stroke: #b9aea3; stroke-dasharray: 3 3; }
+.st-seat.is-allergic circle { fill: var(--a); }
+.st-table svg .is-allergic text { fill: #fff; }
+.adm .st-new { min-height: 200px; border: 2px dashed var(--a); border-radius: 6px; background: none; color: var(--a); font-size: 1.25rem; font-weight: 600; display: grid; place-content: center; gap: 4px; cursor: pointer; }
+.st-new span { font-size: 2.6rem; line-height: 1; }
+
+/* persone scelte: barra in basso con i tavoli a portata di pollice */
+.st-bar { position: fixed; inset: auto 0 0; z-index: 5; background: var(--ink); color: #fff; padding: 10px max(16px, calc((100vw - 1100px) / 2 + 16px)) calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.st-bar p { flex: 1 1 200px; line-height: 1.2; }
+.adm .st-bar button { flex: none; min-height: 44px; padding: 4px 14px; border: 1px solid #fff; border-radius: 4px; background: none; color: #fff; cursor: pointer; }
+.adm .st-bar button:focus-visible { outline-color: #fff; }
+.st-quick { flex: 1 0 100%; display: flex; gap: 8px; overflow-x: auto; padding: 3px; }
+.adm .st-quick button { background: #fff; color: var(--ink); line-height: 1.1; }
+.st-quick small { display: block; opacity: .75; font-size: .85rem; }
+
+.st-lists { display: grid; gap: 14px; }
+.st-out { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 18px; display: grid; gap: 12px; }
+.st-cols { columns: 270px; column-gap: 32px; }
+.st-cols section { break-inside: avoid; margin-bottom: 20px; }
+.st-cols h3 { color: var(--a); font-size: 1.2rem; padding-bottom: 4px; }
+.st-cols li { break-inside: avoid; display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid var(--line); }
+.st-cols li span:last-child { text-align: right; opacity: .75; }
+.st-tableau { text-align: center; padding: 36px 16px; background: #f7f1e8; border: 1px solid #e6c6c6; outline: 1px solid #e6c6c6; outline-offset: -8px; }
+.st-tableau h2 { font: 400 clamp(2.4rem, 9vw, 4rem)/1.1 "Pinyon Script", cursive; color: var(--a); margin-bottom: 26px; }
+.st-tableau h3 { font: 400 2rem/1.2 "Pinyon Script", cursive; }
+.st-tableau > div { display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+
+@media (min-width: 900px) {
+  .st-plan:not(.is-first) { grid-template-columns: 320px minmax(0, 1fr); }
+  .st-tray { position: sticky; top: 76px; max-height: calc(100vh - 100px); }
+}

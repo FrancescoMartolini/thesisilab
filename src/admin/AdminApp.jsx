@@ -5,11 +5,15 @@ import DeleteDialog from "./DeleteDialog.jsx";
 import IssueDialog from "./IssueDialog.jsx";
 import Catering from "./Catering.jsx";
 import { peopleText } from "../rsvp/catering.js";
+import EventTabs from "./EventTabs.jsx";
+import { loadState } from "../seating/plan.js";
 import { MESSAGES } from "../rsvp/messages.js";
 import "./admin.css";
 import { SITE } from "../config/site.js";
 
 const EventEditor = lazy(() => import("./EventEditor.jsx"));
+const Seating = lazy(() => import("./Seating.jsx"));
+const PATHS = { edit: "/edit", tables: "/tavoli" };
 
 const LABELS = { ...MESSAGES.it.labels, message: "Messaggio", privacy: "Consenso privacy", people: "Dettaglio persone", allergens: "Allergeni", diet: "Esigenze alimentari" };
 const baseLabel = (k) => LABELS[k] || k.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
@@ -43,6 +47,7 @@ export default function AdminApp({ mode = "studio", initialEvent = "", initialVi
   const [slug, setSlug] = useState(initialEvent);
   const [view, setView] = useState(initialView);
   const [issueOpen, setIssueOpen] = useState(false);
+  const [focusTable, setFocusTable] = useState("");
   useEffect(() => { document.title = mode === "studio" ? "Admin — The Sisi Lab" : "Risposte RSVP — The Sisi Lab"; }, [mode]);
 
   const save = useCallback((s) => { sessionStorage.setItem(M.key, JSON.stringify(s)); setSession(s); }, [M.key]);
@@ -71,9 +76,9 @@ export default function AdminApp({ mode = "studio", initialEvent = "", initialVi
     if (mode === "studio" && access) startSession();
   }, [M.key, mode, access, startSession]);
 
-  const go = useCallback((s, v = "responses") => {
-    setSlug(s); setView(v);
-    history.replaceState(null, "", `${BASE}${M.path}${s ? "/" + s : ""}${s && v === "edit" ? "/edit" : ""}`);
+  const go = useCallback((s, v = "responses", table = "") => {
+    setSlug(s); setView(v); setFocusTable(table);
+    history.replaceState(null, "", `${BASE}${M.path}${s ? "/" + s : ""}${(s && PATHS[v]) || ""}`);
     scrollTo(0, 0);
   }, [M.path]);
 
@@ -83,16 +88,18 @@ export default function AdminApp({ mode = "studio", initialEvent = "", initialVi
     if (access) return <div className="adm adm--center"><Monogram /><p className="adm-muted">Accesso in corso…</p></div>;
     return <MasterLogin api={M.api} onLogin={save} />;
   }
-  if (mode === "planner" && !session) return <PlannerLogin api={M.api} initialEvent={slug} onLogin={(s) => { save(s); go(s.scope); }} />;
+  if (mode === "planner" && !session) return <PlannerLogin api={M.api} initialEvent={slug} onLogin={(s) => { save(s); go(s.scope, view === "tables" ? "tables" : "responses"); }} />;
 
   const master = mode === "studio";
   const active = master ? slug : session.scope;
   const props = { token: session.token, apiBase: M.api, onAuthError };
   let body;
   if (active && master && view === "edit") {
-    body = <Suspense fallback={null}><EventEditor key={active} slug={active} {...props} onBack={() => go("")} onResponses={() => go(active)} /></Suspense>;
+    body = <Suspense fallback={null}><EventEditor key={active} slug={active} {...props} onBack={() => go("")} onTab={(v) => go(active, v)} /></Suspense>;
+  } else if (active && view === "tables") {
+    body = <Suspense fallback={null}><Seating key={active} slug={active} {...props} focusTable={focusTable} invite={master} onBack={master ? () => go("") : null} onTab={(v) => go(active, v)} /></Suspense>;
   } else if (active) {
-    body = <EventView key={active} slug={active} {...props} onBack={master ? () => go("") : null} onEdit={master ? () => go(active, "edit") : null} />;
+    body = <EventView key={active} slug={active} {...props} onBack={master ? () => go("") : null} master={master} onTab={(v, t) => go(active, v, t)} />;
   } else if (view === "new") {
     body = <NewEvent {...props} onCancel={() => go("")} onCreated={(s) => go(s, "edit")} />;
   } else {
@@ -253,6 +260,7 @@ function EventList({ token, apiBase, master, onPick, onNew, onAuthError }) {
             {e.template && <span className={`adm-pill ${e.published ? "yes" : "draft"}`}>{e.published ? "Online" : "Bozza"}</span>}
             {master && (
               <div className="adm-event-actions">
+                <button className="adm-secondary" onClick={() => onPick(e.slug, "tables")}>Tavoli</button>
                 {e.template && <button className="adm-secondary" onClick={() => onPick(e.slug, "edit")}>Modifica invito</button>}
                 <button className="adm-del" onClick={() => { setNotice(""); setToDelete(e); }} aria-label={`Elimina ${e.title}`}>Elimina</button>
               </div>
@@ -264,9 +272,21 @@ function EventList({ token, apiBase, master, onPick, onNew, onAuthError }) {
   );
 }
 
-function EventView({ slug, token, apiBase, onBack, onEdit, onAuthError }) {
+/** Tavolo del gruppo; se sono seduti in tavoli diversi, uno per persona. */
+function SeatLinks({ seating, id, onOpen }) {
+  const gs = seating.guests.filter((g) => g.r === id);
+  const name = (t) => seating.tables.find((x) => x.id === t)?.name || "Senza tavolo";
+  if (new Set(gs.map((g) => g.t)).size === 1) return <button className="adm-seat" onClick={() => onOpen(gs[0].t)}>{name(gs[0].t)}</button>;
+  return gs.map((g) => <button key={g.key} className="adm-seat" onClick={() => onOpen(g.t)}>{g.alias || g.name}: {name(g.t)}</button>);
+}
+
+function EventView({ slug, token, apiBase, onBack, master, onTab, onAuthError }) {
   const [{ loading, data, error }, reload] = useLoad(() => api(`${apiBase}/events/${slug}/responses`, { token }), [slug, token], onAuthError);
   const [{ data: evData }] = useLoad(() => api(`${apiBase}/events/${slug}`, { token }), [slug, token], onAuthError);
+  const [{ data: seat }] = useLoad(() => api(`${apiBase}/events/${slug}/seating`, { token }), [slug, token], onAuthError);
+  // tavolo di ogni persona, dalle risposte di adesso (se i tavoli non si caricano, la pagina funziona lo stesso)
+  const seating = useMemo(() => (seat && data ? loadState(seat.plan, data.responses, seat.couple) : null), [seat, data]);
+  const seated = !!seating?.guests.some((g) => g.t && g.r !== "c");
   // domande personalizzate degli inviti da template: id -> testo della domanda
   const qLabels = useMemo(() => Object.fromEntries((evData?.event?.config?.rsvp?.questions || []).map((q) => [q.id, q.label])), [evData]);
   const label = (k) => qLabels[k] || baseLabel(k);
@@ -313,9 +333,9 @@ function EventView({ slug, token, apiBase, onBack, onEdit, onAuthError }) {
     <main className="adm-main">
       <div className="adm-head">
         {onBack && <button className="adm-ghost adm-back" onClick={onBack}>‹ Tutti gli eventi</button>}
-        {onEdit && evData?.event?.template && <button className="adm-secondary" onClick={onEdit}>Modifica invito</button>}
       </div>
       <h1>{data?.event.title || slug}</h1>
+      <EventTabs active="responses" unseated={seating?.guests.filter((g) => !g.t).length} invite={master && !!evData?.event?.template} onTab={onTab} />
       {data?.event.deadline && <p className="adm-muted">Scadenza RSVP: {new Date(data.event.deadline).toLocaleDateString("it-IT", { dateStyle: "long" })}</p>}
 
       <section className="adm-stats" aria-label="Riepilogo">
@@ -353,6 +373,7 @@ function EventView({ slug, token, apiBase, onBack, onEdit, onAuthError }) {
             <thead><tr>
               <th>Nome</th><th>Email</th><th>Partecipa</th><th>Persone</th>
               {extra.map((k) => <th key={k}>{label(k)}</th>)}
+              {seated && <th>Tavolo</th>}
               <th>Ultimo invio</th><th><span className="sr">Azioni</span></th>
             </tr></thead>
             <tbody>
@@ -363,6 +384,7 @@ function EventView({ slug, token, apiBase, onBack, onEdit, onAuthError }) {
                   <td data-l="Partecipa"><span className={`adm-pill ${r.attending ? "yes" : "no"}`}>{r.attending ? "Sì" : "No"}</span></td>
                   <td data-l="Persone">{r.attending ? r.guests : "—"}</td>
                   {extra.map((k) => <td key={k} data-l={label(k)}>{r.data[k] === undefined ? "" : cell(k, r.data[k])}</td>)}
+                  {seated && <td data-l="Tavolo">{r.attending && <SeatLinks seating={seating} id={r.id} onOpen={(t) => onTab("tables", t)} />}</td>}
                   <td data-l="Ultimo invio">{fmtDate(r.updated_at)}</td>
                   <td><button className="adm-del" onClick={() => remove(r)} aria-label={`Elimina ${r.name}`}>Elimina</button></td>
                 </tr>

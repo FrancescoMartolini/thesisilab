@@ -67,7 +67,7 @@ Oltre alla demo statica, c'è un sistema riutilizzabile: **un componente RSVP gi
 | Indirizzo | Cosa mostra |
 |---|---|
 | `/i/<slug>` | l'invito con il form RSVP (es. `/i/sofia-giulio`) |
-| `/risposte/<slug>` | area riservata della wedding planner (codice evento + password): presenti, ricerca, filtri, **download CSV** |
+| `/risposte/<slug>` | area riservata della wedding planner (codice evento + password): presenti, ricerca, filtri, **download CSV**, **tavoli** |
 | `/admin` | area The Sisi Lab, protetta da **Cloudflare Access**: tutti gli eventi, **creazione e modifica degli inviti** |
 | `/admin/<slug>/edit` | editor dell'invito |
 
@@ -124,6 +124,14 @@ Senza token tutto funziona lo stesso: l'Admin avvisa che la mappa non è stata c
 Quando l'ospite indica in quanti sono, il modulo mostra **una scheda per persona**: nome (obbligatorio), menu speciale (vegetariano, vegano, bambino), allergeni e altre esigenze. È il campo `people` (`src/rsvp/PeopleField.jsx`); gli interruttori sono in *Modulo RSVP*. I dati stanno in `rsvps.data.people`: **nessuna migrazione del database**.
 
 Nella pagina delle risposte (Admin e area della wedding planner) la sezione **Per il catering** mostra i totali già calcolati, con *Copia il riepilogo* e *CSV per persona* (una riga a testa, senza email). I conteggi sono in `src/rsvp/catering.js`, usato anche dal Worker per il CSV. Le risposte arrivate prima di questa versione hanno solo i dati del gruppo: finiscono in **Da verificare** e non entrano nei conteggi di menu e allergeni.
+
+### Tavoli
+Ogni evento ha tre schede: **Risposte**, **Tavoli** (`/admin/<slug>/tavoli`, `/risposte/<slug>/tavoli`) e, solo per The Sisi Lab, **Invito**. La wedding planner può disporre i tavoli del suo evento.
+- Al primo accesso c'è solo il tavolo degli sposi, con accanto **+ Nuovo tavolo** (nome e quante persone).
+- Si scelgono le persone, poi il tavolo. Le modifiche si salvano da sole; se due persone modificano insieme, la seconda riceve la versione aggiornata invece di sovrascrivere.
+- Gli ospiti arrivano dalle risposte "Sì". Se una risposta cambia, chi resta mantiene il posto (abbinato per nome, poi per posizione) e chi non viene più compare in un avviso. Le persone aggiunte a mano non entrano nei totali del catering.
+- Elenchi per tavolo, alfabetico e tableau, da copiare o in CSV.
+- Codice: `src/seating/plan.js` (logica), `src/admin/Seating.jsx` (pagina). Dati nella tabella `seating`, che il Worker crea da solo al primo uso (migrazione `0004_seating.sql`, facoltativa).
 
 ### Anteprima WhatsApp e QR code
 - **Anteprima**: al salvataggio l'Admin crea un'immagine JPEG 1200 × 630 con nomi, data e luogo (`src/admin/shareImage.js`, salvata in `config.share`). Il Worker scrive titolo, descrizione e immagine nell'HTML di `<slug>.thesisilab.com` e `/i/<slug>` (`invitePage` in `worker/index.js`): per questo in `wrangler.jsonc` `run_worker_first` comprende anche le pagine. Le bozze non mostrano nomi. Gli inviti già esistenti vanno aperti e salvati una volta per avere l'immagine.

@@ -28,6 +28,7 @@
  *   GET    /api/risposte/events/:slug              evento (per le etichette delle domande)
  *   GET    /api/risposte/events/:slug/responses
  *   GET    /api/risposte/events/:slug/export.csv
+ *   GET/PUT /api/risposte/events/:slug/seating      disposizione dei tavoli (anche sotto /api/admin): { plan, version }
  *   DELETE /api/risposte/events/:slug/responses/:id
  * Immagini
  *   GET    /api/assets/:id
@@ -54,6 +55,7 @@
  */
 import { cleanPerson, peopleTable, peopleText } from "../src/rsvp/catering.js";
 import { shareMeta } from "../src/lib/shareMeta.js";
+import { cleanPlan } from "../src/seating/plan.js";
 
 
 const SESSION_HOURS = 12;
@@ -332,6 +334,8 @@ async function submitRsvp(req, env, slug) {
 async function responsesRoutes(req, env, url, p, slug) {
   const m = req.method;
   if (p[3] === "responses" && p.length === 4 && m === "GET") return listResponses(env, slug);
+  if (p[3] === "seating" && p.length === 4 && m === "GET") return getSeating(env, slug);
+  if (p[3] === "seating" && p.length === 4 && m === "PUT") return saveSeating(req, env, slug);
   if (p[3] === "export.csv" && m === "GET") return exportCsv(env, slug, url.searchParams.get("sep"), url.searchParams.get("view") === "people");
   if (p[3] === "responses" && p[4] && m === "DELETE") return deleteResponse(env, slug, p[4]);
   return null;
@@ -582,9 +586,11 @@ async function updateEvent(req, env, slug) {
 }
 
 async function deleteEvent(env, slug) {
+  await ensureSeating(env);
   await env.DB.batch([
     env.DB.prepare("DELETE FROM rsvps WHERE event = ?").bind(slug),
     env.DB.prepare("DELETE FROM assets WHERE event = ?").bind(slug),
+    env.DB.prepare("DELETE FROM seating WHERE event = ?").bind(slug),
     env.DB.prepare("DELETE FROM events WHERE slug = ?").bind(slug),
   ]);
   return json({ ok: true });
@@ -721,6 +727,44 @@ async function directions(env, url) {
   const coords = full.filter((_, i) => i % step === 0 || i === full.length - 1).map(([x, y]) => [Math.round(x * 1e5) / 1e5, Math.round(y * 1e5) / 1e5]);
   const legs = (route.legs || []).map((l) => ({ distance: Math.round(l.distance || 0), duration: Math.round(l.duration || 0) }));
   return json({ coords, legs });
+}
+
+/* ---------------- tavoli ---------------- */
+// Lo modificano sia The Sisi Lab sia la wedding planner dell'evento (lo scope è già controllato dalle rotte).
+
+// La tabella nasce al primo uso: il deploy automatico non lancia le migrazioni (stessa definizione in migrations/0004_seating.sql)
+let seatingReady = false;
+async function ensureSeating(env) {
+  if (seatingReady) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS seating (event TEXT PRIMARY KEY, data TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+  seatingReady = true;
+}
+
+async function getSeating(env, slug) {
+  const ev = await findEvent(env, slug);
+  if (!ev) return json({ error: "not_found" }, 404);
+  await ensureSeating(env);
+  const row = await env.DB.prepare("SELECT data, version FROM seating WHERE event = ?").bind(slug).first();
+  const c = safeJson(ev.config).couple || {};
+  let couple = [c.name1, c.name2].map((n) => str(n, 120)).filter(Boolean);
+  if (!couple.length) couple = String(ev.title || "").split(/\s+(?:&|e|and)\s+/i).map((n) => n.trim()).filter(Boolean).slice(0, 2);   // inviti su misura
+  return json({ plan: row ? cleanPlan(safeJson(row.data)) : null, version: row?.version || 0, couple });
+}
+
+/** version = quella letta dal client: se nel frattempo ha salvato qualcun altro risponde 409 invece di sovrascrivere. */
+async function saveSeating(req, env, slug) {
+  if (!(await findEvent(env, slug))) return json({ error: "not_found" }, 404);
+  const text = await req.text();
+  if (text.length > 400000) return json({ error: "too_large" }, 413);
+  let body;
+  try { body = JSON.parse(text); } catch { return json({ error: "invalid_json" }, 400); }
+  if (!body?.plan || typeof body.plan !== "object" || !Array.isArray(body.plan.tables)) return json({ error: "validation" }, 422);
+  await ensureSeating(env);
+  const data = JSON.stringify(cleanPlan(body.plan)), version = Number(body.version) || 0;
+  const row = version
+    ? await env.DB.prepare("UPDATE seating SET data = ?, version = version + 1, updated_at = datetime('now') WHERE event = ? AND version = ? RETURNING version").bind(data, slug, version).first()
+    : await env.DB.prepare("INSERT INTO seating (event, data) VALUES (?, ?) ON CONFLICT (event) DO NOTHING RETURNING version").bind(slug, data).first();
+  return row ? json({ version: row.version }) : json({ error: "conflict" }, 409);
 }
 
 async function loadResponses(env, slug) {

@@ -20,10 +20,10 @@ if (hostSlug) {
   Page = lazy(() => import("./admin/PreviewFrame.jsx"));   // anteprima dell'editor (dentro un iframe)
 } else if (first === "admin") {
   Page = lazy(() => import("./admin/AdminApp.jsx"));   // The Sisi Lab, dietro Cloudflare Access
-  props = { mode: "studio", initialEvent: second || "", initialView: third === "edit" ? "edit" : "responses" };
+  props = { mode: "studio", initialEvent: second || "", initialView: { edit: "edit", tavoli: "tables" }[third] || "responses" };
 } else if (first === "risposte") {
   Page = lazy(() => import("./admin/AdminApp.jsx"));   // wedding planner: presenti e CSV di un evento, con password
-  props = { mode: "planner", initialEvent: (second || "").toLowerCase() };
+  props = { mode: "planner", initialEvent: (second || "").toLowerCase(), initialView: third === "tavoli" ? "tables" : "responses" };
 } else if (first === "i" && second) {
   Page = lazy(() => import("./invitations/InvitationRoute.jsx"));
   props = { slug: second.toLowerCase() };
